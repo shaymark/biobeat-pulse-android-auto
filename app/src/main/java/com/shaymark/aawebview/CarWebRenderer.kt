@@ -287,7 +287,7 @@ class CarWebRenderer(
 
     override fun onFling(velocityX: Float, velocityY: Float) = runOnMain {
         if (dragging && dragMode == DragMode.WALK) {
-            // In a City Pulse car a fling means the finger lifted: drop gas/brake and the stick now.
+            // In a City Pulse car a fling means the finger lifted: release the steering now (pedal keeps cruising).
             if (jsStick) js("window.__aa&&__aa.fling?__aa.fling():'foot'") { r -> if (r == "\"car\"") finishDrag() }
             return@runOnMain // on foot: idle timer releases
         }

@@ -17,12 +17,12 @@ object CityPulseBridge {
 if (window.__aa) return 'ok';
 var IDS = {KeyW:21, KeyS:22, Space:23};
 var S = {stick:null, latched:{}, lastCar:null, pedal:0, pw:{}, lastMove:0, cycSign:0, cycT0:0};
-// Analog pedal (car only): drag up = throttle, down = brake; released when the drag ends.
+// Analog pedal (car only), cruise style: drag up = more gas, down = less, past zero = brake/reverse.
+// The level stays after the finger lifts; a tap on an empty spot resets to coast.
 var PEDAL_RANGE = 140;  // CSS px of vertical drag from 0 to full throttle/brake
 var DEAD = 0.08;        // |pedal| below this = coast
 var FULL = 0.95;        // |pedal| above this = button held continuously
 var CYCLE = 4000;       // ms per PWM cycle: GAS held for pedal*CYCLE, released for the rest (75% = 3s on, 1s off)
-var PEDAL_IDLE = 350;   // ms without drag events = finger lifted -> pedal back to 0
 var PW = {KeyW:31, KeyS:32};
 function root(){ return document.getElementById('touch'); }
 function active(){ var t=root(); return !!(t && !t.classList.contains('hidden') && !t.classList.contains('kbd')); }
@@ -58,12 +58,13 @@ function bar(){
   else if (v<-DEAD) { fillEl.style.background='#ff5a5a'; fillEl.style.top='50%'; fillEl.style.bottom=''; fillEl.style.height=h+'%'; }
   else { fillEl.style.background='#fff'; fillEl.style.top='49%'; fillEl.style.bottom=''; fillEl.style.height='2%'; }
 }
-setInterval(function(){ var c=inCar(); if (S.lastCar!==null && c!==S.lastCar) { S.latched={}; S.pw={}; S.pedal=0; bar(); }
-  S.lastCar=c; if (!active()) { S.latched={}; S.pw={}; S.pedal=0; } }, 300);
+setInterval(function(){ var c=inCar();
+  // Leaving/entering the car or losing the touch UI: release everything so the car never drives unattended.
+  if (S.lastCar!==null && c!==S.lastCar) { for (var k in S.latched) unlatch(k); S.latched={}; pedalReset(); S.pw={}; }
+  S.lastCar=c; if (!active() && (S.pedal!==0 || Object.keys(S.latched).length)) { for (var k2 in S.latched) unlatch(k2); S.latched={}; pedalReset(); S.pw={}; } }, 300);
 setInterval(function(){
   if (!active() || !inCar()) return;
   var now=performance.now();
-  if (S.pedal!==0 && now-S.lastMove>PEDAL_IDLE) pedalReset();   // drag ended (no finger-up event from Android Auto)
   var v=S.pedal, a=Math.abs(v), sign=v>DEAD?1:(v<-DEAD?-1:0);
   if (sign!==S.cycSign) { S.cycSign=sign; S.cycT0=now; }          // new gas/brake phase starts ON immediately
   var t=((now-S.cycT0)%CYCLE)/CYCLE;
@@ -119,9 +120,8 @@ window.__aa = {
   stickEnd: function(){
     var st=S.stick; if (!st) return;
     fire(st.s,'pointerup',11,st.ox+st.dx,st.oy+st.dy); S.stick=null;
-    if (inCar()) pedalReset();
   },
-  fling: function(){ if (!active() || !inCar()) return 'foot'; pedalReset(); return 'car'; },
+  fling: function(){ return (active() && inCar()) ? 'car' : 'foot'; },  // fling ends steering only; pedal keeps cruising
   pedal: function(v){ if (v===undefined) return S.pedal; S.pedal=Math.max(-1,Math.min(1,v)); S.lastMove=performance.now(); bar(); return S.pedal; },
   touch: function(){ S.lastMove=performance.now(); },
   releaseAll: function(){ __aa.stickEnd(); for (var k in S.latched) unlatch(k); pedalReset(); }
