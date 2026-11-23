@@ -48,6 +48,10 @@ class CarWebRenderer(
     private var width = 0
     private var height = 0
     private var visibleArea: Rect? = null
+    private var stableArea: Rect? = null
+    /** Where the WebView is laid out on the surface (surface px). Follows the host's visible area. */
+    private val content = Rect()
+    private val cw get() = content.width().coerceAtLeast(1)
 
     // Synthetic drag state for onScroll
     private var dragging = false
@@ -83,7 +87,8 @@ class CarWebRenderer(
         presentation = null
         vd?.release()
         width = w; height = h; dpi = d
-        visibleArea = null
+        visibleArea = null; stableArea = null
+        content.set(0, 0, w, h)
         val dm = carContext.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
         val created = dm.createVirtualDisplay(
             "AAWebView", w, h, d, surface,
@@ -99,13 +104,46 @@ class CarWebRenderer(
             p.setOnDismissListener { if (presentation === p) presentation = null }
             p.show()
             presentation = p
+            p.setContentRect(content)
         } catch (e: Exception) {
             Log.e(TAG, "Could not show presentation on car surface", e)
         }
     }
 
-    override fun onVisibleAreaChanged(visibleArea: Rect) { this.visibleArea = Rect(visibleArea) }
-    override fun onStableAreaChanged(stableArea: Rect) {}
+    override fun onVisibleAreaChanged(visibleArea: Rect) = runOnMain {
+        Log.i(TAG, "visibleArea $visibleArea (surface ${width}x$height)")
+        this.visibleArea = Rect(visibleArea)
+        relayout()
+    }
+
+    override fun onStableAreaChanged(stableArea: Rect) = runOnMain {
+        Log.i(TAG, "stableArea $stableArea")
+        this.stableArea = Rect(stableArea)
+        relayout()
+    }
+
+    /**
+     * Coolwalk split view keeps the same full-size surface and only reports a smaller visible area
+     * (the media/call cards are drawn over the rest). Lay the WebView out inside that area so the page
+     * really resizes (window resize event, no reload). Small changes, such as the action strip
+     * fading in and out, are ignored so the page does not jump every few seconds.
+     */
+    private fun relayout() {
+        if (width <= 0 || height <= 0) return
+        val full = Rect(0, 0, width, height)
+        val target = (visibleArea?.takeIf { !it.isEmpty } ?: stableArea?.takeIf { !it.isEmpty } ?: full)
+            .let { Rect(it).apply { if (!intersect(full)) set(full) } }
+        if (target == content) return
+        val dw = Math.abs(target.width() - content.width()) / width.toFloat()
+        val dh = Math.abs(target.height() - content.height()) / height.toFloat()
+        val dl = Math.abs(target.left - content.left) / width.toFloat()
+        val dt = Math.abs(target.top - content.top) / height.toFloat()
+        if (maxOf(dw, dh, dl, dt) < RELAYOUT_MIN_FRACTION) return
+        Log.i(TAG, "relayout content $content -> $target")
+        finishDrag()
+        content.set(target)
+        presentation?.setContentRect(content)
+    }
 
     override fun onSurfaceDestroyed(container: SurfaceContainer) = runOnMain {
         finishDrag()
@@ -172,10 +210,11 @@ class CarWebRenderer(
     }
 
     override fun onClick(x: Float, y: Float) = runOnMain {
+        if (!content.contains(x.toInt(), y.toInt())) return@runOnMain
         if (bridgeReady && isCityPulse()) {
             // Let the game's own buttons handle it (toggle GAS/BRAKE/DRIFT, short press others).
             if (dragging) { main.removeCallbacks(endDrag); main.postDelayed(endDrag, WALK_IDLE_MS) }
-            js("window.__aa?__aa.tap($x,$y,$width):'native'") { r ->
+            js("window.__aa?__aa.tap(${x - content.left},${y - content.top},$cw):'native'") { r ->
                 if (r == null || r == "\"native\"" || r == "null") nativeTap(x, y)
             }
             return@runOnMain
@@ -208,11 +247,11 @@ class CarWebRenderer(
             if (jsStick) {
                 js("window.__aa&&__aa.stickStart()")
             } else {
-                val area = visibleArea?.takeIf { !it.isEmpty } ?: Rect(0, 0, width, height)
+                val area = content
                 if (dragMode == DragMode.WALK) {
                     // Fallback: City Pulse's stick rests at left 26px / bottom 24px, 116px wide (CSS px).
-                    anchorX = (26f + 58f) * density
-                    anchorY = height - (24f + 58f) * density
+                    anchorX = content.left + (26f + 58f) * density
+                    anchorY = content.bottom - (24f + 58f) * density
                 } else {
                     anchorX = area.exactCenterX(); anchorY = area.exactCenterY()
                 }
@@ -223,7 +262,7 @@ class CarWebRenderer(
         var hitEdge = false
         if (jsStick) {
             // GestureDetector convention: distance = previous - current, so finger delta = -distance.
-            js("window.__aa&&__aa.stickMove(${-distanceX},${-distanceY},$width)")
+            js("window.__aa&&__aa.stickMove(${-distanceX},${-distanceY},$cw)")
         } else {
             dragX -= distanceX
             dragY -= distanceY
@@ -233,10 +272,11 @@ class CarWebRenderer(
                 val len = Math.hypot(dx.toDouble(), dy.toDouble()).toFloat()
                 if (len > r) { dragX = anchorX + dx / len * r; dragY = anchorY + dy / len * r }
             } else {
-                hitEdge = dragX < 1 || dragY < 1 || dragX > width - 2 || dragY > height - 2
+                hitEdge = dragX < content.left + 1 || dragY < content.top + 1 ||
+                    dragX > content.right - 2 || dragY > content.bottom - 2
             }
-            dragX = dragX.coerceIn(1f, (width - 2).toFloat())
-            dragY = dragY.coerceIn(1f, (height - 2).toFloat())
+            dragX = dragX.coerceIn(content.left + 1f, content.right - 2f)
+            dragY = dragY.coerceIn(content.top + 1f, content.bottom - 2f)
             dispatch(MotionEvent.ACTION_MOVE, dragDownTime, now, dragX, dragY)
         }
         main.removeCallbacks(endDrag)
@@ -284,7 +324,9 @@ class CarWebRenderer(
             MotionEvent.PointerProperties().apply { id = ps[i].id; toolType = MotionEvent.TOOL_TYPE_FINGER }
         }
         val coords = Array(ps.size) { i ->
-            MotionEvent.PointerCoords().apply { x = ps[i].x; y = ps[i].y; pressure = 1f; size = 1f }
+            MotionEvent.PointerCoords().apply {
+                x = ps[i].x - content.left; y = ps[i].y - content.top; pressure = 1f; size = 1f
+            }
         }
         val ev = MotionEvent.obtain(downTime, eventTime, action, ps.size, props, coords,
             0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0)
@@ -313,6 +355,20 @@ class CarWebRenderer(
     ) :
         Presentation(context, display) {
         lateinit var webView: WebView
+        private lateinit var container: android.widget.FrameLayout
+        private var pendingRect: Rect? = null
+
+        /** Size and place the WebView at [r] (surface px); the rest of the surface stays black. */
+        fun setContentRect(r: Rect) {
+            pendingRect = Rect(r)
+            if (::webView.isInitialized) applyRect(r)
+        }
+
+        private fun applyRect(r: Rect) {
+            val lp = android.widget.FrameLayout.LayoutParams(r.width(), r.height())
+            lp.leftMargin = r.left; lp.topMargin = r.top
+            webView.layoutParams = lp
+        }
 
         fun saveWebState(): Bundle? = if (::webView.isInitialized) {
             Bundle().also { webView.saveState(it); it.putString(KEY_URL, webView.url) }
@@ -328,11 +384,15 @@ class CarWebRenderer(
                 decorView.setPadding(0, 0, 0, 0)
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) setDecorFitsSystemWindows(false)
             }
+            container = android.widget.FrameLayout(getContext()).apply { setBackgroundColor(Color.BLACK) }
             webView = WebView(getContext())
             webView.setBackgroundColor(Color.BLACK)
             WebSetup.configure(webView, onPage)
-            setContentView(webView, ViewGroup.LayoutParams(
+            container.addView(webView, android.widget.FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            setContentView(container, ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            pendingRect?.let { applyRect(it) }
             val restored = saved?.let { webView.restoreState(it) } != null
             if (!restored) webView.loadUrl(saved?.getString(KEY_URL) ?: WebSetup.START_URL)
         }
@@ -348,6 +408,7 @@ class CarWebRenderer(
         private const val KEY_URL = "aawebview.url"
         private const val STICK_RADIUS_DP = 52f   // City Pulse knob travel (kk = 52 CSS px)
         private const val WALK_IDLE_MS = 900L
+        private const val RELAYOUT_MIN_FRACTION = 0.20f   // split view removes ~30-50%; action strip ~10-15%
         private const val LOOK_IDLE_MS = 180L
     }
 }
