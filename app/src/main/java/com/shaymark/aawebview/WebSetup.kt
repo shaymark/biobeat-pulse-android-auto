@@ -12,7 +12,7 @@ object WebSetup {
     val START_URL: String = BuildConfig.START_URL
 
     @SuppressLint("SetJavaScriptEnabled")
-    fun configure(webView: WebView, onPage: ((String?) -> Unit)? = null) {
+    fun configure(webView: WebView, onPage: ((String?) -> Unit)? = null, chrome: WebChromeClient? = null) {
         webView.setBackgroundColor(Color.BLACK)
         with(webView.settings) {
             javaScriptEnabled = true
@@ -43,6 +43,6 @@ object WebSetup {
                 onPage?.invoke(url)
             }
         }
-        webView.webChromeClient = WebChromeClient()
+        webView.webChromeClient = chrome ?: WebChromeClient()
     }
 }

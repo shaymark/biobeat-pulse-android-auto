@@ -21,7 +21,8 @@ class PhoneActivity : Activity() {
         }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         webView = WebView(this)
-        WebSetup.configure(webView)
+        WebSetup.configure(webView, null, MediaSupport.ChromeClient(this, inCar = false) { askPermissions() })
+        askPermissions()
         setContentView(webView)
         if (savedInstanceState != null) webView.restoreState(savedInstanceState)
         else webView.loadUrl(WebSetup.START_URL)
@@ -44,7 +45,21 @@ class PhoneActivity : Activity() {
         webView.saveState(outState)
     }
 
-    override fun onResume() { super.onResume(); webView.onResume() }
+    /** Mic/camera/Bluetooth/notifications for in-game chat; asked here because the car cannot show the dialog. */
+    private fun askPermissions() {
+        val m = MediaSupport.missing(this)
+        if (m.isNotEmpty()) requestPermissions(m.toTypedArray(), 7)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        armCarChat()
+    }
+
+    /** Started while this screen is visible, the service keeps mic/camera usable from the car afterwards. */
+    private fun armCarChat() { if (MediaSupport.carActive) MediaSupport.CaptureService.start(this) }
+
+    override fun onResume() { super.onResume(); webView.onResume(); armCarChat() }
     override fun onPause() { webView.onPause(); super.onPause() }
 
     @Deprecated("Deprecated in Java")

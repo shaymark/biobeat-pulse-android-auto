@@ -100,7 +100,7 @@ class CarWebRenderer(
 
     private fun showPresentation(display: Display, saved: Bundle?) {
         try {
-            val p = WebPresentation(carContext, display, saved) { onPageChanged(it) }
+            val p = WebPresentation(carContext, display, saved, { onPageChanged(it) }, chromeClient) { onCapture(it) }
             p.setOnDismissListener { if (presentation === p) presentation = null }
             p.show()
             presentation = p
@@ -189,6 +189,7 @@ class CarWebRenderer(
     private val poll = object : Runnable {
         override fun run() {
             val wv = webView
+            if (wv != null && MediaSupport.isTrusted(wv.url)) wv.evaluateJavascript(MediaSupport.JS, null)
             if (wv != null && isCityPulse()) {
                 wv.evaluateJavascript(CityPulseBridge.JS + ";window.__aa&&__aa.active()") { r ->
                     bridgeReady = r == "true"
@@ -197,7 +198,31 @@ class CarWebRenderer(
             main.postDelayed(this, 700)
         }
     }
-    init { main.post(poll) }
+    init { main.post(poll); MediaSupport.carActive = true }
+
+    // ---- in-game voice/video chat ----
+    private val chromeClient = MediaSupport.ChromeClient(carContext, inCar = true) { what -> mediaMissing(what) }
+    private var lastHint = 0L
+
+    private fun mediaMissing(what: String) {
+        val now = SystemClock.uptimeMillis()
+        if (now - lastHint < 15000) return
+        lastHint = now
+        val msg = if (what == "background") "Open BioBeat Pulse on your phone once to enable the chat microphone"
+                  else "Open BioBeat Pulse on your phone to allow the microphone and camera"
+        runCatching { androidx.car.app.CarToast.makeText(carContext, msg, androidx.car.app.CarToast.LENGTH_LONG).show() }
+        MediaSupport.notifyOpenPhone(carContext, "$msg (for in-game voice/video chat). Tap here.")
+    }
+
+    private fun onCapture(active: Boolean) {
+        Log.i(TAG, "page capture $active")
+        if (active) {
+            MediaSupport.Route.active = true
+            MediaSupport.Route.startWithRetry(carContext) { car ->
+                Log.i(TAG, if (car) "chat audio on car hands-free" else "chat audio on phone (no car hands-free link)")
+            }
+        } else if (MediaSupport.Route.active) MediaSupport.Route.stop(carContext)  // only undo our own routing
+    }
 
     private fun isCityPulse(): Boolean {
         val host = lastHost ?: hostOf(webView?.url)
@@ -345,6 +370,9 @@ class CarWebRenderer(
     fun release() = runOnMain {
         finishDrag()
         main.removeCallbacks(poll)
+        MediaSupport.carActive = false
+        if (MediaSupport.Route.active) MediaSupport.Route.stop(carContext)
+        MediaSupport.CaptureService.stop(carContext)
         presentation?.dismiss(); presentation = null
         virtualDisplay?.release(); virtualDisplay = null
     }
@@ -356,6 +384,8 @@ class CarWebRenderer(
     private class WebPresentation(
         context: Context, display: Display, private val saved: Bundle?,
         private val onPage: (String?) -> Unit,
+        private val chrome: android.webkit.WebChromeClient,
+        private val onCapture: (Boolean) -> Unit,
     ) :
         Presentation(context, display) {
         lateinit var webView: WebView
@@ -391,7 +421,8 @@ class CarWebRenderer(
             container = android.widget.FrameLayout(getContext()).apply { setBackgroundColor(Color.BLACK) }
             webView = WebView(getContext())
             webView.setBackgroundColor(Color.BLACK)
-            WebSetup.configure(webView, onPage)
+            WebSetup.configure(webView, onPage, chrome)
+            webView.addJavascriptInterface(MediaSupport.JsBridge(webView, onCapture), MediaSupport.JS_NAME)
             container.addView(webView, android.widget.FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             setContentView(container, ViewGroup.LayoutParams(
