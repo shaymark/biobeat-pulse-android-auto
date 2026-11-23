@@ -23,3 +23,14 @@ export JAVA_HOME=/home/box/sdk/jdk17 ANDROID_HOME=/home/box/sdk/android
 3. Three-dot menu > Developer settings > enable "Unknown sources".
 4. Android Auto settings > Customize launcher > make sure "BioBeat Pulse" is checked.
 5. Reconnect to the car.
+
+## Why it may not appear in Android Auto (and the fix)
+Android Auto's app validator treats every Car App Library app as a "template" app. The developer
+"Unknown sources" switch does not cover template apps, so a plainly sideloaded copy is rejected
+(`CAR.VALIDATOR: Package DENIED`) and never shows in the car or in Customize launcher.
+No manifest change fixes this. What works on stock phones (reports from Oct-Nov 2026) is installing
+the APK so Android records Google Play as the installer:
+- KingInstaller (github.com/fcaronte/KingInstaller), "Google installer" method, no root, no PC; or
+- KingInstaller Shizuku method, or AAEnabler (github.com/malebuffy/AAEnabler).
+Then keep AA developer "Unknown sources" on, force-stop Android Auto, reconnect.
+Do not update the app with the normal installer afterwards; that wipes the Play install record.
