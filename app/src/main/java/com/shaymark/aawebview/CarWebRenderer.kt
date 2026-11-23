@@ -127,6 +127,7 @@ class CarWebRenderer(
             lastHost = host
             manualMode = null
             finishDrag()
+            bridgeReady = false
             onModeChanged()
         }
     }
@@ -143,19 +144,56 @@ class CarWebRenderer(
         onModeChanged()
     }
 
+    // ---- City Pulse JS bridge ----
+    private var bridgeReady = false
+    private var jsStick = false
+    private var lastJump = 0L
+    private val poll = object : Runnable {
+        override fun run() {
+            val wv = webView
+            if (wv != null && isCityPulse()) {
+                wv.evaluateJavascript(CityPulseBridge.JS + ";window.__aa&&__aa.active()") { r ->
+                    bridgeReady = r == "true"
+                }
+            } else bridgeReady = false
+            main.postDelayed(this, 700)
+        }
+    }
+    init { main.post(poll) }
+
+    private fun isCityPulse(): Boolean {
+        val host = lastHost ?: hostOf(webView?.url)
+        return host != null && host.startsWith(CityPulseBridge.HOST_PREFIX)
+    }
+
+    private fun js(code: String, cb: ((String?) -> Unit)? = null) {
+        val wv = webView ?: return
+        wv.evaluateJavascript(code) { cb?.invoke(it) }
+    }
+
     override fun onClick(x: Float, y: Float) = runOnMain {
+        if (bridgeReady && isCityPulse()) {
+            // Let the game's own buttons handle it (toggle GAS/BRAKE/DRIFT, short press others).
+            if (dragging) { main.removeCallbacks(endDrag); main.postDelayed(endDrag, WALK_IDLE_MS) }
+            js("window.__aa?__aa.tap($x,$y,$width):'native'") { r ->
+                if (r == null || r == "\"native\"" || r == "null") nativeTap(x, y)
+            }
+            return@runOnMain
+        }
+        nativeTap(x, y)
+    }
+
+    private fun nativeTap(x: Float, y: Float) {
         val t = SystemClock.uptimeMillis()
-        if (dragging && dragMode == DragMode.WALK) {
-            // Keep the joystick held (pointer 0) and tap with a second finger (pointer 1),
-            // so JUMP / other buttons work while walking.
+        if (dragging && dragMode == DragMode.WALK && !jsStick) {
             val stick = P(0, dragX, dragY)
             val tap = P(1, x, y)
             val idx1 = 1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT
             dispatchPointers(MotionEvent.ACTION_POINTER_DOWN or idx1, dragDownTime, t, listOf(stick, tap))
             dispatchPointers(MotionEvent.ACTION_POINTER_UP or idx1, dragDownTime, t + 60, listOf(stick, tap))
-            return@runOnMain
+            return
         }
-        finishDrag()
+        if (!jsStick) finishDrag()
         dispatch(MotionEvent.ACTION_DOWN, t, t, x, y)
         dispatch(MotionEvent.ACTION_UP, t, t + 60, x, y)
     }
@@ -164,39 +202,45 @@ class CarWebRenderer(
         val now = SystemClock.uptimeMillis()
         if (!dragging) {
             dragMode = currentMode()
-            val area = visibleArea?.takeIf { !it.isEmpty } ?: Rect(0, 0, width, height)
-            if (dragMode == DragMode.WALK) {
-                // Lower-left of the visible area, safely inside City Pulse's stick zone.
-                anchorX = (area.left + area.width() * 0.20f).coerceAtMost(width * 0.40f)
-                anchorY = (area.top + area.height() * 0.68f).coerceAtLeast(height * 0.35f)
-            } else {
-                anchorX = area.exactCenterX(); anchorY = area.exactCenterY()
-            }
-            dragX = anchorX; dragY = anchorY
-            dragDownTime = now
             dragging = true
-            dispatch(MotionEvent.ACTION_DOWN, dragDownTime, now, dragX, dragY)
+            dragDownTime = now
+            jsStick = dragMode == DragMode.WALK && bridgeReady && isCityPulse()
+            if (jsStick) {
+                js("window.__aa&&__aa.stickStart()")
+            } else {
+                val area = visibleArea?.takeIf { !it.isEmpty } ?: Rect(0, 0, width, height)
+                if (dragMode == DragMode.WALK) {
+                    // Fallback: City Pulse's stick rests at left 26px / bottom 24px, 116px wide (CSS px).
+                    anchorX = (26f + 58f) * density
+                    anchorY = height - (24f + 58f) * density
+                } else {
+                    anchorX = area.exactCenterX(); anchorY = area.exactCenterY()
+                }
+                dragX = anchorX; dragY = anchorY
+                dispatch(MotionEvent.ACTION_DOWN, dragDownTime, now, dragX, dragY)
+            }
         }
-        // GestureDetector convention: distance = previous - current
-        dragX -= distanceX
-        dragY -= distanceY
         var hitEdge = false
-        if (dragMode == DragMode.WALK) {
-            // Clamp to the stick radius so reversing direction responds immediately;
-            // a full push (radius) is City Pulse's sprint.
-            val r = STICK_RADIUS_DP * density
-            val dx = dragX - anchorX; val dy = dragY - anchorY
-            val len = Math.hypot(dx.toDouble(), dy.toDouble()).toFloat()
-            if (len > r) { dragX = anchorX + dx / len * r; dragY = anchorY + dy / len * r }
+        if (jsStick) {
+            // GestureDetector convention: distance = previous - current, so finger delta = -distance.
+            js("window.__aa&&__aa.stickMove(${-distanceX},${-distanceY},$width)")
         } else {
-            hitEdge = dragX < 1 || dragY < 1 || dragX > width - 2 || dragY > height - 2
+            dragX -= distanceX
+            dragY -= distanceY
+            if (dragMode == DragMode.WALK) {
+                val r = STICK_RADIUS_DP * density
+                val dx = dragX - anchorX; val dy = dragY - anchorY
+                val len = Math.hypot(dx.toDouble(), dy.toDouble()).toFloat()
+                if (len > r) { dragX = anchorX + dx / len * r; dragY = anchorY + dy / len * r }
+            } else {
+                hitEdge = dragX < 1 || dragY < 1 || dragX > width - 2 || dragY > height - 2
+            }
+            dragX = dragX.coerceIn(1f, (width - 2).toFloat())
+            dragY = dragY.coerceIn(1f, (height - 2).toFloat())
+            dispatch(MotionEvent.ACTION_MOVE, dragDownTime, now, dragX, dragY)
         }
-        dragX = dragX.coerceIn(1f, (width - 2).toFloat())
-        dragY = dragY.coerceIn(1f, (height - 2).toFloat())
-        dispatch(MotionEvent.ACTION_MOVE, dragDownTime, now, dragX, dragY)
         main.removeCallbacks(endDrag)
         // Android Auto never reports finger-up, so release after a quiet period.
-        // WALK holds longer so a slow / steady push keeps walking.
         if (hitEdge) finishDrag()
         else main.postDelayed(endDrag, if (dragMode == DragMode.WALK) WALK_IDLE_MS else LOOK_IDLE_MS)
     }
@@ -208,6 +252,16 @@ class CarWebRenderer(
     }
 
     override fun onScale(focusX: Float, focusY: Float, scaleFactor: Float) = runOnMain {
+        if (isCityPulse()) {
+            // Android Auto reports a second finger only as a pinch. While walking, treat it as JUMP.
+            val now = SystemClock.uptimeMillis()
+            if (bridgeReady && dragging && dragMode == DragMode.WALK && now - lastJump > 700) {
+                lastJump = now
+                js("window.__aa&&__aa.jump()")
+                main.removeCallbacks(endDrag); main.postDelayed(endDrag, WALK_IDLE_MS)
+            }
+            return@runOnMain
+        }
         if (scaleFactor > 0f) webView?.zoomBy(scaleFactor.coerceIn(0.5f, 2f))
     }
 
@@ -215,6 +269,7 @@ class CarWebRenderer(
         main.removeCallbacks(endDrag)
         if (!dragging) return
         dragging = false
+        if (jsStick) { jsStick = false; js("window.__aa&&__aa.stickEnd()"); return }
         dispatch(MotionEvent.ACTION_UP, dragDownTime, SystemClock.uptimeMillis(), dragX, dragY)
     }
 
@@ -243,6 +298,7 @@ class CarWebRenderer(
 
     fun release() = runOnMain {
         finishDrag()
+        main.removeCallbacks(poll)
         presentation?.dismiss(); presentation = null
         virtualDisplay?.release(); virtualDisplay = null
     }
