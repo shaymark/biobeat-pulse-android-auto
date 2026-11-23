@@ -19,7 +19,7 @@ import androidx.lifecycle.LifecycleOwner
  * the map action strip holds only PAN, which is what makes the host forward drag gestures.
  */
 class WebScreen(carContext: CarContext) : Screen(carContext) {
-    private val renderer = CarWebRenderer(carContext)
+    private val renderer = CarWebRenderer(carContext) { invalidate() }
 
     init {
         lifecycle.addObserver(object : DefaultLifecycleObserver {
@@ -41,8 +41,15 @@ class WebScreen(carContext: CarContext) : Screen(carContext) {
             .setIcon(CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_home)).build())
             .setOnClickListener { renderer.goHome() }
             .build()
+        // Drag mode toggle: gamepad = drags drive the left joystick (walk), eye = drags look/scroll.
+        val walk = renderer.currentMode() == CarWebRenderer.DragMode.WALK
+        val mode = Action.Builder()
+            .setIcon(CarIcon.Builder(IconCompat.createWithResource(carContext,
+                if (walk) R.drawable.ic_walk else R.drawable.ic_look)).build())
+            .setOnClickListener { renderer.toggleMode() }
+            .build()
         return NavigationTemplate.Builder()
-            .setActionStrip(ActionStrip.Builder().addAction(home).addAction(reload).build())
+            .setActionStrip(ActionStrip.Builder().addAction(home).addAction(mode).addAction(reload).build())
             .setMapActionStrip(ActionStrip.Builder().addAction(Action.PAN).build())
             .setPanModeListener { }
             .setBackgroundColor(CarColor.createCustom(0xFF000000.toInt(), 0xFF000000.toInt()))

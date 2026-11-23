@@ -12,7 +12,7 @@ object WebSetup {
     val START_URL: String = BuildConfig.START_URL
 
     @SuppressLint("SetJavaScriptEnabled")
-    fun configure(webView: WebView) {
+    fun configure(webView: WebView, onPage: ((String?) -> Unit)? = null) {
         webView.setBackgroundColor(Color.BLACK)
         with(webView.settings) {
             javaScriptEnabled = true
@@ -35,6 +35,12 @@ object WebSetup {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val scheme = request.url.scheme ?: return true
                 return !(scheme == "http" || scheme == "https")
+            }
+            override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                onPage?.invoke(url)
+            }
+            override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+                onPage?.invoke(url)
             }
         }
         webView.webChromeClient = WebChromeClient()
