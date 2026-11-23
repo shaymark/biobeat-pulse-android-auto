@@ -16,7 +16,13 @@ object CityPulseBridge {
 (function(){
 if (window.__aa) return 'ok';
 var IDS = {KeyW:21, KeyS:22, Space:23};
-var S = {stick:null, latched:{}, lastCar:null};
+var S = {stick:null, latched:{}, lastCar:null, pedal:0, pw:{}};
+// Analog pedal (car only): drag up = throttle, down = brake, held after the finger lifts (cruise).
+var PEDAL_RANGE = 140;  // CSS px of vertical drag from 0 to full throttle/brake
+var DEAD = 0.08;        // |pedal| below this = coast
+var FULL = 0.95;        // |pedal| above this = button held continuously
+var CYCLE = 120;        // ms per PWM cycle: GAS held for pedal*CYCLE, released for the rest
+var PW = {KeyW:31, KeyS:32};
 function root(){ return document.getElementById('touch'); }
 function active(){ var t=root(); return !!(t && !t.classList.contains('hidden') && !t.classList.contains('kbd')); }
 function inCar(){ var t=root(); return !!(t && t.classList.contains('car')); }
@@ -28,17 +34,47 @@ function fire(el,type,id,x,y){
 function unlatch(code){ var b=S.latched[code]; if(!b) return; var c=center(b); fire(b,'pointerup',IDS[code],c[0],c[1]); delete S.latched[code]; }
 function press(b,ms){ var c=center(b), id=40+Math.floor(Math.random()*900);
   fire(b,'pointerdown',id,c[0],c[1]); setTimeout(function(){ fire(b,'pointerup',id,c[0],c[1]); }, ms); }
-setInterval(function(){ var c=inCar(); if (S.lastCar!==null && c!==S.lastCar) S.latched={}; S.lastCar=c;
-  if (!active()) { S.latched={}; } }, 300);
+function carBtn(code){ var t=root(); return t ? t.querySelector('.t-btn.car-only[data-code="'+code+'"]') : null; }
+function pwSet(code,want,force){
+  if (S.latched[code] && !force) return;
+  if (!!S.pw[code]===want) return;
+  var b=carBtn(code); if (!b) { S.pw[code]=false; return; }
+  var c=center(b); fire(b, want?'pointerdown':'pointerup', PW[code], c[0], c[1]); S.pw[code]=want;
+}
+function pedalReset(){ S.pedal=0; pwSet('KeyW',false,true); pwSet('KeyS',false,true); bar(); }
+var barEl=null, fillEl=null;
+function bar(){
+  if (!barEl) {
+    barEl=document.createElement('div'); fillEl=document.createElement('div');
+    barEl.style.cssText='position:fixed;left:6px;top:35%;height:30%;width:12px;border-radius:6px;'+
+      'background:rgba(16,13,52,.55);border:2px solid rgba(255,255,255,.35);z-index:99999;pointer-events:none;display:none';
+    fillEl.style.cssText='position:absolute;left:0;right:0;border-radius:4px';
+    barEl.appendChild(fillEl); document.body.appendChild(barEl);
+  }
+  var show=active() && inCar(); barEl.style.display=show?'block':'none'; if (!show) return;
+  var v=S.pedal, h=Math.min(1,Math.abs(v))*50;
+  if (v>DEAD) { fillEl.style.background='#3ecb80'; fillEl.style.bottom='50%'; fillEl.style.top=''; fillEl.style.height=h+'%'; }
+  else if (v<-DEAD) { fillEl.style.background='#ff5a5a'; fillEl.style.top='50%'; fillEl.style.bottom=''; fillEl.style.height=h+'%'; }
+  else { fillEl.style.background='#fff'; fillEl.style.top='49%'; fillEl.style.bottom=''; fillEl.style.height='2%'; }
+}
+setInterval(function(){ var c=inCar(); if (S.lastCar!==null && c!==S.lastCar) { S.latched={}; S.pw={}; S.pedal=0; bar(); }
+  S.lastCar=c; if (!active()) { S.latched={}; S.pw={}; S.pedal=0; } }, 300);
+setInterval(function(){
+  if (!active() || !inCar()) return;
+  var v=S.pedal, a=Math.abs(v), t=(performance.now()%CYCLE)/CYCLE;
+  var on = a>=FULL || (a>DEAD && t<a);
+  pwSet('KeyW', v>DEAD && on); pwSet('KeyS', v<-DEAD && on);
+}, 15);
 window.__aa = {
   active: function(){ return active(); },
-  state: function(){ return JSON.stringify({active:active(), car:inCar(), latched:Object.keys(S.latched)}); },
+  state: function(){ return JSON.stringify({active:active(), car:inCar(), latched:Object.keys(S.latched), pedal:S.pedal}); },
   tap: function(px,py,W){
     if (!active()) return 'native';
     var k=innerWidth/W, x=px*k, y=py*k;
     var el=document.elementFromPoint(x,y), b=el && el.closest ? el.closest('.t-btn') : null;
-    if (!b) return 'native';
+    if (!b) { if (inCar() && S.pedal!==0) pedalReset(); return 'native'; }  // tap empty = coast
     var code=b.dataset.code;
+    if (inCar() && (code==='KeyW' || code==='KeyS')) pedalReset();
     if (inCar() && IDS[code]) {
       if (S.latched[code]) { unlatch(code); return 'off'; }
       if (code==='KeyW') unlatch('KeyS');
@@ -63,7 +99,14 @@ window.__aa = {
   },
   stickMove: function(dpx,dpy,W){
     var st=S.stick; if (!st) return;
-    var k=innerWidth/W; st.dx+=dpx*k; st.dy+=dpy*k;
+    var k=innerWidth/W, ddx=dpx*k, ddy=dpy*k;
+    if (inCar()) {
+      // Vertical drag moves the pedal (kept after the finger lifts); horizontal drag steers.
+      S.pedal=Math.max(-1, Math.min(1, S.pedal - ddy/PEDAL_RANGE));
+      if (S.pedal>0 && S.latched.KeyS) unlatch('KeyS');
+      if (S.pedal<0 && S.latched.KeyW) unlatch('KeyW');
+      bar(); st.dx+=ddx; st.dy=0;
+    } else { st.dx+=ddx; st.dy+=ddy; }
     var r=Math.hypot(st.dx,st.dy), R=56;
     if (r>R) { st.dx=st.dx/r*R; st.dy=st.dy/r*R; }
     fire(st.s,'pointermove',11,st.ox+st.dx,st.oy+st.dy);
@@ -72,7 +115,8 @@ window.__aa = {
     var st=S.stick; if (!st) return;
     fire(st.s,'pointerup',11,st.ox+st.dx,st.oy+st.dy); S.stick=null;
   },
-  releaseAll: function(){ __aa.stickEnd(); for (var k in S.latched) unlatch(k); }
+  pedal: function(v){ if (v===undefined) return S.pedal; S.pedal=Math.max(-1,Math.min(1,v)); bar(); return S.pedal; },
+  releaseAll: function(){ __aa.stickEnd(); for (var k in S.latched) unlatch(k); pedalReset(); }
 };
 return 'ok';
 })();
