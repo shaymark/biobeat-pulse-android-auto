@@ -1,0 +1,41 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+android {
+    namespace = "com.shaymark.aawebview"
+    compileSdk = 35
+    buildToolsVersion = "36.0.0"
+
+    defaultConfig {
+        applicationId = "com.shaymark.aawebview"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = 1
+        versionName = "1.0"
+        // The single website this app shows. Change here and rebuild.
+        buildConfigField("String", "START_URL", "\"https://biobeat-pulse-city.vercel.app\"")
+    }
+
+    buildFeatures { buildConfig = true }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            isShrinkResources = false
+            // Sideload only: sign with the standard debug key.
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+}
+
+dependencies {
+    implementation("androidx.car.app:app:1.4.0")
+    implementation("androidx.core:core-ktx:1.13.1")
+}
