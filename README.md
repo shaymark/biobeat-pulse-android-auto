@@ -1,11 +1,11 @@
 # Android Auto WebView (sideload only)
 
-Shows one website, https://biobeat-pulse-city.vercel.app, fullscreen on Android Auto and on the phone.
+Shows one website, the BioBeat Car Hub (https://biobeat-car-hub.vercel.app, source in shaymark/biobeat-car-hub), fullscreen on Android Auto and on the phone.
 To change the URL, edit `START_URL` in `app/build.gradle.kts` and rebuild.
 
 ## How it works
 - `WebCarAppService` is a Car App Library service in the NAVIGATION category (the only category that gets a drawable surface).
-- `WebScreen` returns a `NavigationTemplate`. It has one Reload button, because the template requires an action strip, and a PAN map button, because the host only forwards drag gestures when PAN is present.
+- `WebScreen` returns a `NavigationTemplate`. It has Home (back to the hub) and Reload buttons, because the template requires an action strip, and a PAN map button, because the host only forwards drag gestures when PAN is present.
 - `CarWebRenderer` (SurfaceCallback): car Surface -> private `VirtualDisplay` -> `Presentation` -> `WebView`.
   `onClick`/`onScroll`/`onFling`/`onScale` are turned into synthetic MotionEvents, fling and zoom.
 - `PhoneActivity`: phone launcher, same URL, immersive fullscreen.

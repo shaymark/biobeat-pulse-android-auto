@@ -141,6 +141,8 @@ class CarWebRenderer(private val carContext: CarContext) : SurfaceCallback {
 
     fun reload() = runOnMain { webView?.reload() }
 
+    fun goHome() = runOnMain { webView?.loadUrl(WebSetup.START_URL) }
+
     fun release() = runOnMain {
         finishDrag()
         presentation?.dismiss(); presentation = null
