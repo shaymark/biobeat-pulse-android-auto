@@ -286,7 +286,11 @@ class CarWebRenderer(
     }
 
     override fun onFling(velocityX: Float, velocityY: Float) = runOnMain {
-        if (dragging && dragMode == DragMode.WALK) return@runOnMain // finger lifted soon; idle timer releases
+        if (dragging && dragMode == DragMode.WALK) {
+            // In a City Pulse car a fling means the finger lifted: drop gas/brake and the stick now.
+            if (jsStick) js("window.__aa&&__aa.fling?__aa.fling():'foot'") { r -> if (r == "\"car\"") finishDrag() }
+            return@runOnMain // on foot: idle timer releases
+        }
         finishDrag()
         webView?.flingScroll(-velocityX.toInt(), -velocityY.toInt())
     }
