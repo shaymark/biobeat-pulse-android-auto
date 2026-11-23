@@ -42,6 +42,7 @@ function pwSet(code,want,force){
   var b=carBtn(code); if (!b) { S.pw[code]=false; return; }
   var c=center(b); fire(b, want?'pointerdown':'pointerup', PW[code], c[0], c[1]); S.pw[code]=want;
 }
+function stickRelease(){ var st=S.stick; if (!st) return; fire(st.s,'pointerup',11,st.ox+st.dx,st.oy+st.dy); S.stick=null; }
 function pedalReset(){ S.pedal=0; pwSet('KeyW',false,true); pwSet('KeyS',false,true); bar(); }
 var barEl=null, fillEl=null;
 function bar(){
@@ -60,8 +61,9 @@ function bar(){
 }
 setInterval(function(){ var c=inCar();
   // Leaving/entering the car or losing the touch UI: release everything so the car never drives unattended.
-  if (S.lastCar!==null && c!==S.lastCar) { for (var k in S.latched) unlatch(k); S.latched={}; pedalReset(); S.pw={}; }
-  S.lastCar=c; if (!active() && (S.pedal!==0 || Object.keys(S.latched).length)) { for (var k2 in S.latched) unlatch(k2); S.latched={}; pedalReset(); S.pw={}; } }, 300);
+  if (S.lastCar!==null && c!==S.lastCar) { for (var k in S.latched) unlatch(k); S.latched={}; pedalReset(); S.pw={}; stickRelease(); }
+  S.lastCar=c; if (!active() && S.stick) stickRelease();
+  if (!active() && (S.pedal!==0 || Object.keys(S.latched).length)) { for (var k2 in S.latched) unlatch(k2); S.latched={}; pedalReset(); S.pw={}; } }, 300);
 setInterval(function(){
   if (!active() || !inCar()) return;
   var now=performance.now();
@@ -78,7 +80,7 @@ window.__aa = {
     if (!active()) return 'native';
     var k=innerWidth/W, x=px*k, y=py*k;
     var el=document.elementFromPoint(x,y), b=el && el.closest ? el.closest('.t-btn') : null;
-    if (!b) { if (inCar() && S.pedal!==0) pedalReset(); return 'native'; }  // tap empty = coast
+    if (!b) { if (inCar()) { if (S.pedal!==0) pedalReset(); } else if (S.stick) { stickRelease(); return 'stopped'; } return 'native'; }  // tap empty = coast / stop walking
     var code=b.dataset.code;
     if (inCar() && (code==='KeyW' || code==='KeyS')) pedalReset();
     if (inCar() && IDS[code]) {
@@ -118,13 +120,15 @@ window.__aa = {
     fire(st.s,'pointermove',11,st.ox+st.dx,st.oy+st.dy);
   },
   stickEnd: function(){
-    var st=S.stick; if (!st) return;
-    fire(st.s,'pointerup',11,st.ox+st.dx,st.oy+st.dy); S.stick=null;
+    if (!S.stick) return;
+    if (active() && !inCar()) return 'held';   // walking cruise: keep the stick at its offset until a tap on empty space
+    stickRelease();
   },
+  stickRelease: function(){ stickRelease(); },
   fling: function(){ return (active() && inCar()) ? 'car' : 'foot'; },  // fling ends steering only; pedal keeps cruising
   pedal: function(v){ if (v===undefined) return S.pedal; S.pedal=Math.max(-1,Math.min(1,v)); S.lastMove=performance.now(); bar(); return S.pedal; },
   touch: function(){ S.lastMove=performance.now(); },
-  releaseAll: function(){ __aa.stickEnd(); for (var k in S.latched) unlatch(k); pedalReset(); }
+  releaseAll: function(){ stickRelease(); for (var k in S.latched) unlatch(k); pedalReset(); }
 };
 return 'ok';
 })();
