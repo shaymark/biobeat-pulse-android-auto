@@ -44,32 +44,43 @@ class CarWebRenderer(private val carContext: CarContext) : SurfaceCallback {
 
     private val webView: WebView? get() = presentation?.webView
 
+    private var dpi = 0
+
     override fun onSurfaceAvailable(container: SurfaceContainer) = runOnMain {
         val surface = container.surface ?: return@runOnMain
         val w = container.width
         val h = container.height
-        val dpi = container.dpi.takeIf { it > 0 } ?: 160
+        val d = container.dpi.takeIf { it > 0 } ?: 160
         if (w <= 0 || h <= 0) return@runOnMain
-        width = w; height = h
+        Log.i(TAG, "surface ${w}x$h @${d}dpi")
         val vd = virtualDisplay
-        if (vd == null) {
-            val dm = carContext.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
-            val created = dm.createVirtualDisplay(
-                "AAWebView", w, h, dpi, surface,
-                DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY
-            )
-            virtualDisplay = created
-            showPresentation(created.display)
-        } else {
-            vd.resize(w, h, dpi)
+        if (vd != null && w == width && h == height && d == dpi && presentation != null) {
+            // Same size: just re-attach the new surface.
             vd.surface = surface
-            if (presentation == null) showPresentation(vd.display)
+            return@runOnMain
         }
+        // New or changed size (e.g. Coolwalk dashboard card <-> expanded full screen):
+        // rebuild the display and presentation at the full surface size, keeping page state.
+        finishDrag()
+        val saved = presentation?.saveWebState()
+        presentation?.let { it.setOnDismissListener(null); it.dismiss() }
+        presentation = null
+        vd?.release()
+        width = w; height = h; dpi = d
+        visibleArea = null
+        val dm = carContext.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+        val created = dm.createVirtualDisplay(
+            "AAWebView", w, h, d, surface,
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY
+        )
+        virtualDisplay = created
+        showPresentation(created.display, saved)
     }
 
-    private fun showPresentation(display: Display) {
+    private fun showPresentation(display: Display, saved: Bundle?) {
         try {
-            val p = WebPresentation(carContext, display)
+            val p = WebPresentation(carContext, display, saved)
+            p.setOnDismissListener { if (presentation === p) presentation = null }
             p.show()
             presentation = p
         } catch (e: Exception) {
@@ -153,8 +164,13 @@ class CarWebRenderer(private val carContext: CarContext) : SurfaceCallback {
         if (Looper.myLooper() == Looper.getMainLooper()) block() else main.post { block() }
     }
 
-    private class WebPresentation(context: Context, display: Display) : Presentation(context, display) {
+    private class WebPresentation(context: Context, display: Display, private val saved: Bundle?) :
+        Presentation(context, display) {
         lateinit var webView: WebView
+
+        fun saveWebState(): Bundle? = if (::webView.isInitialized) {
+            Bundle().also { webView.saveState(it); it.putString(KEY_URL, webView.url) }
+        } else null
 
         override fun onCreate(savedInstanceState: Bundle?) {
             super.onCreate(savedInstanceState)
@@ -162,13 +178,17 @@ class CarWebRenderer(private val carContext: CarContext) : SurfaceCallback {
                 setBackgroundDrawableResource(android.R.color.black)
                 addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                // Draw edge to edge across the whole car surface, no insets.
+                decorView.setPadding(0, 0, 0, 0)
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) setDecorFitsSystemWindows(false)
             }
             webView = WebView(getContext())
             webView.setBackgroundColor(Color.BLACK)
             WebSetup.configure(webView)
             setContentView(webView, ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            webView.loadUrl(WebSetup.START_URL)
+            val restored = saved?.let { webView.restoreState(it) } != null
+            if (!restored) webView.loadUrl(saved?.getString(KEY_URL) ?: WebSetup.START_URL)
         }
 
         override fun onStop() {
@@ -177,5 +197,8 @@ class CarWebRenderer(private val carContext: CarContext) : SurfaceCallback {
         }
     }
 
-    companion object { private const val TAG = "CarWebRenderer" }
+    companion object {
+        private const val TAG = "CarWebRenderer"
+        private const val KEY_URL = "aawebview.url"
+    }
 }
