@@ -12,6 +12,9 @@ import androidx.core.view.WindowInsetsControllerCompat
 /** Phone launcher used for testing: the same single URL, fullscreen and immersive. */
 class PhoneActivity : Activity() {
     private lateinit var webView: WebView
+    private var detachCar: (() -> Unit)? = null
+
+    companion object { @Volatile var visible = false }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -22,6 +25,7 @@ class PhoneActivity : Activity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         webView = WebView(this)
         WebSetup.configure(webView, null, MediaSupport.ChromeClient(this, inCar = false) { askPermissions() })
+        detachCar = CarJsBridge.attach(this, webView)
         askPermissions()
         setContentView(webView)
         if (savedInstanceState != null) webView.restoreState(savedInstanceState)
@@ -57,15 +61,26 @@ class PhoneActivity : Activity() {
     }
 
     /** Started while this screen is visible, the service keeps mic/camera usable from the car afterwards. */
-    private fun armCarChat() { if (MediaSupport.carActive) MediaSupport.CaptureService.start(this) }
+    private fun armCarChat() {
+        Geo.start(this)
+        if (MediaSupport.carActive) {
+            MediaSupport.CaptureService.start(this)
+            Geo.LocationService.start(this)
+        }
+    }
 
-    override fun onResume() { super.onResume(); webView.onResume(); armCarChat() }
-    override fun onPause() { webView.onPause(); super.onPause() }
+    override fun onResume() { super.onResume(); visible = true; webView.onResume(); armCarChat() }
+    override fun onPause() {
+        visible = false
+        webView.onPause()
+        if (!MediaSupport.carActive) { Geo.stop(); Speech.stop() }
+        super.onPause()
+    }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
     }
 
-    override fun onDestroy() { webView.destroy(); super.onDestroy() }
+    override fun onDestroy() { detachCar?.invoke(); webView.destroy(); super.onDestroy() }
 }

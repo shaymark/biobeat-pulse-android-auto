@@ -10,6 +10,16 @@ To change the URL, edit `START_URL` in `app/build.gradle.kts` and rebuild.
   `onClick`/`onScroll`/`onFling`/`onScale` are turned into synthetic MotionEvents, fling and zoom.
 - `PhoneActivity`: phone launcher, same URL, immersive fullscreen.
 
+## Points of interest (v2.2)
+- `Geo` (CarServices.kt): phone GPS via LocationManager (fused provider on Android 12+), plus the car's own GPS
+  through Car App Library `CarSensors` when the host offers it. A `location` foreground service keeps
+  updates at full rate while only the car screen is used.
+- Fixes are pushed only into the hub's own pages: `window.__aaLoc({lat,lon,acc,speed,heading,src,time})`,
+  `window.__carLocation`, and a `carlocation` event (re-sent every 2.5 s so a fresh page gets a position).
+- `window.AACar.speak(text,id)` / `stop()`: native Hebrew TextToSpeech (Android WebView has no speechSynthesis),
+  played as navigation guidance so it uses the car speakers and ducks music; events come back via `__aaTtsEvent(id, ev)`.
+- Location permission is asked on the phone (open the app once); in the car a toast asks for it if missing.
+
 ## Build
 ```
 export JAVA_HOME=/home/box/sdk/jdk17 ANDROID_HOME=/home/box/sdk/android

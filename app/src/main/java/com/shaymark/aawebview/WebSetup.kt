@@ -27,6 +27,7 @@ object WebSetup {
             setSupportZoom(true)
             cacheMode = WebSettings.LOAD_DEFAULT
             javaScriptCanOpenWindowsAutomatically = false
+            setGeolocationEnabled(true)
         }
         webView.isVerticalScrollBarEnabled = false
         webView.isHorizontalScrollBarEnabled = false

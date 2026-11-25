@@ -46,6 +46,7 @@ object MediaSupport {
         add(Manifest.permission.CAMERA)
         if (Build.VERSION.SDK_INT >= 31) add(Manifest.permission.BLUETOOTH_CONNECT)
         if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+        addAll(Geo.permissions())
     }
 
     fun has(ctx: Context, p: String) = ctx.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
@@ -62,6 +63,11 @@ object MediaSupport {
         private val onMissing: (String) -> Unit,
     ) : WebChromeClient() {
         private val main = Handler(Looper.getMainLooper())
+
+        /** navigator.geolocation for our own pages only (the app also pushes fixes itself). */
+        override fun onGeolocationPermissionsShowPrompt(origin: String?, callback: android.webkit.GeolocationPermissions.Callback?) {
+            callback?.invoke(origin, isTrusted(origin) && Geo.granted(ctx), false)
+        }
 
         override fun onPermissionRequest(request: PermissionRequest) {
             main.post {

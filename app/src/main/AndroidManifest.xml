@@ -16,8 +16,19 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <!-- Points of interest: GPS position for the hub page (phone GPS, or the car's when offered) -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="false"
@@ -47,6 +58,12 @@
             android:name=".MediaSupport$CaptureService"
             android:exported="false"
             android:foregroundServiceType="microphone|camera" />
+
+        <!-- Keeps GPS flowing for points of interest while the app is only on the car screen -->
+        <service
+            android:name=".Geo$LocationService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
 
         <!-- Phone launcher for testing: same URL, fullscreen immersive -->
         <activity

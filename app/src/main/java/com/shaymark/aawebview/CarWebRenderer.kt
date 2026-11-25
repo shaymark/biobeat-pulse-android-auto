@@ -198,7 +198,21 @@ class CarWebRenderer(
             main.postDelayed(this, 700)
         }
     }
-    init { main.post(poll); MediaSupport.carActive = true }
+    init { main.post(poll); MediaSupport.carActive = true; startLocation() }
+
+    // ---- GPS for the points-of-interest page ----
+    private fun startLocation() {
+        if (!Geo.granted(carContext)) {
+            main.postDelayed({
+                runCatching { androidx.car.app.CarToast.makeText(carContext, "פתח את BioBeat Pulse בטלפון כדי לאשר מיקום", androidx.car.app.CarToast.LENGTH_LONG).show() }
+                MediaSupport.notifyOpenPhone(carContext, "אשר גישה למיקום עבור נקודות עניין ברכב. הקש כאן.")
+            }, 4000)
+            return
+        }
+        Geo.LocationService.start(carContext)   // keeps updates at full rate while only the car screen is used
+        Geo.start(carContext)
+        Geo.startCar(carContext)
+    }
 
     // ---- in-game voice/video chat ----
     private val chromeClient = MediaSupport.ChromeClient(carContext, inCar = true) { what -> mediaMissing(what) }
@@ -371,6 +385,9 @@ class CarWebRenderer(
         finishDrag()
         main.removeCallbacks(poll)
         MediaSupport.carActive = false
+        Geo.stopCar(); Geo.LocationService.stop(carContext)
+        if (!PhoneActivity.visible) Geo.stop()
+        Speech.stop()
         if (MediaSupport.Route.active) MediaSupport.Route.stop(carContext)
         MediaSupport.CaptureService.stop(carContext)
         presentation?.dismiss(); presentation = null
@@ -423,6 +440,7 @@ class CarWebRenderer(
             webView.setBackgroundColor(Color.BLACK)
             WebSetup.configure(webView, onPage, chrome)
             webView.addJavascriptInterface(MediaSupport.JsBridge(webView, onCapture), MediaSupport.JS_NAME)
+            detachCar = CarJsBridge.attach(getContext(), webView)
             container.addView(webView, android.widget.FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             setContentView(container, ViewGroup.LayoutParams(
@@ -432,7 +450,10 @@ class CarWebRenderer(
             if (!restored) webView.loadUrl(saved?.getString(KEY_URL) ?: WebSetup.START_URL)
         }
 
+        private var detachCar: (() -> Unit)? = null
+
         override fun onStop() {
+            detachCar?.invoke(); detachCar = null
             webView.destroy()
             super.onStop()
         }

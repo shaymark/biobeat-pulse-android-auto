@@ -1,0 +1,294 @@
+package com.shaymark.aawebview
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.util.Log
+import android.webkit.JavascriptInterface
+import android.webkit.WebView
+import androidx.car.app.CarContext
+import androidx.car.app.hardware.CarHardwareManager
+import androidx.car.app.hardware.common.CarValue
+import androidx.car.app.hardware.common.OnCarDataAvailableListener
+import androidx.car.app.hardware.info.CarHardwareLocation
+import androidx.car.app.hardware.info.CarSensors
+import androidx.core.app.ServiceCompat
+import org.json.JSONObject
+import java.util.Locale
+import java.util.concurrent.Executor
+
+/**
+ * Location + speech for the hub's "points of interest" page.
+ *
+ * Geo: phone GPS (LocationManager, fused provider when available) plus the car's own GPS through
+ * the Car App Library (CarSensors) when the host offers it. Fixes are pushed into trusted pages as
+ * window.__aaLoc({...}) and a `carlocation` event. Nothing is sent anywhere else.
+ * Speech: native TextToSpeech in Hebrew (Android WebView has no speechSynthesis), played as
+ * navigation guidance so it comes out of the car speakers and ducks the music.
+ */
+object Geo {
+    private const val TAG = "Geo"
+    private val main = Handler(Looper.getMainLooper())
+    @Volatile var last: Location? = null; private set
+    @Volatile var lastSrc = "phone"; private set
+    private var lastCarFix = 0L
+    private val sinks = mutableSetOf<(Location, String) -> Unit>()
+    private var running = false
+    private var lm: LocationManager? = null
+    private var carSensors: CarSensors? = null
+    private var carListener: OnCarDataAvailableListener<CarHardwareLocation>? = null
+
+    fun permissions() = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    fun granted(ctx: Context) = MediaSupport.has(ctx, Manifest.permission.ACCESS_FINE_LOCATION) ||
+        MediaSupport.has(ctx, Manifest.permission.ACCESS_COARSE_LOCATION)
+
+    private val listener = object : LocationListener {
+        override fun onLocationChanged(loc: Location) {
+            // Prefer the car's own GPS while it keeps reporting.
+            if (System.currentTimeMillis() - lastCarFix < 4000) return
+            publish(loc, "phone")
+        }
+        @Deprecated("Deprecated in Java")
+        override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+        override fun onProviderEnabled(provider: String) {}
+        override fun onProviderDisabled(provider: String) {}
+    }
+
+    private fun publish(loc: Location, src: String) = main.post {
+        last = loc; lastSrc = src; lastPublish = System.currentTimeMillis()
+        sinks.toList().forEach { runCatching { it(loc, src) } }
+    }
+
+    fun addSink(s: (Location, String) -> Unit) = main.post { sinks.add(s); last?.let { s(it, lastSrc) }; ensureTick() }
+    private var lastPublish = 0L
+    private var ticking = false
+    private val tick = object : Runnable {
+        override fun run() {
+            if (sinks.isEmpty()) { ticking = false; return }
+            val l = last
+            if (l != null && System.currentTimeMillis() - lastPublish > 2500) sinks.toList().forEach { runCatching { it(l, lastSrc) } }
+            main.postDelayed(this, 2500)
+        }
+    }
+    private fun ensureTick() { if (!ticking) { ticking = true; main.postDelayed(tick, 2500) } }
+    fun removeSink(s: (Location, String) -> Unit) = main.post { sinks.remove(s) }
+
+    /** Starts phone GPS updates (idempotent). Returns false without location permission. */
+    @SuppressLint("MissingPermission")
+    fun start(ctx: Context): Boolean {
+        if (!granted(ctx)) return false
+        if (running) return true
+        val m = ctx.applicationContext.getSystemService(LocationManager::class.java) ?: return false
+        lm = m
+        val providers = buildList {
+            if (Build.VERSION.SDK_INT >= 31 && m.allProviders.contains(LocationManager.FUSED_PROVIDER)) add(LocationManager.FUSED_PROVIDER)
+            else {
+                if (m.allProviders.contains(LocationManager.GPS_PROVIDER)) add(LocationManager.GPS_PROVIDER)
+                if (m.allProviders.contains(LocationManager.NETWORK_PROVIDER)) add(LocationManager.NETWORK_PROVIDER)
+            }
+        }
+        for (p in providers) {
+            try {
+                m.requestLocationUpdates(p, 1000L, 0f, listener, Looper.getMainLooper())
+                m.getLastKnownLocation(p)?.let { if (last == null) publish(it, "phone") }
+            } catch (e: Exception) { Log.w(TAG, "provider $p failed", e) }
+        }
+        running = providers.isNotEmpty()
+        Log.i(TAG, "phone location via $providers")
+        return running
+    }
+
+    /** Car GPS through the Car App Library, when the host supports it (API level 3+). */
+    fun startCar(carContext: CarContext) {
+        if (carListener != null || !granted(carContext)) return
+        try {
+            if (carContext.carAppApiLevel < 3) return
+            val sensors = carContext.getCarService(CarHardwareManager::class.java).carSensors
+            val l = OnCarDataAvailableListener<CarHardwareLocation> { data ->
+                val v = data.location
+                if (v.status == CarValue.STATUS_SUCCESS) v.value?.let { lastCarFix = System.currentTimeMillis(); publish(it, "car") }
+            }
+            val exec = Executor { r -> main.post(r) }
+            sensors.addCarHardwareLocationListener(CarSensors.UPDATE_RATE_FASTEST, exec, l)
+            carSensors = sensors; carListener = l
+            Log.i(TAG, "car hardware location listener added")
+        } catch (e: Throwable) { Log.i(TAG, "car hardware location not available: ${e.message}") }
+    }
+
+    fun stopCar() {
+        try { carListener?.let { carSensors?.removeCarHardwareLocationListener(it) } } catch (_: Throwable) {}
+        carListener = null; carSensors = null
+    }
+
+    fun stop() {
+        if (!running) return
+        try { lm?.removeUpdates(listener) } catch (_: Exception) {}
+        running = false
+    }
+
+    fun js(loc: Location, src: String): String {
+        val o = JSONObject()
+        o.put("lat", loc.latitude); o.put("lon", loc.longitude); o.put("src", src)
+        if (loc.hasAccuracy()) o.put("acc", loc.accuracy.toDouble())
+        if (loc.hasSpeed()) o.put("speed", loc.speed.toDouble())
+        if (loc.hasBearing() && loc.hasSpeed() && loc.speed > 1f) o.put("heading", loc.bearing.toDouble())
+        o.put("time", loc.time)
+        val j = o.toString()
+        return "(function(f){window.__carLocation=f;if(window.__aaLoc)window.__aaLoc(f);" +
+            "try{window.dispatchEvent(new CustomEvent('carlocation',{detail:f}))}catch(e){}})($j)"
+    }
+
+    /** Keeps GPS flowing while the app is only on the car screen. */
+    class LocationService : Service() {
+        override fun onBind(intent: Intent?): IBinder? = null
+        override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+            if (!granted(this)) { stopSelf(); return START_NOT_STICKY }
+            MediaSupport.channel(this)
+            val n = MediaSupport.builder(this).setContentTitle("BioBeat Pulse")
+                .setContentText("מיקום פעיל עבור נקודות עניין ברכב").setOngoing(true).build()
+            try {
+                ServiceCompat.startForeground(this, 3, n,
+                    if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0)
+                svcRunning = true
+                start(this)
+            } catch (e: Exception) { Log.w(TAG, "location FGS refused", e); svcRunning = false; stopSelf() }
+            return START_NOT_STICKY
+        }
+        override fun onDestroy() { svcRunning = false; super.onDestroy() }
+        companion object {
+            @Volatile var svcRunning = false
+            fun start(ctx: Context): Boolean {
+                if (svcRunning) return true
+                if (!granted(ctx)) return false
+                return try {
+                    val i = Intent(ctx, LocationService::class.java)
+                    if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
+                    true
+                } catch (e: Exception) { Log.w(TAG, "startForegroundService(location) refused", e); false }
+            }
+            fun stop(ctx: Context) {
+                if (!svcRunning) return
+                ctx.stopService(Intent(ctx, LocationService::class.java)); svcRunning = false
+            }
+        }
+    }
+}
+
+object Speech {
+    private const val TAG = "Speech"
+    private val main = Handler(Looper.getMainLooper())
+    private var tts: TextToSpeech? = null
+    private var ready = false
+    private var hebrewOk = false
+    private var pending: Pair<String, String>? = null
+    private var focus: AudioFocusRequest? = null
+    val listeners = mutableSetOf<(String, String) -> Unit>()
+    private lateinit var app: Context
+
+    private val attrs = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+
+    fun init(ctx: Context) {
+        if (tts != null) return
+        app = ctx.applicationContext
+        tts = TextToSpeech(app) { st ->
+            main.post {
+                ready = st == TextToSpeech.SUCCESS
+                if (ready) {
+                    val t = tts!!
+                    t.setAudioAttributes(attrs)
+                    val r = t.setLanguage(Locale("he", "IL"))
+                    hebrewOk = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED
+                    if (!hebrewOk) hebrewOk = t.setLanguage(Locale("iw", "IL")).let { it >= 0 }
+                    t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                        override fun onStart(id: String) { emit(id, "start") }
+                        override fun onDone(id: String) { if (!id.endsWith("#more")) { release(); emit(id, "done") } }
+                        @Deprecated("Deprecated in Java")
+                        override fun onError(id: String) { release(); emit(id.removeSuffix("#more"), "error") }
+                        override fun onStop(id: String, interrupted: Boolean) { release(); emit(id.removeSuffix("#more"), "done") }
+                    })
+                    Log.i(TAG, "TTS ready, hebrew=$hebrewOk")
+                    pending?.let { speak(it.first, it.second) }; pending = null
+                } else Log.w(TAG, "TTS init failed $st")
+            }
+        }
+    }
+
+    private fun emit(id: String, ev: String) = main.post { listeners.toList().forEach { it(id, ev) } }
+
+    private fun release() {
+        val am = app.getSystemService(AudioManager::class.java) ?: return
+        if (Build.VERSION.SDK_INT >= 26) focus?.let { am.abandonAudioFocusRequest(it) }
+        focus = null
+    }
+
+    fun speak(text: String, id: String) = main.post {
+        val t = tts
+        if (t == null || !ready) { pending = text to id; return@post }
+        if (!hebrewOk) { emit(id, "nolang"); return@post }
+        val am = app.getSystemService(AudioManager::class.java)
+        if (Build.VERSION.SDK_INT >= 26 && am != null && focus == null) {
+            focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attrs).build()
+            am.requestAudioFocus(focus!!)
+        }
+        t.stop()
+        // TextToSpeech has a per-call length limit; split long stories at sentence ends.
+        val parts = text.split(Regex("(?<=[.!?])\\s+")).fold(mutableListOf<StringBuilder>()) { acc, s ->
+            if (acc.isEmpty() || acc.last().length + s.length > 350) acc.add(StringBuilder(s)) else acc.last().append(' ').append(s); acc
+        }
+        parts.forEachIndexed { i, p ->
+            val uid = if (i == parts.lastIndex) id else "$id#more"
+            t.speak(p.toString(), if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, uid)
+        }
+    }
+
+    fun stop() = main.post { tts?.stop(); release() }
+}
+
+/** window.AACar for the hub's own pages: speech only (location is pushed, never pulled). */
+class CarJsBridge(private val webView: WebView) {
+    private val main = Handler(Looper.getMainLooper())
+    @JavascriptInterface fun speak(text: String, id: String) {
+        main.post { if (MediaSupport.isTrusted(webView.url)) Speech.speak(text.take(4000), id) }
+    }
+    @JavascriptInterface fun stop() { Speech.stop() }
+
+    companion object {
+        const val JS_NAME = "AACar"
+
+        /** Wires a WebView to location pushes + speech events. Returns a detach function. */
+        fun attach(ctx: Context, webView: WebView): () -> Unit {
+            Speech.init(ctx)
+            webView.addJavascriptInterface(CarJsBridge(webView), JS_NAME)
+            val sink: (Location, String) -> Unit = { loc, src ->
+                if (MediaSupport.isTrusted(webView.url)) webView.evaluateJavascript(Geo.js(loc, src), null)
+            }
+            Geo.addSink(sink)
+            val tl: (String, String) -> Unit = { id, ev ->
+                if (MediaSupport.isTrusted(webView.url))
+                    webView.evaluateJavascript("window.__aaTtsEvent&&__aaTtsEvent(${JSONObject.quote(id)},'$ev')", null)
+            }
+            main.post { Speech.listeners.add(tl) }
+            return { Geo.removeSink(sink); main.post { Speech.listeners.remove(tl) } }
+        }
+
+        private val main = Handler(Looper.getMainLooper())
+    }
+}
