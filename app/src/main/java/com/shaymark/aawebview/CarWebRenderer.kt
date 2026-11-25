@@ -160,6 +160,7 @@ class CarWebRenderer(
 
     /** Called on every page load so the mode follows the site (WALK on City Pulse). */
     fun onPageChanged(url: String?) = runOnMain {
+        if (url != lastUrl) { lastUrl = url; if (pageInput) finishDrag(); pageInput = false }
         val host = hostOf(url)
         if (host != lastHost) {
             lastHost = host
@@ -182,6 +183,13 @@ class CarWebRenderer(
         onModeChanged()
     }
 
+    // ---- page input bridge (hub games such as Endless Road) ----
+    // A page that defines window.AAInput.steer(dx) gets raw horizontal drag deltas (CSS px) instead of a
+    // synthetic touch drag, and AAInput.end() when the drag goes quiet. Taps stay native taps.
+    private var lastUrl: String? = null
+    private var pageInput = false
+    private var inputDrag = false
+
     // ---- City Pulse JS bridge ----
     private var bridgeReady = false
     private var jsStick = false
@@ -194,7 +202,10 @@ class CarWebRenderer(
                 wv.evaluateJavascript(CityPulseBridge.JS + ";window.__aa&&__aa.active()") { r ->
                     bridgeReady = r == "true"
                 }
-            } else bridgeReady = false
+            } else {
+                bridgeReady = false
+                wv?.evaluateJavascript("!!(window.AAInput&&window.AAInput.steer)") { r -> pageInput = r == "true" }
+            }
             main.postDelayed(this, 700)
         }
     }
@@ -278,6 +289,14 @@ class CarWebRenderer(
 
     override fun onScroll(distanceX: Float, distanceY: Float) = runOnMain {
         val now = SystemClock.uptimeMillis()
+        if (pageInput && !isCityPulse() && (!dragging || inputDrag)) {
+            // GestureDetector convention: finger delta = -distance. Surface px -> CSS px.
+            dragging = true; inputDrag = true
+            js("window.AAInput&&AAInput.steer(${-distanceX / density},${-distanceY / density})")
+            main.removeCallbacks(endDrag)
+            main.postDelayed(endDrag, INPUT_IDLE_MS)
+            return@runOnMain
+        }
         if (!dragging) {
             dragMode = currentMode()
             dragging = true
@@ -330,6 +349,7 @@ class CarWebRenderer(
             if (jsStick) js("window.__aa&&__aa.fling?__aa.fling():'foot'") { r -> if (r == "\"car\"") finishDrag() }
             return@runOnMain // on foot: idle timer releases
         }
+        if (inputDrag) { finishDrag(); return@runOnMain }   // finger lifted: let the page ease back
         finishDrag()
         webView?.flingScroll(-velocityX.toInt(), -velocityY.toInt())
     }
@@ -352,6 +372,7 @@ class CarWebRenderer(
         main.removeCallbacks(endDrag)
         if (!dragging) return
         dragging = false
+        if (inputDrag) { inputDrag = false; js("window.AAInput&&AAInput.end&&AAInput.end()"); return }
         if (jsStick) { jsStick = false; js("window.__aa&&__aa.stickEnd()"); return }
         dispatch(MotionEvent.ACTION_UP, dragDownTime, SystemClock.uptimeMillis(), dragX, dragY)
     }
@@ -466,5 +487,6 @@ class CarWebRenderer(
         private const val WALK_IDLE_MS = 900L
         private const val RELAYOUT_MIN_FRACTION = 0.20f   // split view removes ~30-50%; action strip ~10-15%
         private const val LOOK_IDLE_MS = 180L
+        private const val INPUT_IDLE_MS = 150L
     }
 }
