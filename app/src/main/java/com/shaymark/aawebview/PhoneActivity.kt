@@ -1,6 +1,7 @@
 package com.shaymark.aawebview
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -12,6 +13,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 /** Phone launcher used for testing: the same single URL, fullscreen and immersive. */
 class PhoneActivity : Activity() {
     private lateinit var webView: WebView
+    private lateinit var chrome: MediaSupport.ChromeClient
     private var detachCar: (() -> Unit)? = null
 
     companion object { @Volatile var visible = false }
@@ -24,7 +26,8 @@ class PhoneActivity : Activity() {
         }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         webView = WebView(this)
-        WebSetup.configure(webView, null, MediaSupport.ChromeClient(this, inCar = false) { askPermissions() })
+        chrome = MediaSupport.ChromeClient(this, inCar = false) { askPermissions() }
+        WebSetup.configure(webView, null, chrome)
         detachCar = CarJsBridge.attach(this, webView)
         askPermissions()
         setContentView(webView)
@@ -82,5 +85,18 @@ class PhoneActivity : Activity() {
         if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
     }
 
-    override fun onDestroy() { detachCar?.invoke(); webView.destroy(); super.onDestroy() }
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (!chrome.onFileResult(requestCode, resultCode, data)) {
+            @Suppress("DEPRECATION")
+            super.onActivityResult(requestCode, resultCode, data)
+        }
+    }
+
+    override fun onDestroy() {
+        chrome.cancelFileChooser()
+        detachCar?.invoke()
+        webView.destroy()
+        super.onDestroy()
+    }
 }

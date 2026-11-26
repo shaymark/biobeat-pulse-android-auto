@@ -20,6 +20,13 @@ To change the URL, edit `START_URL` in `app/build.gradle.kts` and rebuild.
   played as navigation guidance so it uses the car speakers and ducks music; events come back via `__aaTtsEvent(id, ev)`.
 - Location permission is asked on the phone (open the app once); in the car a toast asks for it if missing.
 
+## File picker (v2.4)
+- The phone WebView now implements `WebChromeClient.onShowFileChooser`, so `<input type=file>`
+  (for example, a custom sushi tablecloth image) opens the system picker. v2.3 and earlier ignored it.
+- The car screen still cannot pick a file (no file UI). Choose the image in the BioBeat Pulse app
+  on the phone; that image lives in the app WebView's storage, which is what the car uses.
+  A copy picked in Chrome stays in Chrome and will not appear in the car.
+
 ## Build
 ```
 export JAVA_HOME=/home/box/sdk/jdk17 ANDROID_HOME=/home/box/sdk/android

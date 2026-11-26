@@ -1,6 +1,7 @@
 package com.shaymark.aawebview
 
 import android.Manifest
+import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -20,6 +21,7 @@ import android.os.Looper
 import android.util.Log
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import androidx.core.app.ServiceCompat
@@ -103,7 +105,71 @@ object MediaSupport {
                 main.postDelayed(go, 1500)
             }
         }
+
+        // File picker for <input type=file> on the phone WebView (needed for the sushi tablecloth).
+        // Without this, tapping "בחר תמונה" in the app does nothing. The car screen has no file UI.
+        private var fileCallback: ValueCallback<Array<android.net.Uri>>? = null
+
+        override fun onShowFileChooser(
+            webView: WebView?,
+            filePathCallback: ValueCallback<Array<android.net.Uri>>?,
+            fileChooserParams: FileChooserParams?,
+        ): Boolean {
+            fileCallback?.onReceiveValue(null)
+            fileCallback = filePathCallback
+            if (inCar) {
+                Log.w(TAG, "file chooser is not available on the car screen")
+                fileCallback = null
+                filePathCallback?.onReceiveValue(null)
+                return true
+            }
+            val activity = ctx as? Activity
+            if (activity == null) {
+                fileCallback = null
+                filePathCallback?.onReceiveValue(null)
+                return false
+            }
+            val intent = try {
+                fileChooserParams?.createIntent() ?: imageIntent()
+            } catch (e: Exception) {
+                imageIntent()
+            }
+            return try {
+                @Suppress("DEPRECATION")
+                activity.startActivityForResult(intent, FILE_REQ)
+                true
+            } catch (e: Exception) {
+                Log.w(TAG, "file chooser failed", e)
+                fileCallback = null
+                filePathCallback?.onReceiveValue(null)
+                false
+            }
+        }
+
+        fun onFileResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
+            if (requestCode != FILE_REQ) return false
+            val cb = fileCallback ?: return true
+            fileCallback = null
+            cb.onReceiveValue(FileChooserParams.parseResult(resultCode, data))
+            return true
+        }
+
+        fun cancelFileChooser() {
+            fileCallback?.onReceiveValue(null)
+            fileCallback = null
+        }
     }
+
+    private fun imageIntent(): Intent =
+        Intent(Intent.ACTION_GET_CONTENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "image/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(
+                "image/*", "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", "image/gif"
+            ))
+        }
+
+    private const val FILE_REQ = 92
 
     // ---- JS hook: tells the app when the page is capturing audio ----
 
