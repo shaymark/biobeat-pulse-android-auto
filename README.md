@@ -27,6 +27,12 @@ To change the URL, edit `START_URL` in `app/build.gradle.kts` and rebuild.
   on the phone; that image lives in the app WebView's storage, which is what the car uses.
   A copy picked in Chrome stays in Chrome and will not appear in the car.
 
+## Food map (v2.5)
+- Pinch in the car now calls `window.AAInput.zoom(factor, focusX, focusY)` on pages that expose AAInput
+  (the hub's /foodmap page), instead of zooming the whole WebView. Drags already arrive as `AAInput.steer(dx, dy)`.
+- `window.AACar.navigate(lat, lon, name)`: hands a destination to the navigation app. In the car it uses
+  `CarContext.startCarApp(ACTION_NAVIGATE, geo:...)` (Waze / Google Maps on the car screen); on the phone a `geo:` intent.
+
 ## Build
 ```
 export JAVA_HOME=/home/box/sdk/jdk17 ANDROID_HOME=/home/box/sdk/android

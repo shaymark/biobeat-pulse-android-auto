@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.location.Location
+import android.net.Uri
 import android.location.LocationListener
 import android.location.LocationManager
 import android.media.AudioAttributes
@@ -270,8 +271,28 @@ class CarJsBridge(private val webView: WebView) {
     }
     @JavascriptInterface fun stop() { Speech.stop() }
 
+    /** Hand a destination to the navigation app (Waze / Google Maps). Car: CarContext.startCarApp; phone: geo: intent. */
+    @JavascriptInterface fun navigate(lat: Double, lon: Double, name: String) {
+        main.post {
+            if (!MediaSupport.isTrusted(webView.url)) return@post
+            if (lat !in -90.0..90.0 || lon !in -180.0..180.0) return@post
+            val label = Uri.encode(name.take(80))
+            val uri = Uri.parse("geo:$lat,$lon?q=$lat,$lon($label)")
+            val car = carNav
+            runCatching {
+                if (car != null && !PhoneActivity.visible) {
+                    car.startCarApp(Intent(androidx.car.app.CarContext.ACTION_NAVIGATE, uri))
+                } else {
+                    webView.context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            }.onFailure { Log.w("CarJsBridge", "navigate failed", it) }
+        }
+    }
+
     companion object {
         const val JS_NAME = "AACar"
+        /** Set by the car screen while Android Auto is connected; used for navigation hand-off. */
+        @Volatile var carNav: androidx.car.app.CarContext? = null
 
         /** Wires a WebView to location pushes + speech events. Returns a detach function. */
         fun attach(ctx: Context, webView: WebView): () -> Unit {

@@ -186,6 +186,7 @@ class CarWebRenderer(
     // ---- page input bridge (hub games such as Endless Road) ----
     // A page that defines window.AAInput.steer(dx) gets raw horizontal drag deltas (CSS px) instead of a
     // synthetic touch drag, and AAInput.end() when the drag goes quiet. Taps stay native taps.
+    // v2.5: steer gets (dx, dy) and pinch calls AAInput.zoom(factor, focusX, focusY) when defined (food map).
     private var lastUrl: String? = null
     private var pageInput = false
     private var inputDrag = false
@@ -209,7 +210,7 @@ class CarWebRenderer(
             main.postDelayed(this, 700)
         }
     }
-    init { main.post(poll); MediaSupport.carActive = true; startLocation() }
+    init { main.post(poll); MediaSupport.carActive = true; CarJsBridge.carNav = carContext; startLocation() }
 
     // ---- GPS for the points-of-interest page ----
     private fun startLocation() {
@@ -365,6 +366,11 @@ class CarWebRenderer(
             }
             return@runOnMain
         }
+        if (pageInput) {
+            // Map pages (food map) zoom themselves; games just ignore it.
+            if (scaleFactor > 0f) js("window.AAInput&&AAInput.zoom&&AAInput.zoom(${scaleFactor.coerceIn(0.5f, 2f)},${focusX / density},${focusY / density})")
+            return@runOnMain
+        }
         if (scaleFactor > 0f) webView?.zoomBy(scaleFactor.coerceIn(0.5f, 2f))
     }
 
@@ -406,6 +412,7 @@ class CarWebRenderer(
         finishDrag()
         main.removeCallbacks(poll)
         MediaSupport.carActive = false
+        CarJsBridge.carNav = null
         Geo.stopCar(); Geo.LocationService.stop(carContext)
         if (!PhoneActivity.visible) Geo.stop()
         Speech.stop()
