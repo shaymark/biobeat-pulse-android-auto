@@ -78,12 +78,17 @@ object Geo {
 
     fun addSink(s: (Location, String) -> Unit) = main.post { sinks.add(s); last?.let { s(it, lastSrc) }; ensureTick() }
     private var lastPublish = 0L
+    @Volatile private var republishing = false
     private var ticking = false
     private val tick = object : Runnable {
         override fun run() {
             if (sinks.isEmpty()) { ticking = false; return }
             val l = last
-            if (l != null && System.currentTimeMillis() - lastPublish > 2500) sinks.toList().forEach { runCatching { it(l, lastSrc) } }
+            if (l != null && System.currentTimeMillis() - lastPublish > 2500) {
+                // keep-alive re-send of the last fix: flagged stale so pages (money counter) don't treat it as a new speed reading
+                republishing = true
+                try { sinks.toList().forEach { runCatching { it(l, lastSrc) } } } finally { republishing = false }
+            }
             main.postDelayed(this, 2500)
         }
     }
@@ -148,6 +153,8 @@ object Geo {
         o.put("lat", loc.latitude); o.put("lon", loc.longitude); o.put("src", src)
         if (loc.hasAccuracy()) o.put("acc", loc.accuracy.toDouble())
         if (loc.hasSpeed()) o.put("speed", loc.speed.toDouble())
+        if (loc.hasSpeedAccuracy()) o.put("speedAcc", loc.speedAccuracyMetersPerSecond.toDouble())
+        if (republishing) o.put("stale", true)
         if (loc.hasBearing() && loc.hasSpeed() && loc.speed > 1f) o.put("heading", loc.bearing.toDouble())
         o.put("time", loc.time)
         val j = o.toString()
@@ -162,7 +169,7 @@ object Geo {
             if (!granted(this)) { stopSelf(); return START_NOT_STICKY }
             MediaSupport.channel(this)
             val n = MediaSupport.builder(this).setContentTitle("BioBeat Pulse")
-                .setContentText("מיקום פעיל עבור נקודות עניין ברכב").setOngoing(true).build()
+                .setContentText("מיקום פעיל עבור נקודות עניין ומונה החיסכון ברכב").setOngoing(true).build()
             try {
                 ServiceCompat.startForeground(this, 3, n,
                     if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0)

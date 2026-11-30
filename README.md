@@ -33,6 +33,13 @@ To change the URL, edit `START_URL` in `app/build.gradle.kts` and rebuild.
 - `window.AACar.navigate(lat, lon, name)`: hands a destination to the navigation app. In the car it uses
   `CarContext.startCarApp(ACTION_NAVIGATE, geo:...)` (Waze / Google Maps on the car screen); on the phone a `geo:` intent.
 
+## Money saved tile (v2.6)
+- The hub's new /money page («כמה חסכת») turns GPS speed into a live ₪ counter. The page lives on the website; the app
+  pushes the speed it needs.
+- Location pushes now also carry `speedAcc` (m/s) when Android reports it, and the 2.5 s keep-alive re-send of the last
+  fix is marked `stale: true`, so the page doesn't treat an old fix as a fresh speed reading (for example, in a tunnel).
+- The location notification text mentions the money counter.
+
 ## Build
 ```
 export JAVA_HOME=/home/box/sdk/jdk17 ANDROID_HOME=/home/box/sdk/android
