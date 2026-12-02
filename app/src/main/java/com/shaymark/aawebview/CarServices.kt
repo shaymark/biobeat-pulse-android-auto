@@ -278,6 +278,19 @@ class CarJsBridge(private val webView: WebView) {
     }
     @JavascriptInterface fun stop() { Speech.stop() }
 
+    /** Karaoke: is notification access (needed to read the playing song) granted? */
+    @JavascriptInterface fun nowPlayingAccess(): Boolean = NowPlaying.granted(webView.context)
+    /** Karaoke: open the notification-access settings screen on the phone. */
+    @JavascriptInterface fun openNowPlayingAccess() {
+        main.post { if (MediaSupport.isTrusted(webView.url)) NowPlaying.openSettings(webView.context) }
+    }
+    /** Karaoke: current now-playing JSON (same shape as the push). */
+    @JavascriptInterface fun nowPlaying(): String { NowPlaying.refresh(); return NowPlaying.currentJson() }
+    /** Karaoke: play / pause / toggle / next / prev on the playing app. */
+    @JavascriptInterface fun mediaControl(cmd: String) {
+        main.post { if (MediaSupport.isTrusted(webView.url)) NowPlaying.transport(cmd) }
+    }
+
     /** Hand a destination to the navigation app (Waze / Google Maps). Car: CarContext.startCarApp; phone: geo: intent. */
     @JavascriptInterface fun navigate(lat: Double, lon: Double, name: String) {
         main.post {
@@ -314,7 +327,11 @@ class CarJsBridge(private val webView: WebView) {
                     webView.evaluateJavascript("window.__aaTtsEvent&&__aaTtsEvent(${JSONObject.quote(id)},'$ev')", null)
             }
             main.post { Speech.listeners.add(tl) }
-            return { Geo.removeSink(sink); main.post { Speech.listeners.remove(tl) } }
+            val np: (String) -> Unit = { j ->
+                if (MediaSupport.isTrusted(webView.url)) webView.evaluateJavascript(NowPlaying.js(j), null)
+            }
+            NowPlaying.addSink(ctx, np)
+            return { Geo.removeSink(sink); NowPlaying.removeSink(np); main.post { Speech.listeners.remove(tl) } }
         }
 
         private val main = Handler(Looper.getMainLooper())

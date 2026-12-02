@@ -65,6 +65,17 @@
             android:exported="false"
             android:foregroundServiceType="location" />
 
+        <!-- Karaoke: lets the app read what Spotify / any player is playing (MediaSessionManager) -->
+        <service
+            android:name=".NowPlaying$MediaListener"
+            android:exported="true"
+            android:label="BioBeat Pulse – קריוקי"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <!-- Phone launcher for testing: same URL, fullscreen immersive -->
         <activity
             android:name=".PhoneActivity"

@@ -40,6 +40,18 @@ To change the URL, edit `START_URL` in `app/build.gradle.kts` and rebuild.
   fix is marked `stale: true`, so the page doesn't treat an old fix as a fresh speed reading (for example, in a tunnel).
 - The location notification text mentions the money counter.
 
+## Karaoke / now playing (v2.7)
+- `NowPlaying.MediaListener` is a `NotificationListenerService`. It does nothing with notifications; it is only
+  there because `MediaSessionManager.getActiveSessions` (what Spotify / any player is playing) requires an
+  enabled notification listener. The user enables it once: Settings > Notifications > Notification access
+  (Device & app notifications) > BioBeat Pulse.
+- The playing session (preferred: state PLAYING) is pushed to the page as `window.__aaNowPlaying(f)` plus a
+  `nowplaying` window event, on metadata/state changes (incl. seeks) and every 1 s while playing:
+  `{perm, active, pkg, title, artist, album, durationMs, positionMs, speed, state, sampleRt, nowRt}`.
+  `sampleRt`/`nowRt` are `SystemClock.elapsedRealtime()`, so position at push = `positionMs + (nowRt - sampleRt) * speed`.
+- `AACar.nowPlayingAccess()`, `AACar.openNowPlayingAccess()`, `AACar.nowPlaying()` (pull, JSON string),
+  `AACar.mediaControl("toggle"|"play"|"pause"|"next"|"prev")`.
+
 ## Build
 ```
 export JAVA_HOME=/home/box/sdk/jdk17 ANDROID_HOME=/home/box/sdk/android
