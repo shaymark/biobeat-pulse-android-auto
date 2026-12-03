@@ -12,8 +12,8 @@ android {
         applicationId = "com.shaymark.aawebview"
         minSdk = 26
         targetSdk = 35
-        versionCode = 18
-        versionName = "2.7"
+        versionCode = 19
+        versionName = "2.8"
         // The single website this app shows. Change here and rebuild.
         buildConfigField("String", "START_URL", "\"https://biobeat-car-hub.vercel.app\"")
     }

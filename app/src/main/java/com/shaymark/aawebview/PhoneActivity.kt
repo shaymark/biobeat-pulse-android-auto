@@ -16,10 +16,14 @@ class PhoneActivity : Activity() {
     private lateinit var chrome: MediaSupport.ChromeClient
     private var detachCar: (() -> Unit)? = null
 
-    companion object { @Volatile var visible = false }
+    companion object {
+        @Volatile var visible = false
+        @Volatile var current: PhoneActivity? = null
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        current = this
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             window.attributes.layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -29,7 +33,7 @@ class PhoneActivity : Activity() {
         chrome = MediaSupport.ChromeClient(this, inCar = false) { askPermissions() }
         WebSetup.configure(webView, null, chrome)
         detachCar = CarJsBridge.attach(this, webView)
-        askPermissions()
+        if (intent?.getBooleanExtra(MediaLibrary.EXTRA_ASK, false) == true) MediaLibrary.ask(this) else askPermissions()
         setContentView(webView)
         if (savedInstanceState != null) webView.restoreState(savedInstanceState)
         else webView.loadUrl(WebSetup.START_URL)
@@ -60,7 +64,14 @@ class PhoneActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == MediaLibrary.REQ) { MediaLibrary.onResult(this); return }
         armCarChat()
+    }
+
+    /** «מהטלפון» tile asked for music/video access while this screen was already open. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(MediaLibrary.EXTRA_ASK, false)) MediaLibrary.ask(this)
     }
 
     /** Started while this screen is visible, the service keeps mic/camera usable from the car afterwards. */
@@ -96,6 +107,7 @@ class PhoneActivity : Activity() {
     override fun onDestroy() {
         chrome.cancelFileChooser()
         detachCar?.invoke()
+        if (current === this) current = null
         webView.destroy()
         super.onDestroy()
     }

@@ -291,6 +291,29 @@ class CarJsBridge(private val webView: WebView) {
         main.post { if (MediaSupport.isTrusted(webView.url)) NowPlaying.transport(cmd) }
     }
 
+    // ---- «מהטלפון» tile (/media/): music and videos stored on the phone ----
+    private val ctx get() = webView.context
+    /** {"audio":bool,"video":bool,"asked":bool,"ver":"2.8","sdk":34} */
+    @JavascriptInterface fun mediaAccess(): String =
+        if (WebSetup.trusted(webView)) MediaLibrary.accessJson(ctx) else "{}"
+    @JavascriptInterface fun requestMediaAccess() {
+        main.post { if (MediaSupport.isTrusted(webView.url)) MediaLibrary.requestAccess(ctx) }
+    }
+    /** type "audio" | "video"; newest first. JSON {ok,total,offset,items:[{id,title,artist,album,duration,size,mime,folder,bucketId,path,added,width,height,src,thumb}]} */
+    @JavascriptInterface fun listMedia(type: String, offset: Int, limit: Int): String =
+        if (WebSetup.trusted(webView)) MediaLibrary.list(ctx, type, offset, limit) else UNTRUSTED
+    @JavascriptInterface fun listFolders(type: String): String =
+        if (WebSetup.trusted(webView)) MediaLibrary.folders(ctx, type) else UNTRUSTED
+    @JavascriptInterface fun listAlbums(): String =
+        if (WebSetup.trusted(webView)) MediaLibrary.albums(ctx) else UNTRUSTED
+    /** Base URL for file bytes/thumbnails (contains a per-run token). */
+    @JavascriptInterface fun mediaBase(): String = if (WebSetup.trusted(webView)) MediaLibrary.base else ""
+    /** The page tells the app it started/stopped playing, so the app holds media audio focus. */
+    @JavascriptInterface fun mediaPlaying(on: Boolean) {
+        main.post { if (MediaSupport.isTrusted(webView.url) || !on) MediaLibrary.playing(ctx, on) }
+    }
+    @JavascriptInterface fun appVersion(): String = BuildConfig.VERSION_NAME
+
     /** Hand a destination to the navigation app (Waze / Google Maps). Car: CarContext.startCarApp; phone: geo: intent. */
     @JavascriptInterface fun navigate(lat: Double, lon: Double, name: String) {
         main.post {
@@ -311,6 +334,7 @@ class CarJsBridge(private val webView: WebView) {
 
     companion object {
         const val JS_NAME = "AACar"
+        private const val UNTRUSTED = """{"ok":false,"error":"untrusted"}"""
         /** Set by the car screen while Android Auto is connected; used for navigation hand-off. */
         @Volatile var carNav: androidx.car.app.CarContext? = null
 
@@ -331,7 +355,14 @@ class CarJsBridge(private val webView: WebView) {
                 if (MediaSupport.isTrusted(webView.url)) webView.evaluateJavascript(NowPlaying.js(j), null)
             }
             NowPlaying.addSink(ctx, np)
-            return { Geo.removeSink(sink); NowPlaying.removeSink(np); main.post { Speech.listeners.remove(tl) } }
+            val mf: (String) -> Unit = { ev ->
+                if (MediaSupport.isTrusted(webView.url)) webView.evaluateJavascript(MediaLibrary.focusJs(ev), null)
+            }
+            MediaLibrary.addFocusSink(mf)
+            return {
+                Geo.removeSink(sink); NowPlaying.removeSink(np); MediaLibrary.removeFocusSink(mf)
+                main.post { Speech.listeners.remove(tl) }
+            }
         }
 
         private val main = Handler(Looper.getMainLooper())
