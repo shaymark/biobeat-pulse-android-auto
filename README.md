@@ -76,3 +76,13 @@ the APK so Android records Google Play as the installer:
 - KingInstaller Shizuku method, or AAEnabler (github.com/malebuffy/AAEnabler).
 Then keep AA developer "Unknown sources" on, force-stop Android Auto, reconnect.
 Do not update the app with the normal installer afterwards; that wipes the Play install record.
+
+## Song recognition mic (v2.9)
+- The hub's /recognize/ tile («מה מתנגן?») records ~10 s from the phone microphone and sends it to the hub's `/api/recognize` (AudD).
+- Bridge (`MicClip.kt`): `AACar.micAccess()` -> `{"mic","asked","ver","sdk"}`; `AACar.requestMicAccess()` (brings up the phone screen + Android's
+  RECORD_AUDIO dialog; after a permanent refusal opens the app's settings page); `AACar.recordClip(seconds)` (3..20) records mono 16 kHz PCM16
+  with `AudioRecord` (UNPROCESSED source when supported, else MIC) and pushes `window.__aaMicClip(r)` + a `micclip` event,
+  `r = {ok, wav(base64 WAV), sampleRate, seconds, peak}` or `{ok:false, error:'permission'|'busy'|'silent'|'cancelled'|'fail'}`;
+  `window.__aaMicLevel({level})` + `miclevel` event about every 90 ms for the listening animation; `AACar.cancelClip()`.
+- With the app only on the car screen, the microphone foreground service (`MediaSupport.CaptureService`) is started for the clip and stopped after it.
+- The WebView's own `getUserMedia` also works for the hub (already granted via `onPermissionRequest` when RECORD_AUDIO is held).

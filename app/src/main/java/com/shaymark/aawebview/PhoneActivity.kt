@@ -33,7 +33,9 @@ class PhoneActivity : Activity() {
         chrome = MediaSupport.ChromeClient(this, inCar = false) { askPermissions() }
         WebSetup.configure(webView, null, chrome)
         detachCar = CarJsBridge.attach(this, webView)
-        if (intent?.getBooleanExtra(MediaLibrary.EXTRA_ASK, false) == true) MediaLibrary.ask(this) else askPermissions()
+        if (intent?.getBooleanExtra(MediaLibrary.EXTRA_ASK, false) == true) MediaLibrary.ask(this)
+        else if (intent?.getBooleanExtra(MicClip.EXTRA_ASK, false) == true) MicClip.ask(this)
+        else askPermissions()
         setContentView(webView)
         if (savedInstanceState != null) webView.restoreState(savedInstanceState)
         else webView.loadUrl(WebSetup.START_URL)
@@ -64,6 +66,7 @@ class PhoneActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        MicClip.onResult(this)
         if (requestCode == MediaLibrary.REQ) { MediaLibrary.onResult(this); return }
         armCarChat()
     }
@@ -72,6 +75,7 @@ class PhoneActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(MediaLibrary.EXTRA_ASK, false)) MediaLibrary.ask(this)
+        if (intent.getBooleanExtra(MicClip.EXTRA_ASK, false)) MicClip.ask(this)
     }
 
     /** Started while this screen is visible, the service keeps mic/camera usable from the car afterwards. */

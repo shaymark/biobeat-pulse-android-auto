@@ -314,6 +314,23 @@ class CarJsBridge(private val webView: WebView) {
     }
     @JavascriptInterface fun appVersion(): String = BuildConfig.VERSION_NAME
 
+    // ---- «מה מתנגן?» tile (/recognize/): microphone clips for song recognition ----
+    /** {"mic":bool,"asked":bool,"ver":"2.9","sdk":34} */
+    @JavascriptInterface fun micAccess(): String =
+        if (WebSetup.trusted(webView)) MicClip.accessJson(ctx) else "{}"
+    /** Brings up the phone screen + Android's microphone dialog (or the app settings after a permanent refusal). */
+    @JavascriptInterface fun requestMicAccess() {
+        main.post { if (MediaSupport.isTrusted(webView.url)) MicClip.requestAccess(ctx) }
+    }
+    /** Records [seconds] (3..20) mono 16 kHz from the phone microphone. Result: window.__aaMicClip(r) / 'micclip'; levels: __aaMicLevel / 'miclevel'. */
+    @JavascriptInterface fun recordClip(seconds: Int) {
+        if (!WebSetup.trusted(webView)) return
+        MicClip.record(ctx, seconds,
+            { j -> main.post { if (MediaSupport.isTrusted(webView.url)) webView.evaluateJavascript(MicClip.clipJs(j), null) } },
+            { j -> main.post { if (MediaSupport.isTrusted(webView.url)) webView.evaluateJavascript(MicClip.levelJs(j), null) } })
+    }
+    @JavascriptInterface fun cancelClip() { MicClip.cancel() }
+
     /** Hand a destination to the navigation app (Waze / Google Maps). Car: CarContext.startCarApp; phone: geo: intent. */
     @JavascriptInterface fun navigate(lat: Double, lon: Double, name: String) {
         main.post {
