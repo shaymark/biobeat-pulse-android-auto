@@ -308,10 +308,19 @@ class CarJsBridge(private val webView: WebView) {
         if (WebSetup.trusted(webView)) MediaLibrary.albums(ctx) else UNTRUSTED
     /** Base URL for file bytes/thumbnails (contains a per-run token). */
     @JavascriptInterface fun mediaBase(): String = if (WebSetup.trusted(webView)) MediaLibrary.base else ""
-    /** The page tells the app it started/stopped playing, so the app holds media audio focus. */
-    @JavascriptInterface fun mediaPlaying(on: Boolean) {
-        main.post { if (MediaSupport.isTrusted(webView.url) || !on) MediaLibrary.playing(ctx, on) }
+    /** The page tells the app it is about to play / stopped playing (older pages: music assumed). Synchronous on purpose: see [PhoneMedia]. */
+    @JavascriptInterface fun mediaPlaying(on: Boolean) = mediaPlayingEx(on, false)
+    /** Same, with the media kind (CONTENT_TYPE_MOVIE for video). Call BEFORE element.play() so our focus request precedes WebView's own. */
+    @JavascriptInterface fun mediaPlayingEx(on: Boolean, video: Boolean) {
+        if (on && !WebSetup.trusted(webView)) return
+        PhoneMedia.playing(ctx, on, video)
     }
+    /** Track + transport state for the system MediaSession; commands come back as window.__aaMediaCmd('play'|'pause'|'next'|'prev'|'stop'|'seek:<sec>'|'seekby:<sec>'). */
+    @JavascriptInterface fun mediaSession(json: String) {
+        if (WebSetup.trusted(webView)) PhoneMedia.update(ctx, json)
+    }
+    /** The player was closed: release focus and the media session. */
+    @JavascriptInterface fun mediaStop() { PhoneMedia.stop(ctx) }
     @JavascriptInterface fun appVersion(): String = BuildConfig.VERSION_NAME
 
     // ---- «מה מתנגן?» tile (/recognize/): microphone clips for song recognition ----
@@ -372,12 +381,12 @@ class CarJsBridge(private val webView: WebView) {
                 if (MediaSupport.isTrusted(webView.url)) webView.evaluateJavascript(NowPlaying.js(j), null)
             }
             NowPlaying.addSink(ctx, np)
-            val mf: (String) -> Unit = { ev ->
-                if (MediaSupport.isTrusted(webView.url)) webView.evaluateJavascript(MediaLibrary.focusJs(ev), null)
+            val mf: (String) -> Unit = { js ->
+                if (MediaSupport.isTrusted(webView.url)) webView.evaluateJavascript(js, null)
             }
-            MediaLibrary.addFocusSink(mf)
+            PhoneMedia.addSink(mf)
             return {
-                Geo.removeSink(sink); NowPlaying.removeSink(np); MediaLibrary.removeFocusSink(mf)
+                Geo.removeSink(sink); NowPlaying.removeSink(np); PhoneMedia.removeSink(mf)
                 main.post { Speech.listeners.remove(tl) }
             }
         }

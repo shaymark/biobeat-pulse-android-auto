@@ -8,9 +8,6 @@ import android.content.Intent
 import android.database.Cursor
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.media.AudioAttributes
-import android.media.AudioFocusRequest
-import android.media.AudioManager
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
@@ -37,13 +34,12 @@ import java.security.SecureRandom
  * "From the phone" tile (/media/): music and videos stored on the phone, read through MediaStore.
  *
  * - Bridge (window.AACar): mediaAccess(), requestMediaAccess(), listMedia(type, offset, limit),
- *   listFolders(type), listAlbums(), mediaBase(), mediaPlaying(bool).
+ *   listFolders(type), listAlbums(), mediaBase(), mediaPlaying(bool), mediaPlayingEx(bool, video), mediaSession(json), mediaStop().
  * - File bytes and thumbnails are served to the WebView by shouldInterceptRequest on
  *   https://appassets.androidplatform.net/m/<token>/f/<a|v>/<id> (HTTP Range -> 206, so seeking works)
  *   and .../t/<a|v>/<id> (JPEG thumbnail / album art). The token is random per process and only handed to
  *   trusted hub pages, so other sites shown in the same WebView cannot read the phone's files.
- * - Audio focus: while the page plays, the app holds media audio focus (Spotify etc. pause);
- *   on loss the page is told (window.__aaMediaFocus('loss'|'pause'|'gain')).
+ * - Audio focus + system MediaSession: see [PhoneMedia].
  */
 object MediaLibrary {
     private const val TAG = "MediaLibrary"
@@ -271,40 +267,45 @@ object MediaLibrary {
         catch (e: Exception) { Log.w(TAG, "serve failed", e); error(404, "Not Found") }
     }
 
+    /** Size of the item in bytes: from the descriptor, else MediaStore's SIZE column (-1 = unknown). */
+    private fun sizeOf(ctx: Context, uri: Uri, pfd: android.os.ParcelFileDescriptor): Long {
+        var size = pfd.statSize
+        if (size <= 0) size = runCatching {
+            ctx.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.SIZE), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getLong(0) else -1L
+            } ?: -1L
+        }.getOrDefault(-1L)
+        return size
+    }
+
     private fun file(ctx: Context, video: Boolean, id: Long, req: WebResourceRequest): WebResourceResponse {
         val uri = itemUri(video, id)
         val cr = ctx.contentResolver
-        val mime = cr.getType(uri) ?: if (video) "video/mp4" else "audio/mpeg"
+        val mime = cr.getType(uri)?.takeIf { it.contains('/') } ?: if (video) "video/mp4" else "audio/mpeg"
         val pfd = cr.openFileDescriptor(uri, "r") ?: return error(404, "Not Found")
-        val size = pfd.statSize
-        val fis = FileInputStream(pfd.fileDescriptor)
-        val range = req.requestHeaders.entries.firstOrNull { it.key.equals("Range", true) }?.value
-        val h = cors(mutableMapOf("Accept-Ranges" to "bytes"))
-        var start = 0L
-        var end = size - 1
-        var partial = false
-        if (range != null && size > 0) {
-            val m = Regex("""bytes=(\d*)-(\d*)""").find(range)
-            if (m != null) {
-                val a = m.groupValues[1]; val b = m.groupValues[2]
-                if (a.isEmpty() && b.isNotEmpty()) { start = (size - b.toLong()).coerceAtLeast(0) }
-                else { start = a.toLongOrNull() ?: 0; if (b.isNotEmpty()) end = minOf(b.toLong(), size - 1) }
-                if (start >= size || start > end) {
-                    pfd.close()
-                    return WebResourceResponse(mime, null, 416, "Range Not Satisfiable",
-                        h.apply { put("Content-Range", "bytes */$size") }, ByteArrayInputStream(ByteArray(0)))
-                }
-                partial = true
+        try {
+            val size = sizeOf(ctx, uri, pfd)
+            val range = req.requestHeaders.entries.firstOrNull { it.key.equals("Range", true) }?.value
+            val h = cors(mutableMapOf("Accept-Ranges" to "bytes"))
+            val r = RangeSpec.resolve(range, size)
+            if (r.kind == RangeSpec.Kind.UNSATISFIABLE) {
+                pfd.close()
+                return WebResourceResponse(mime, null, 416, "Range Not Satisfiable",
+                    h.apply { put("Content-Range", "bytes */$size") }, ByteArrayInputStream(ByteArray(0)))
             }
+            val fis = FileInputStream(pfd.fileDescriptor)
+            if (r.start > 0) fis.channel.position(r.start)
+            val len = if (size > 0) r.end - r.start + 1 else -1
+            val body = Bounded(fis, len) { runCatching { pfd.close() } }
+            if (len >= 0) h["Content-Length"] = len.toString()
+            return if (r.kind == RangeSpec.Kind.PARTIAL) {
+                h["Content-Range"] = "bytes ${r.start}-${r.end}/$size"
+                WebResourceResponse(mime, null, 206, "Partial Content", h, body)
+            } else WebResourceResponse(mime, null, 200, "OK", h, body)
+        } catch (e: Throwable) {
+            runCatching { pfd.close() }
+            throw e
         }
-        if (start > 0) fis.channel.position(start)
-        val len = if (size >= 0) end - start + 1 else -1
-        val body = Bounded(fis, len) { runCatching { pfd.close() } }
-        if (len >= 0) h["Content-Length"] = len.toString()
-        return if (partial) {
-            h["Content-Range"] = "bytes $start-$end/$size"
-            WebResourceResponse(mime, null, 206, "Partial Content", h, body)
-        } else WebResourceResponse(mime, null, 200, "OK", h, body)
     }
 
     private class Bounded(inp: InputStream, private var left: Long, private val onClose: () -> Unit) : FilterInputStream(inp) {
@@ -316,6 +317,13 @@ object MediaLibrary {
         }
         override fun close() { try { super.close() } finally { onClose() } }
     }
+
+    /** Cover art / video frame for the system media session (cached JPEG decoded again; small). */
+    fun artwork(ctx: Context, video: Boolean, id: Long): Bitmap? = runCatching {
+        val key = (if (video) "v" else "a") + id
+        val bytes = thumbs.get(key) ?: (makeThumb(ctx, video, id) ?: NO_THUMB).also { thumbs.put(key, if (it.isEmpty()) ByteArray(1) else it) }
+        if (bytes.size <= 1) null else BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+    }.getOrNull()
 
     private fun thumb(ctx: Context, video: Boolean, id: Long): WebResourceResponse {
         val key = (if (video) "v" else "a") + id
@@ -354,38 +362,4 @@ object MediaLibrary {
         while (o.outWidth / (ss * 2) >= max && o.outHeight / (ss * 2) >= max) ss *= 2
         return BitmapFactory.decodeByteArray(data, 0, data.size, BitmapFactory.Options().apply { inSampleSize = ss })
     }
-
-    // ---------- audio focus while the page plays ----------
-    private var focusReq: AudioFocusRequest? = null
-    private var focusSinks = mutableSetOf<(String) -> Unit>()
-    fun addFocusSink(s: (String) -> Unit) = main.post { focusSinks.add(s) }
-    fun removeFocusSink(s: (String) -> Unit) = main.post { focusSinks.remove(s) }
-    private fun emitFocus(ev: String) = main.post { focusSinks.toList().forEach { it(ev) } }
-
-    fun playing(ctx: Context, on: Boolean) = main.post {
-        val am = ctx.applicationContext.getSystemService(AudioManager::class.java) ?: return@post
-        if (Build.VERSION.SDK_INT < 26) return@post
-        if (on) {
-            if (focusReq != null) return@post
-            val r = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                .setWillPauseWhenDucked(false)
-                .setOnAudioFocusChangeListener { ch ->
-                    when (ch) {
-                        AudioManager.AUDIOFOCUS_LOSS -> { focusReq = null; emitFocus("loss") }
-                        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> emitFocus("pause")
-                        AudioManager.AUDIOFOCUS_GAIN -> emitFocus("gain")
-                    }
-                }.build()
-            focusReq = r
-            runCatching { am.requestAudioFocus(r) }
-        } else {
-            focusReq?.let { r -> runCatching { am.abandonAudioFocusRequest(r) } }
-            focusReq = null
-        }
-    }
-
-    fun focusJs(ev: String) =
-        "(function(e){if(window.__aaMediaFocus)window.__aaMediaFocus(e);try{window.dispatchEvent(new CustomEvent('mediafocus',{detail:e}))}catch(x){}})('$ev')"
 }
