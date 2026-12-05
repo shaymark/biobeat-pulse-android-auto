@@ -353,6 +353,7 @@ class CarJsBridge(private val webView: WebView) {
     }
     /** {id, st: idle|buffering|ready|ended|error, playing, pwr, pos, dur, w, h, seekDone, codec, decoder, err?, msg?} */
     @JavascriptInterface fun nvState(): String = NativeVideo.stateJson()
+    @JavascriptInterface fun focusState(): String = PhoneMedia.focusJson().toString()
 
     // ---- diagnostics (2.12) ----
     @JavascriptInterface fun diag(msg: String) { if (WebSetup.trusted(webView)) { Diag.init(ctx); Diag.log("page", msg.take(400)) } }

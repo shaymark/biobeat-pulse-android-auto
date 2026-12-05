@@ -32,9 +32,11 @@ import java.util.concurrent.Executors
  * POLICY NOW
  *  - The page calls mediaPlayingEx(true, video) BEFORE element.play(). We request AUDIOFOCUS_GAIN (USAGE_MEDIA, MUSIC or MOVIE,
  *    delayed gain allowed, no pause-on-duck) synchronously, so other apps (Spotify...) stop first.
- *  - When Chromium then asks for its own focus, our request is pushed out. A LOSS shortly after our request / the last play
- *    signal is that hand-off, not an external app: we ignore it, remember [handedOff], and never request again (until the
- *    player is closed), so we cannot kick Chromium's focus out again. Chromium then owns focus with its standard behaviour.
+ *  - When Chromium then asks for its own focus (page <video> path), our request is pushed out. A LOSS shortly after our
+ *    request / the last play signal is that hand-off, not an external app: we ignore it, remember [handedOff], and never
+ *    request again (until the player is closed), so we cannot kick Chromium's focus out again. Chromium then owns focus.
+ *  - The native ExoPlayer path is different: Chromium is not the renderer. [nativeHold] suppresses the hand-off and we
+ *    re-take focus if the empty <video> element still asks for it, so ExoPlayer stays audible.
  *  - If we do hold the focus: LOSS_TRANSIENT -> ignored (never pause), CAN_DUCK -> page lowers volume, GAIN -> restore,
  *    permanent LOSS (a real other player, not a hand-off) -> page pauses politely, no auto-restart.
  *  - A MediaSession is kept active while a track is loaded (metadata, position, transport controls); the car/phone UI and
@@ -67,6 +69,28 @@ object PhoneMedia {
     private var handedOff = false
     private var wantFocus = false
     private var ducked = false
+    /** True while [NativeVideo] is the renderer: a LOSS is not Chromium taking over, so we keep / re-take focus. */
+    @Volatile var nativeHold = false
+        private set
+    private var appCtx: Context? = null
+    private var lastVideo = false
+    private var reassert = 0
+
+    fun setNativeHold(ctx: Context?, on: Boolean) {
+        nativeHold = on
+        if (ctx != null) appCtx = ctx.applicationContext
+        if (on) synchronized(lock) { handedOff = false; reassert = 0 }
+    }
+
+    fun focusJson(): JSONObject = synchronized(lock) {
+        JSONObject()
+            .put("held", req != null)
+            .put("want", wantFocus)
+            .put("handedOff", handedOff)
+            .put("ducked", ducked)
+            .put("native", nativeHold)
+            .put("reassert", reassert)
+    }
 
     /** Bridge thread. Must run synchronously: the page calls it right before play(). */
     fun playing(ctx: Context, on: Boolean, video: Boolean) {
@@ -75,7 +99,11 @@ object PhoneMedia {
         synchronized(lock) {
             if (on) {
                 wantFocus = true
+                lastVideo = video
+                appCtx = ctx.applicationContext
                 lastPlayAt = SystemClock.elapsedRealtime()
+                // Native player never hands off to Chromium; if a previous <video> had, take focus back.
+                if (nativeHold) handedOff = false
                 if (handedOff || req != null) return
                 val r = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                     .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
@@ -108,13 +136,23 @@ object PhoneMedia {
         when (ch) {
             AudioManager.AUDIOFOCUS_LOSS -> {
                 val own: Boolean
+                val takeBack: Boolean
                 synchronized(lock) {
-                    own = wantFocus && now - maxOf(reqAt, lastPlayAt) < HANDOFF_WINDOW_MS
+                    // Native ExoPlayer is our renderer: Chromium may still request focus (empty <video> in the page).
+                    // Steal it back (same app) instead of treating this as a hand-off, which would leave nobody
+                    // holding focus and — on some Samsung builds — a silent picture.
+                    takeBack = nativeHold && wantFocus && reassert < 5
+                    own = !takeBack && wantFocus && now - maxOf(reqAt, lastPlayAt) < HANDOFF_WINDOW_MS
                     req = null; ducked = false
                     if (own) handedOff = true
+                    if (takeBack) reassert++
                 }
-                Log.i(TAG, "AUDIOFOCUS_LOSS own-handoff=$own")
-                if (!own) emitJs(focusJs("loss"))                 // another app really took over: pause politely
+                Log.i(TAG, "AUDIOFOCUS_LOSS own-handoff=$own native-reassert=$takeBack")
+                if (takeBack) {
+                    appCtx?.let { c -> main.post { playing(c, true, lastVideo) } }
+                } else if (!own) {
+                    emitJs(focusJs("loss"))                 // another app really took over: pause politely
+                }
             }
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> Log.i(TAG, "LOSS_TRANSIENT ignored (no pause)")
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> { synchronized(lock) { ducked = true }; emitJs(focusJs("duck")) }
