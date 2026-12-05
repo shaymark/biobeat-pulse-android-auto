@@ -1,13 +1,12 @@
 <!doctype html><html lang="he" dir="rtl" class="home"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Car Hub</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" href="/icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/police/siren.css"></head><body class="home">
+<title>Car Hub</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" href="/icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/style.css"></head><body class="home">
 <div class="top"><h1 dir="ltr">Car Hub</h1><div class="sp"></div><div id="clock"></div></div>
 <main class="grid">
   <a class="tile t4" href="/poi/"><div class="ic">🧭</div><b>נקודות עניין</b><span>כרטיסים בדרך</span></a>
   <a class="tile t7" href="/weather/" id="wxTile"><div class="ic" id="wxIc">🌤️</div><b>מזג אוויר</b><span id="wxSub">תחזית באזור הרכב</span></a>
   <a class="tile t9" href="/foodmap/"><div class="ic">🍽️</div><b>אוכל בדרך</b><span>מפת מסעדות חיה</span></a>
   <a class="tile t10" href="/money/"><div class="ic">💰</div><b>כמה חסכת</b><span id="mnSub">נוסעים לאט, מרוויחים</span></a>
-  <button type="button" class="tile t11" data-police-siren aria-pressed="false"><div class="ic">🚓</div><b>משטרה</b><span data-police-sub>לחיצה = סירנה</span></button>
   <a class="tile t16" href="/recognize/"><div class="ic">📻</div><b>מה מתנגן?</b><span id="rcSub">זיהוי שיר מהרדיו</span></a>
   <a class="tile t13" href="/karaoke/"><div class="ic">🎤</div><b>קריוקי</b><span id="karSub">מילים לשיר שמתנגן</span></a>
   <a class="tile t15" href="/media/"><div class="ic">📀</div><b>מהטלפון</b><span id="mdSub">שירים וסרטונים שלי</span></a>
@@ -26,5 +25,4 @@
 <script>try{if(window.AACar&&AACar.nowPlaying){var f=JSON.parse(AACar.nowPlaying()||'{}');if(f.active&&f.title)document.getElementById('karSub').textContent='♪ '+f.title}}catch(e){}</script>
 <script>try{var md=JSON.parse(localStorage.getItem('bb_media_v1')||'{}');if(md.last&&md.last.title)document.getElementById('mdSub').textContent='♪ '+md.last.title}catch(e){}</script>
 <script>try{var rc=JSON.parse(localStorage.getItem("bb_recog_v1")||"[]");if(rc[0]&&rc[0].title)document.getElementById("rcSub").textContent="♪ "+rc[0].title}catch(e){}</script>
-<script src="/police/siren.js"></script>
 </body></html>

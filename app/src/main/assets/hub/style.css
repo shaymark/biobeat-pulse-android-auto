@@ -32,14 +32,6 @@ body.home .top{position:sticky;top:0;z-index:2;background:linear-gradient(#0b0f1
 
 @media (orientation:portrait){.top h1{font-size:min(5.5vh,7vw)}#clock{font-size:min(5vh,6vw)}}
 html.home{scrollbar-width:none}html.home::-webkit-scrollbar{display:none}
-.t11{background:linear-gradient(135deg,#1e4db7,#8b1538)}
-button.tile{border:0;font:inherit;text-align:inherit;cursor:pointer;appearance:none;-webkit-appearance:none;color:#fff}
-button.tile.on{box-shadow:0 0 0 0.8vh rgba(220,30,40,.85),0 1vh 4vh rgba(0,0,0,.4);animation:policeTilePulse .28s linear infinite alternate}
-@keyframes policeTilePulse{
-  0%{box-shadow:0 0 0 0.8vh rgba(220,30,40,.9),0 1vh 4vh rgba(0,0,0,.4)}
-  100%{box-shadow:0 0 0 0.8vh rgba(30,60,230,.95),0 1vh 4vh rgba(0,0,0,.4)}
-}
-
 .t12{background:linear-gradient(135deg,#c9a227,#1a1408)}
 .t12 b{white-space:normal;font-size:calc(var(--tile)*.105);line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .t13{background:linear-gradient(135deg,#ff3d8b,#3b1470)}
