@@ -377,6 +377,19 @@ class CarJsBridge(private val webView: WebView) {
     }
     @JavascriptInterface fun cancelClip() { MicClip.cancel() }
 
+    // ---- «🪞 שיקוף מסך» tile (/mirror/, 2.14): view-only phone screen mirror (MediaProjection -> overlay) ----
+    /** {st: idle|asking|starting|live|paused|stopped|denied|error, why, w, h, paused, shown, hidden, inCar, frames, ver, sdk}. Also the page heartbeat. */
+    @JavascriptInterface fun smState(): String = if (WebSetup.trusted(webView)) ScreenMirror.stateJson() else "{}"
+    /** Opens Android's screen-share consent dialog on the phone (or re-attaches a running mirror to this page). */
+    @JavascriptInterface fun smStart() { main.post { if (MediaSupport.isTrusted(webView.url)) ScreenMirror.start(webView) } }
+    @JavascriptInterface fun smStop() { main.post { ScreenMirror.stop("page") } }
+    /** Speed lock: true = stop rendering (picture covered by the page). */
+    @JavascriptInterface fun smPause(p: Boolean) { main.post { ScreenMirror.pause(p) } }
+    /** Mirror frame in CSS px (viewport coords), visible band [clipTop, clipBottom], devicePixelRatio. */
+    @JavascriptInterface fun smRect(x: Float, y: Float, w: Float, h: Float, clipTop: Float, clipBottom: Float, dpr: Float, visible: Boolean) {
+        main.post { ScreenMirror.rect(webView, x, y, w, h, clipTop, clipBottom, dpr, visible) }
+    }
+
     /** Hand a destination to the navigation app (Waze / Google Maps). Car: CarContext.startCarApp; phone: geo: intent. */
     @JavascriptInterface fun navigate(lat: Double, lon: Double, name: String) {
         main.post {
@@ -424,7 +437,7 @@ class CarJsBridge(private val webView: WebView) {
             PhoneMedia.addSink(mf)
             Diag.init(ctx)
             return {
-                main.post { NativeVideo.release(webView) }
+                main.post { NativeVideo.release(webView); ScreenMirror.release(webView) }
                 Geo.removeSink(sink); NowPlaying.removeSink(np); PhoneMedia.removeSink(mf)
                 main.post { Speech.listeners.remove(tl) }
             }

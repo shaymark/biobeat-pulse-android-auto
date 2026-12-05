@@ -110,3 +110,10 @@ Do not update the app with the normal installer afterwards; that wipes the Play 
 - PhoneMedia: `nativeHold`, `focusJson()` (held/handedOff/ducked/native).
 - NativeVideo: העברת נגיעות מה-TextureView ל-WebView (כדי שמסך מלא ולחיצות בדף יעבדו), סיבוב לפי `nvRect` למסך מלא.
 - האבחון והחזרה הגדולה הוסרו מהממשק (לחיצה ארוכה על הכותרת / נפתח בכישלון). כפתור קטן «⬇ לרשימה», מסך מלא ⛶ / הקשה כפולה, Back יוצא קודם ממסך מלא. נעילת המהירות בנסיעה נשמרת.
+
+## v2.14 – «🪞 שיקוף מסך» (screen mirroring, view only)
+- Hub tile `/mirror/`. `MediaProjection` → `VirtualDisplay` (AUTO_MIRROR) renders straight into the `SurfaceTexture` of a `TextureView` overlaid on the tile's frame inside the car Presentation (same overlay technique as `NativeVideo`; GPU only, no ImageReader/JPEG/HTTP). Frames are produced only when the phone screen changes (up to the phone refresh rate). Capture size: long side ≤ 1280 px, letterboxed (`MirrorMath`, unit-tested).
+- Consent: `ScreenMirror$ProjectionActivity` (translucent, own task) shows Android's dialog on the phone each session (S24: whole screen or one app); a notification «שיקוף מסך לרכב» is posted too in case Android blocks the background start. Then `ScreenMirror$MirrorService` starts in the foreground with type `mediaProjection` (`FOREGROUND_SERVICE_MEDIA_PROJECTION`, required on Android 14+) **before** `getMediaProjection`; the callback is registered before `createVirtualDisplay` (once per token; rotation → `resize()`, single-app content size → `onCapturedContentResize`).
+- Pause (speed lock, overlay hidden, page hidden): `VirtualDisplay.setSurface(null)` → no rendering. Stop: page `smStop`, notification «עצור שיקוף», system stop-sharing / revocation (`onStop`), WebView detach, or no page heartbeat (`smState`) for 12 s. Everything is released.
+- Bridge: `smStart()`, `smStop()`, `smPause(bool)`, `smRect(x,y,w,h,clipTop,clipBottom,dpr,visible)`, `smState()` → `{st: idle|asking|starting|live|paused|stopped|denied|error, why, w, h, paused, shown, hidden, inCar, frames, ver, sdk}`.
+- Limits: protected (FLAG_SECURE) apps show black; the phone screen must stay on/unlocked; no touch control from the car; no audio.

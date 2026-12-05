@@ -1,0 +1,403 @@
+package com.shaymark.aawebview
+
+import android.Manifest
+import android.app.Activity
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.graphics.Color
+import android.graphics.Rect
+import android.graphics.SurfaceTexture
+import android.hardware.display.DisplayManager
+import android.hardware.display.VirtualDisplay
+import android.media.projection.MediaProjection
+import android.media.projection.MediaProjectionManager
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.os.SystemClock
+import android.util.DisplayMetrics
+import android.util.Log
+import android.view.Display
+import android.view.Gravity
+import android.view.Surface
+import android.view.TextureView
+import android.view.View
+import android.webkit.WebView
+import android.widget.FrameLayout
+import org.json.JSONObject
+
+/**
+ * «🪞 שיקוף מסך» tile (hub /mirror/): view-only mirror of the phone screen on the car display.
+ *
+ * Route: MediaProjection -> VirtualDisplay (AUTO_MIRROR) rendering straight into the SurfaceTexture of a TextureView
+ * that is laid over the tile's frame inside the car Presentation (same overlay technique as NativeVideo). Zero copies,
+ * GPU only: no ImageReader / JPEG / HTTP. The virtual display only produces frames when the phone screen changes.
+ *
+ * Flow: page smStart() -> ProjectionActivity (phone) shows Android's consent dialog (S24: whole screen or one app)
+ *   -> RESULT_OK -> MirrorService.startForeground(type mediaProjection) (required since Android 14, and it must run
+ *   before getMediaProjection) -> projection + callback registered -> createVirtualDisplay (once per token; later
+ *   changes use resize()/setSurface()).
+ * Pause (speed lock / overlay hidden): setSurface(null) -> the display stops rendering (saves battery).
+ * Rotation: DisplayListener on the phone display -> resize(); single-app capture: onCapturedContentResize (API 34).
+ * Stop: page smStop(), notification «עצור שיקוף», the system "stop sharing" control, revocation (onStop), the WebView
+ *   going away, or no page heartbeat (smState) for 12 s. Everything is released and the page shows «התחל שיקוף».
+ *
+ * Threading: main thread; [stateJson] is read from the JavaBridge thread (volatile snapshot).
+ */
+object ScreenMirror {
+    private const val TAG = "mirror"
+    const val NOTIF_ID = 31
+    private const val CH = "mirror"
+    private val main = Handler(Looper.getMainLooper())
+
+    // st: idle | asking | starting | live | paused | stopped | denied | error
+    @Volatile private var st = "idle"
+    @Volatile private var why = ""
+    @Volatile private var snap = """{"st":"idle"}"""
+    @Volatile private var lastPing = 0L
+    private var askedAt = 0L
+
+    private var app: Context? = null
+    private var projection: MediaProjection? = null
+    private var vd: VirtualDisplay? = null
+    private var service: Service? = null
+    private var host: WebView? = null
+    private var box: PassThroughFrame? = null
+    private var tv: TextureView? = null
+    private var surface: Surface? = null
+    private var surfaceAttached = false
+    private var capW = 0; private var capH = 0; private var capDpi = 160
+    private var contentW = 0; private var contentH = 0      // single-app capture size (API 34+), 0 = whole screen
+    private var paused = false
+    private var shown = false
+    private var contentHidden = false
+    private var frames = 0L
+    private var lastRect: IntArray? = null
+
+    fun stateJson(): String { lastPing = SystemClock.elapsedRealtime(); return snap }
+
+    private fun publish() {
+        snap = JSONObject()
+            .put("st", st).put("why", why)
+            .put("w", capW).put("h", capH)
+            .put("paused", paused).put("shown", shown).put("hidden", contentHidden)
+            .put("inCar", host?.let { it.context !is Activity } ?: false)
+            .put("frames", frames)
+            .put("ver", BuildConfig.VERSION_NAME).put("sdk", Build.VERSION.SDK_INT)
+            .toString()
+    }
+    private fun set(s: String, w: String = "") { st = s; why = w; publish(); Diag.log(TAG, "state=$s ${if (w.isNotEmpty()) "($w)" else ""}") }
+
+    // ---------------- start / consent ----------------
+
+    /** From the tile (main thread). Brings up the phone consent dialog, or re-attaches a running mirror to [web]. */
+    fun start(web: WebView) {
+        val ctx = web.context.applicationContext
+        app = ctx; Diag.init(ctx)
+        lastPing = SystemClock.elapsedRealtime()
+        if (host !== web) { detachView(); host = web }
+        if (projection != null) { attachView(); applySurface(); set(if (paused) "paused" else "live"); return }
+        askedAt = SystemClock.elapsedRealtime()
+        set("asking")
+        runCatching {
+            ctx.startActivity(Intent(ctx, ProjectionActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))
+        }.onFailure { Diag.log(TAG, "consent activity start failed: ${it.message}") }
+        notifyAsk(ctx)
+        main.removeCallbacks(watch); main.postDelayed(watch, 2000)
+    }
+
+    /** Consent dialog result (ProjectionActivity, main thread). */
+    fun onConsent(act: Activity, resultCode: Int, data: Intent?) {
+        val ctx = act.applicationContext
+        app = ctx
+        cancelAsk(ctx)
+        if (resultCode != Activity.RESULT_OK || data == null) { set("denied", "user"); return }
+        if (st != "asking" && st != "denied" && st != "stopped" && st != "error" && st != "idle") return
+        set("starting")
+        val i = Intent(ctx, MirrorService::class.java).putExtra("code", resultCode).putExtra("data", data)
+        runCatching {
+            if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
+        }.onFailure { Diag.log(TAG, "service start failed: ${it.message}"); set("error", "service") }
+    }
+
+    /** MirrorService is foreground now; create the projection + virtual display. */
+    internal fun onServiceReady(svc: Service, code: Int, data: Intent) {
+        service = svc
+        val ctx = svc.applicationContext; app = ctx
+        try {
+            val mpm = ctx.getSystemService(MediaProjectionManager::class.java)
+            val p = mpm.getMediaProjection(code, data) ?: run { set("error", "projection"); stopService(); return }
+            p.registerCallback(callback, main)        // must precede createVirtualDisplay on Android 14+
+            projection = p
+            contentW = 0; contentH = 0; contentHidden = false; frames = 0
+            computeSize()
+            vd = p.createVirtualDisplay("BioBeatMirror", capW, capH, capDpi,
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, null, null, main)
+            ctx.getSystemService(DisplayManager::class.java)?.registerDisplayListener(displayListener, main)
+            Diag.log(TAG, "projection up ${capW}x$capH dpi=$capDpi")
+            attachView(); applySurface()
+            set(if (paused) "paused" else "live")
+            lastPing = SystemClock.elapsedRealtime()
+            main.removeCallbacks(watch); main.postDelayed(watch, 2000)
+        } catch (e: Throwable) {
+            Diag.log(TAG, "projection failed: ${e.javaClass.simpleName}: ${e.message}")
+            releaseCapture(); stopService(); set("error", e.javaClass.simpleName)
+        }
+    }
+
+    private val callback = object : MediaProjection.Callback() {
+        override fun onStop() { main.post { if (projection != null) { Diag.log(TAG, "projection stopped by system"); stop("system") } } }
+        override fun onCapturedContentResize(width: Int, height: Int) {
+            main.post { contentW = width; contentH = height; Diag.log(TAG, "content ${width}x$height"); resize() }
+        }
+        override fun onCapturedContentVisibilityChanged(isVisible: Boolean) {
+            main.post { contentHidden = !isVisible; publish() }
+        }
+    }
+
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) {}
+        override fun onDisplayRemoved(displayId: Int) {}
+        override fun onDisplayChanged(displayId: Int) { if (displayId == Display.DEFAULT_DISPLAY && contentW == 0) resize() }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun phoneMetrics(): DisplayMetrics {
+        val m = DisplayMetrics()
+        app?.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)?.getRealMetrics(m)
+        return m
+    }
+
+    private fun computeSize() {
+        val m = phoneMetrics()
+        val sw = if (contentW > 0) contentW else m.widthPixels
+        val sh = if (contentH > 0) contentH else m.heightPixels
+        val c = MirrorMath.capture(sw, sh)
+        capW = c[0].coerceAtLeast(2); capH = c[1].coerceAtLeast(2)
+        capDpi = MirrorMath.dpi(m.densityDpi, maxOf(m.widthPixels, m.heightPixels), maxOf(capW, capH))
+    }
+
+    private fun resize() {
+        val d = vd ?: return
+        val ow = capW; val oh = capH
+        computeSize()
+        if (ow == capW && oh == capH) return
+        Diag.log(TAG, "resize ${ow}x$oh -> ${capW}x$capH")
+        tv?.surfaceTexture?.setDefaultBufferSize(capW, capH)
+        runCatching { d.resize(capW, capH, capDpi) }
+        layoutTexture(); publish()
+    }
+
+    // ---------------- page controls ----------------
+
+    fun pause(p: Boolean) {
+        if (paused == p) return
+        paused = p; applySurface()
+        if (projection != null) set(if (p) "paused" else "live") else publish()
+    }
+
+    /** Place the picture over the page's frame. CSS px * dpr; clip = visible vertical band (below a fixed top bar). */
+    fun rect(web: WebView, x: Float, y: Float, w: Float, h: Float, clipTop: Float, clipBottom: Float, dpr: Float, visible: Boolean) {
+        if (host !== web) return
+        lastPing = SystemClock.elapsedRealtime()
+        val b = box
+        val show = visible && w >= 4 && h >= 4 && clipBottom > clipTop
+        if (b == null || !show) { if (b != null && b.visibility != View.GONE) b.visibility = View.GONE; lastRect = null; if (shown) { shown = false; applySurface() }; return }
+        val L = (web.left + x * dpr).toInt(); val T = (web.top + y * dpr).toInt()
+        val W = (w * dpr).toInt(); val H = (h * dpr).toInt()
+        val ct = ((clipTop - y) * dpr).toInt().coerceIn(0, H); val cb = ((clipBottom - y) * dpr).toInt().coerceIn(0, H)
+        val key = intArrayOf(L, T, W, H, ct, cb)
+        if (b.visibility != View.VISIBLE) b.visibility = View.VISIBLE
+        if (!shown) { shown = true; applySurface() }
+        if (lastRect?.contentEquals(key) == true) return
+        lastRect = key
+        val lp = (b.layoutParams as? FrameLayout.LayoutParams) ?: FrameLayout.LayoutParams(W, H)
+        lp.width = W; lp.height = H; lp.leftMargin = L; lp.topMargin = T; lp.gravity = Gravity.TOP or Gravity.START
+        b.layoutParams = lp
+        b.clipBounds = Rect(0, ct, W, cb)
+        layoutTexture()
+    }
+
+    /** Render into our surface only while wanted: projection up, not paused (speed lock), frame on screen. */
+    private fun applySurface() {
+        val d = vd ?: return
+        val want = !paused && shown && surface != null
+        if (want == surfaceAttached) return
+        runCatching { d.surface = if (want) surface else null }
+        surfaceAttached = want
+        Diag.log(TAG, if (want) "rendering" else "paused rendering")
+    }
+
+    // ---------------- overlay view ----------------
+
+    private fun attachView() {
+        val web = host ?: return
+        if (box != null) return
+        val parent = web.parent as? FrameLayout ?: run { Diag.log(TAG, "no FrameLayout host"); return }
+        val b = PassThroughFrame(web.context, web).apply { setBackgroundColor(Color.BLACK); visibility = View.GONE; isClickable = false; isFocusable = false }
+        val t = TextureView(web.context).apply { isClickable = false; isFocusable = false }
+        t.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+            override fun onSurfaceTextureAvailable(s: SurfaceTexture, width: Int, height: Int) {
+                s.setDefaultBufferSize(capW.coerceAtLeast(2), capH.coerceAtLeast(2))
+                surface?.release(); surface = Surface(s); surfaceAttached = false; applySurface()
+            }
+            override fun onSurfaceTextureSizeChanged(s: SurfaceTexture, width: Int, height: Int) { s.setDefaultBufferSize(capW.coerceAtLeast(2), capH.coerceAtLeast(2)) }
+            override fun onSurfaceTextureDestroyed(s: SurfaceTexture): Boolean {
+                runCatching { vd?.surface = null }; surfaceAttached = false
+                surface?.release(); surface = null
+                return true
+            }
+            override fun onSurfaceTextureUpdated(s: SurfaceTexture) { frames++ ; if (frames % 30L == 0L) publish() }
+        }
+        b.addView(t, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.CENTER))
+        parent.addView(b, FrameLayout.LayoutParams(2, 2).apply { gravity = Gravity.TOP or Gravity.START })
+        box = b; tv = t; lastRect = null; shown = false
+    }
+
+    private fun layoutTexture() {
+        val b = box ?: return; val t = tv ?: return
+        val f = MirrorMath.fit(b.layoutParams?.width ?: 0, b.layoutParams?.height ?: 0, capW, capH)
+        if (f[0] <= 1 || f[1] <= 1) return
+        val lp = t.layoutParams as FrameLayout.LayoutParams
+        if (lp.width != f[0] || lp.height != f[1]) { lp.width = f[0]; lp.height = f[1]; lp.gravity = Gravity.CENTER; t.layoutParams = lp }
+    }
+
+    private fun detachView() {
+        runCatching { vd?.surface = null }; surfaceAttached = false
+        box?.let { b -> b.web = null; (b.parent as? FrameLayout)?.removeView(b) }
+        box = null; tv = null; surface?.release(); surface = null; lastRect = null; shown = false
+    }
+
+    // ---------------- stop / release ----------------
+
+    /** Release everything. [reason]: page | notification | system | detach | nopage | ... */
+    fun stop(reason: String) {
+        val had = projection != null || st == "asking" || st == "starting"
+        releaseCapture()
+        detachView()
+        stopService()
+        app?.let { cancelAsk(it) }
+        main.removeCallbacks(watch)
+        paused = false
+        if (had || st != "idle") set(if (reason == "page" || reason == "detach" || reason == "nopage") "idle" else "stopped", reason)
+    }
+
+    private fun releaseCapture() {
+        app?.getSystemService(DisplayManager::class.java)?.unregisterDisplayListener(displayListener)
+        runCatching { vd?.release() }; vd = null; surfaceAttached = false
+        val p = projection; projection = null
+        if (p != null) { runCatching { p.unregisterCallback(callback) }; runCatching { p.stop() } }
+        capW = 0; capH = 0; contentW = 0; contentH = 0
+    }
+
+    private fun stopService() {
+        val s = service; service = null
+        if (s != null) runCatching {
+            if (Build.VERSION.SDK_INT >= 24) s.stopForeground(Service.STOP_FOREGROUND_REMOVE) else @Suppress("DEPRECATION") s.stopForeground(true)
+            s.stopSelf()
+        }
+    }
+
+    /** The WebView that showed the tile is gone (car screen closed / phone screen destroyed). */
+    fun release(web: WebView) { if (host === web) { stop("detach"); host = null } }
+
+    private val watch = object : Runnable {
+        override fun run() {
+            val now = SystemClock.elapsedRealtime()
+            if (st == "asking" && now - askedAt > 90_000) { set("denied", "timeout"); app?.let { cancelAsk(it) } }
+            if ((projection != null || st == "asking") && MirrorMath.stale(now, lastPing)) { Diag.log(TAG, "no page heartbeat"); stop("nopage"); return }
+            if (projection != null || st == "asking" || st == "starting") main.postDelayed(this, 2000)
+        }
+    }
+
+    // ---------------- notifications ----------------
+
+    private fun channel(ctx: Context) {
+        if (Build.VERSION.SDK_INT < 26) return
+        val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
+        if (nm.getNotificationChannel(CH) == null)
+            nm.createNotificationChannel(android.app.NotificationChannel(CH, "שיקוף מסך", NotificationManager.IMPORTANCE_LOW))
+    }
+    @Suppress("DEPRECATION")
+    private fun builder(ctx: Context): Notification.Builder =
+        (if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, CH) else Notification.Builder(ctx)).setSmallIcon(R.drawable.ic_launcher)
+
+    /** Fallback when Android blocks opening the dialog from the background: a tap on this opens it. */
+    private fun notifyAsk(ctx: Context) {
+        if (Build.VERSION.SDK_INT >= 33 && !MediaSupport.has(ctx, Manifest.permission.POST_NOTIFICATIONS)) return
+        channel(ctx)
+        val pi = PendingIntent.getActivity(ctx, 31, Intent(ctx, ProjectionActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val text = "לחצו כאן ואשרו «שיתוף מסך» כדי להציג את הטלפון במסך הרכב"
+        val n = builder(ctx).setContentTitle("שיקוף מסך לרכב").setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(pi).setAutoCancel(true).build()
+        runCatching { ctx.getSystemService(NotificationManager::class.java)?.notify(NOTIF_ID + 1, n) }
+    }
+    private fun cancelAsk(ctx: Context) { runCatching { ctx.getSystemService(NotificationManager::class.java)?.cancel(NOTIF_ID + 1) } }
+
+    internal fun foregroundNotification(svc: Service): Notification {
+        channel(svc)
+        val stop = PendingIntent.getService(svc, 32, Intent(svc, MirrorService::class.java).setAction(MirrorService.ACTION_STOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val b = builder(svc).setContentTitle("משקף את המסך לרכב").setContentText("התמונה מוצגת במסך הרכב (צפייה בלבד)")
+            .setOngoing(true)
+        b.addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(svc, R.drawable.ic_launcher), "עצור שיקוף", stop).build())
+        return b.build()
+    }
+
+    // ---------------- Android components ----------------
+
+    /** Invisible phone screen that only shows Android's screen-share consent dialog. */
+    class ProjectionActivity : Activity() {
+        override fun onCreate(savedInstanceState: Bundle?) {
+            super.onCreate(savedInstanceState)
+            if (savedInstanceState != null) return
+            if (projection != null) { finish(); return }
+            runCatching {
+                val mpm = getSystemService(MediaProjectionManager::class.java)
+                @Suppress("DEPRECATION")
+                startActivityForResult(mpm.createScreenCaptureIntent(), 77)
+            }.onFailure { Log.w(TAG, "consent intent failed", it); onConsent(this, RESULT_CANCELED, null); finish() }
+        }
+        @Deprecated("Deprecated in Java")
+        override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+            @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
+            if (requestCode == 77) onConsent(this, resultCode, data)
+            finish()
+        }
+    }
+
+    /** Foreground service of type mediaProjection (required on Android 14+ while capturing). */
+    class MirrorService : Service() {
+        companion object { const val ACTION_STOP = "com.shaymark.aawebview.MIRROR_STOP" }
+        override fun onBind(intent: Intent?): IBinder? = null
+        override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+            if (intent?.action == ACTION_STOP) {
+                if (service === this) main.post { stop("notification") } else stopSelf()
+                return START_NOT_STICKY
+            }
+            val code = intent?.getIntExtra("code", 0) ?: 0
+            @Suppress("DEPRECATION")
+            val data: Intent? = if (Build.VERSION.SDK_INT >= 33) intent?.getParcelableExtra("data", Intent::class.java) else intent?.getParcelableExtra("data")
+            try {
+                val n = foregroundNotification(this)
+                if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+                else startForeground(NOTIF_ID, n)
+            } catch (e: Throwable) {
+                Diag.log(TAG, "startForeground failed: ${e.message}"); set("error", "fgs"); stopSelf(); return START_NOT_STICKY
+            }
+            if (data == null) { set("error", "nodata"); stopSelf(); return START_NOT_STICKY }
+            onServiceReady(this, code, data)
+            return START_NOT_STICKY
+        }
+        override fun onDestroy() { if (service === this) main.post { stop("service") }; super.onDestroy() }
+    }
+}

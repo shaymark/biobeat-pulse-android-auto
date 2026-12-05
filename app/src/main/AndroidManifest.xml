@@ -20,6 +20,8 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <!-- «שיקוף מסך» tile: MediaProjection needs a foreground service of type mediaProjection (Android 14+) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <!-- «מהטלפון» tile: music and videos stored on the phone (MediaStore) -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
@@ -68,6 +70,19 @@
             android:name=".Geo$LocationService"
             android:exported="false"
             android:foregroundServiceType="location" />
+
+        <!-- Screen mirroring to the car (view only): consent dialog host + capture service -->
+        <activity
+            android:name=".ScreenMirror$ProjectionActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="com.shaymark.aawebview.mirror"
+            android:launchMode="singleTop"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <service
+            android:name=".ScreenMirror$MirrorService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
 
         <!-- Karaoke: lets the app read what Spotify / any player is playing (MediaSessionManager) -->
         <service

@@ -268,7 +268,7 @@ object NativeVideo {
 }
 
 /** Forwards every touch to the WebView under the overlay so page controls and double-tap still work in fullscreen. */
-private class PassThroughFrame(ctx: android.content.Context, var web: WebView?) : FrameLayout(ctx) {
+internal class PassThroughFrame(ctx: android.content.Context, var web: WebView?) : FrameLayout(ctx) {
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         val w = web ?: return false
         val copy = MotionEvent.obtain(ev)
