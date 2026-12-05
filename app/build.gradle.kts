@@ -12,8 +12,8 @@ android {
         applicationId = "com.shaymark.aawebview"
         minSdk = 26
         targetSdk = 35
-        versionCode = 21
-        versionName = "2.10"
+        versionCode = 22
+        versionName = "2.11"
         // The single website this app shows. Change here and rebuild.
         buildConfigField("String", "START_URL", "\"https://biobeat-car-hub.vercel.app\"")
     }
@@ -40,5 +40,9 @@ dependencies {
     // Android Auto (projected) host support, as used by working sideloaded nav apps
     implementation("androidx.car.app:app-projected:1.4.0")
     implementation("androidx.core:core-ktx:1.13.1")
+    // Camera-video fallback (HEVC/HDR -> H.264) transcode
+    implementation("androidx.media3:media3-transformer:1.5.1")
+    implementation("androidx.media3:media3-effect:1.5.1")
+    implementation("androidx.media3:media3-common:1.5.1")
     testImplementation("junit:junit:4.13.2")
 }

@@ -115,6 +115,10 @@ object MediaLibrary {
         else (if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Audio.Media.EXTERNAL_CONTENT_URI)
 
     private fun itemUri(video: Boolean, id: Long) = ContentUris.withAppendedId(collection(video), id)
+    fun videoUri(id: Long): Uri = itemUri(true, id)
+    fun sizeOfVideo(ctx: Context, id: Long): Long = runCatching {
+        ctx.contentResolver.query(videoUri(id), arrayOf(MediaStore.MediaColumns.SIZE), null, null, null)?.use { c -> if (c.moveToFirst()) c.getLong(0) else 0L } ?: 0L
+    }.getOrDefault(0L)
 
     @Suppress("DEPRECATION")
     private fun projection(video: Boolean): Array<String> = buildList {
@@ -260,6 +264,7 @@ object MediaLibrary {
         return try {
             when (seg[2]) {
                 "f" -> file(ctx, video, id, req)
+                "x" -> if (video) transcoded(ctx, id, req) else error(404, "Not Found")
                 "t" -> thumb(ctx, video, id)
                 else -> error(404, "Not Found")
             }
@@ -268,9 +273,9 @@ object MediaLibrary {
     }
 
     /** Size of the item in bytes: from the descriptor, else MediaStore's SIZE column (-1 = unknown). */
-    private fun sizeOf(ctx: Context, uri: Uri, pfd: android.os.ParcelFileDescriptor): Long {
+    private fun sizeOf(ctx: Context, uri: Uri?, pfd: android.os.ParcelFileDescriptor): Long {
         var size = pfd.statSize
-        if (size <= 0) size = runCatching {
+        if (size <= 0 && uri != null) size = runCatching {
             ctx.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.SIZE), null, null, null)?.use { c ->
                 if (c.moveToFirst()) c.getLong(0) else -1L
             } ?: -1L
@@ -283,6 +288,17 @@ object MediaLibrary {
         val cr = ctx.contentResolver
         val mime = cr.getType(uri)?.takeIf { it.contains('/') } ?: if (video) "video/mp4" else "audio/mpeg"
         val pfd = cr.openFileDescriptor(uri, "r") ?: return error(404, "Not Found")
+        return serve(ctx, uri, pfd, mime, req)
+    }
+
+    /** The H.264 copy made by [VideoXcode] for a camera video the WebView could not decode. */
+    private fun transcoded(ctx: Context, id: Long, req: WebResourceRequest): WebResourceResponse {
+        val f = VideoXcode.cached(ctx, id) ?: return error(404, "Not Found")
+        val pfd = android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY)
+        return serve(ctx, null, pfd, "video/mp4", req)
+    }
+
+    private fun serve(ctx: Context, uri: Uri?, pfd: android.os.ParcelFileDescriptor, mime: String, req: WebResourceRequest): WebResourceResponse {
         try {
             val size = sizeOf(ctx, uri, pfd)
             val range = req.requestHeaders.entries.firstOrNull { it.key.equals("Range", true) }?.value

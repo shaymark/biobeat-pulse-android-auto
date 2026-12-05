@@ -86,3 +86,14 @@ Do not update the app with the normal installer afterwards; that wipes the Play 
   `window.__aaMicLevel({level})` + `miclevel` event about every 90 ms for the listening animation; `AACar.cancelClip()`.
 - With the app only on the car screen, the microphone foreground service (`MediaSupport.CaptureService`) is started for the clip and stopped after it.
 - The WebView's own `getUserMedia` also works for the hub (already granted via `onPermissionRequest` when RECORD_AUDIO is held).
+
+## Camera videos + navigation (v2.11)
+- Samsung camera videos (HEVC/H.265, often 10-bit HDR10+, 4K/8K, 60 fps) do not always play in the WebView's `<video>`
+  (the platform decodes them for the thumbnail, but Chromium's decoder path is narrower). Fallback in `VideoXcode`:
+  Media3 Transformer converts that one video to an SDR H.264 MP4 (short side <= 720, AAC) in the app cache
+  (`cacheDir/xcode`, newest 4 kept) and `MediaLibrary` serves it at `.../m/<token>/x/v/<id>` with the same Range support.
+- Bridge (trusted hub pages only): `videoInfo(id)` (codec, size, HDR flag, `platformDecoder`), `prepareVideo(id)`,
+  `prepareStatus(id)` -> `{state:none|running|done|error,pct,src,error}`, `cancelPrepare()`. The /media/ page starts it only
+  after a decode error, audio-without-picture, or when `platformDecoder` is false; the choice is remembered per video.
+- The hub /media/ page also got a back button on the player, a collapsed mini-bar mode (video keeps playing as audio),
+  and history entries so the phone's Back key goes player -> folder -> all folders -> leaves the tile.

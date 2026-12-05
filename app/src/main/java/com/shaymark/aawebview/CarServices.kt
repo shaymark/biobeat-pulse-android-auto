@@ -321,6 +321,22 @@ class CarJsBridge(private val webView: WebView) {
     }
     /** The player was closed: release focus and the media session. */
     @JavascriptInterface fun mediaStop() { PhoneMedia.stop(ctx) }
+    /** Codec facts of a camera video: {ok,mime,w,h,fps,bitrate,hdr,platformDecoder,...} (2.11+). */
+    @JavascriptInterface fun videoInfo(id: String): String {
+        val n = id.toLongOrNull()
+        return if (n != null && WebSetup.trusted(webView) && MediaLibrary.videoOk(ctx)) VideoXcode.info(ctx, n) else UNTRUSTED
+    }
+    /** Fallback for videos the WebView cannot decode (HEVC/HDR/8K): make an H.264 copy in the app cache. Returns status JSON. */
+    @JavascriptInterface fun prepareVideo(id: String): String {
+        val n = id.toLongOrNull()
+        return if (n != null && WebSetup.trusted(webView) && MediaLibrary.videoOk(ctx)) VideoXcode.prepare(ctx, n) else UNTRUSTED
+    }
+    /** {state:'none'|'running'|'done'|'error', pct, src?, error?} */
+    @JavascriptInterface fun prepareStatus(id: String): String {
+        val n = id.toLongOrNull()
+        return if (n != null && WebSetup.trusted(webView)) VideoXcode.status(n) else UNTRUSTED
+    }
+    @JavascriptInterface fun cancelPrepare() { if (WebSetup.trusted(webView)) VideoXcode.cancel() }
     @JavascriptInterface fun appVersion(): String = BuildConfig.VERSION_NAME
 
     // ---- «מה מתנגן?» tile (/recognize/): microphone clips for song recognition ----
