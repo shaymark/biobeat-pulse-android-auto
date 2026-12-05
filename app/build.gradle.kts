@@ -12,8 +12,8 @@ android {
         applicationId = "com.shaymark.aawebview"
         minSdk = 26
         targetSdk = 35
-        versionCode = 22
-        versionName = "2.11"
+        versionCode = 23
+        versionName = "2.12"
         // The single website this app shows. Change here and rebuild.
         buildConfigField("String", "START_URL", "\"https://biobeat-car-hub.vercel.app\"")
     }
@@ -44,5 +44,7 @@ dependencies {
     implementation("androidx.media3:media3-transformer:1.5.1")
     implementation("androidx.media3:media3-effect:1.5.1")
     implementation("androidx.media3:media3-common:1.5.1")
+    // Native player for camera videos (hardware HEVC/HDR decode)
+    implementation("androidx.media3:media3-exoplayer:1.5.1")
     testImplementation("junit:junit:4.13.2")
 }

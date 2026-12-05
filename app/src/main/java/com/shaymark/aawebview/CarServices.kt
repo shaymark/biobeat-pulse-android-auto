@@ -337,6 +337,26 @@ class CarJsBridge(private val webView: WebView) {
         return if (n != null && WebSetup.trusted(webView)) VideoXcode.status(n) else UNTRUSTED
     }
     @JavascriptInterface fun cancelPrepare() { if (WebSetup.trusted(webView)) VideoXcode.cancel() }
+
+    // ---- native player for camera videos (2.12): ExoPlayer + hardware HEVC decoder, drawn over the page's video box ----
+    @JavascriptInterface fun nvOpen(id: String, startMs: Long, play: Boolean): Boolean {
+        val n = id.toLongOrNull() ?: return false
+        if (!WebSetup.trusted(webView) || !MediaLibrary.videoOk(ctx)) return false
+        main.post { if (MediaSupport.isTrusted(webView.url)) NativeVideo.open(webView, n, startMs, play) }
+        return true
+    }
+    /** play | pause | seek(ms) | vol(0..100) | stop */
+    @JavascriptInterface fun nvCmd(cmd: String, arg: Long) { main.post { NativeVideo.cmd(cmd, arg) } }
+    /** Video box in CSS px (viewport coords), visible band [clipTop, clipBottom], devicePixelRatio. */
+    @JavascriptInterface fun nvRect(x: Float, y: Float, w: Float, h: Float, clipTop: Float, clipBottom: Float, dpr: Float, visible: Boolean) {
+        main.post { NativeVideo.rect(webView, x, y, w, h, clipTop, clipBottom, dpr, visible) }
+    }
+    /** {id, st: idle|buffering|ready|ended|error, playing, pwr, pos, dur, w, h, seekDone, codec, decoder, err?, msg?} */
+    @JavascriptInterface fun nvState(): String = NativeVideo.stateJson()
+
+    // ---- diagnostics (2.12) ----
+    @JavascriptInterface fun diag(msg: String) { if (WebSetup.trusted(webView)) { Diag.init(ctx); Diag.log("page", msg.take(400)) } }
+    @JavascriptInterface fun diagLines(n: Int): String = if (WebSetup.trusted(webView)) Diag.last(n) else "[]"
     @JavascriptInterface fun appVersion(): String = BuildConfig.VERSION_NAME
 
     // ---- «מה מתנגן?» tile (/recognize/): microphone clips for song recognition ----
@@ -401,7 +421,9 @@ class CarJsBridge(private val webView: WebView) {
                 if (MediaSupport.isTrusted(webView.url)) webView.evaluateJavascript(js, null)
             }
             PhoneMedia.addSink(mf)
+            Diag.init(ctx)
             return {
+                main.post { NativeVideo.release(webView) }
                 Geo.removeSink(sink); NowPlaying.removeSink(np); PhoneMedia.removeSink(mf)
                 main.post { Speech.listeners.remove(tl) }
             }

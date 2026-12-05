@@ -36,7 +36,7 @@ import java.io.File
 object VideoXcode {
     private const val TAG = "VideoXcode"
     private val main = Handler(Looper.getMainLooper())
-    const val MAX_SHORT_SIDE = 720
+    const val MAX_SHORT_SIDE = 480
     private const val KEEP_FILES = 4
 
     private class Job(val id: Long) {
@@ -46,6 +46,7 @@ object VideoXcode {
         @Volatile var out: File? = null
         var transformer: Transformer? = null
         var attempt = 0
+        var mode = ""
     }
     private val jobs = HashMap<Long, Job>()
     @Volatile private var active: Job? = null
@@ -75,7 +76,16 @@ object VideoXcode {
                 o.put("bitrate", int(MediaFormat.KEY_BIT_RATE))
                 val ct = int(MediaFormat.KEY_COLOR_TRANSFER)           // 6 = PQ (HDR10/10+), 7 = HLG
                 o.put("colorTransfer", ct).put("hdr", ct == MediaFormat.COLOR_TRANSFER_ST2084 || ct == MediaFormat.COLOR_TRANSFER_HLG)
-                if (Build.VERSION.SDK_INT >= 29) o.put("profile", int(MediaFormat.KEY_PROFILE))
+                val prof = int(MediaFormat.KEY_PROFILE)
+                o.put("profile", prof)
+                // HEVC Main10 (2), Main10 HDR10 (4096), Main10 HDR10+ (8192); VP9 profile 2/3; AV1 Main10 (2)
+                val tenBit = when {
+                    mime == MediaFormat.MIMETYPE_VIDEO_HEVC -> prof == 2 || prof == 4096 || prof == 8192
+                    mime.contains("dolby", true) -> true
+                    else -> false
+                }
+                o.put("bitDepth", if (tenBit || ct == MediaFormat.COLOR_TRANSFER_ST2084 || ct == MediaFormat.COLOR_TRANSFER_HLG) 10 else 8)
+                o.put("sizeBytes", MediaLibrary.sizeOfVideo(ctx, id))
                 o.put("platformDecoder", runCatching { MediaCodecList(MediaCodecList.REGULAR_CODECS).findDecoderForFormat(f) != null }.getOrDefault(false))
                 break
             }
@@ -87,7 +97,7 @@ object VideoXcode {
     // ---------- transcode ----------
     fun status(id: Long): String {
         val j = synchronized(jobs) { jobs[id] } ?: return JSONObject().put("state", "none").toString()
-        val o = JSONObject().put("state", j.state).put("pct", j.pct)
+        val o = JSONObject().put("state", j.state).put("pct", j.pct).put("attempt", j.attempt + 1).put("mode", j.mode)
         if (j.state == "done") o.put("src", "${MediaLibrary.base}x/v/$id")
         if (j.state == "error") o.put("error", j.error)
         return o.toString()
@@ -98,6 +108,7 @@ object VideoXcode {
     /** Start (or reuse) the transcode for [id]. Returns the same JSON as [status]. */
     fun prepare(ctx0: Context, id: Long): String {
         val ctx = ctx0.applicationContext
+        Diag.init(ctx)
         synchronized(jobs) {
             val old = jobs[id]
             if (old != null && (old.state == "running" || old.state == "done" && old.out?.exists() == true)) return status(id)
@@ -146,39 +157,64 @@ object VideoXcode {
         Log.i(TAG, "transcode id=${j.id} ${w}x$h rot=$rot attempt=${j.attempt + 1} downscale=${effects.isNotEmpty()}")
         val item = EditedMediaItem.Builder(MediaItem.fromUri(uri))
             .setEffects(Effects(emptyList(), effects)).build()
-        val hdrMode = if (j.attempt == 0) Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL
-                      else Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_MEDIACODEC
+        val modes = intArrayOf(Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_OPEN_GL,
+            Composition.HDR_MODE_TONE_MAP_HDR_TO_SDR_USING_MEDIACODEC, Composition.HDR_MODE_EXPERIMENTAL_FORCE_INTERPRET_HDR_AS_SDR)
+        val hdrMode = modes[j.attempt.coerceIn(0, modes.size - 1)]
+        j.mode = arrayOf("tonemap-gl", "tonemap-codec", "force-sdr")[j.attempt.coerceIn(0, 2)]
+        Diag.log(TAG, "start id=${j.id} ${w}x$h rot=$rot attempt=${j.attempt + 1}/3 mode=${j.mode} out=${target.name}")
         val comp = Composition.Builder(EditedMediaItemSequence.Builder(item).build()).setHdrMode(hdrMode).build()
         val t = Transformer.Builder(ctx)
             .setVideoMimeType(MimeTypes.VIDEO_H264).setAudioMimeType(MimeTypes.AUDIO_AAC)
             .addListener(object : Transformer.Listener {
                 override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                     if (j.transformer == null || active !== j) return
-                    if (tmp.length() > 0 && tmp.renameTo(target)) {
+                    val ok = tmp.length() > 0 && tmp.renameTo(target)
+                    val chk = if (ok) verify(ctx, target) else "no output file"
+                    Diag.log(TAG, "completed id=${j.id} mode=${j.mode} bytes=${target.length()} check=$chk durMs=${exportResult.durationMs} vEnc=${exportResult.videoEncoderName}")
+                    if (ok && chk.startsWith("ok")) {
                         j.out = target; j.pct = 100; j.state = "done"; trim(ctx, target)
-                    } else { j.state = "error"; j.error = "empty output" }
+                    } else { target.delete(); j.state = "error"; j.error = "bad output: $chk" }
                     if (active === j) active = null
                 }
                 override fun onError(composition: Composition, exportResult: ExportResult, e: ExportException) {
                     Log.w(TAG, "transcode failed (attempt ${j.attempt + 1}) code=${e.errorCodeName}", e)
+                    Diag.log(TAG, "FAILED attempt=${j.attempt + 1} mode=${j.mode} ${e.errorCodeName}: ${e.message} cause=${e.cause?.javaClass?.simpleName}: ${e.cause?.message}")
                     tmp.delete()
-                    if (j.attempt == 0 && active === j) { j.attempt++; j.pct = 0; start(ctx, j); return }
+                    if (j.attempt < 2 && active === j) { j.attempt++; j.pct = 0; start(ctx, j); return }
                     j.state = "error"; j.error = e.errorCodeName ?: "transcode failed"
                     if (active === j) active = null
                 }
             }).build()
         j.transformer = t
         try { t.start(comp, tmp.absolutePath) }
-        catch (e: Exception) { Log.w(TAG, "start failed", e); j.state = "error"; j.error = e.javaClass.simpleName; active = null; return }
+        catch (e: Exception) { Log.w(TAG, "start failed", e); Diag.log(TAG, "start threw ${e.javaClass.simpleName}: ${e.message}"); j.state = "error"; j.error = e.javaClass.simpleName; active = null; return }
         val ph = ProgressHolder()
         val poll = object : Runnable {
             override fun run() {
                 if (active !== j || j.state != "running") return
-                if (t.getProgress(ph) != Transformer.PROGRESS_STATE_NOT_STARTED) j.pct = ph.progress.coerceIn(0, 99)
+                if (t.getProgress(ph) == Transformer.PROGRESS_STATE_AVAILABLE) {
+                    val np = ph.progress.coerceIn(0, 99)
+                    if (np / 10 != j.pct / 10) Diag.log(TAG, "progress $np%")
+                    j.pct = np
+                }
                 main.postDelayed(this, 500)
             }
         }
         main.postDelayed(poll, 500)
+    }
+
+    /** Sanity check of the finished copy: must have an H.264 (or at least video) track the WebView can open. */
+    private fun verify(ctx: Context, f: File): String {
+        val ex = MediaExtractor()
+        return try {
+            ex.setDataSource(f.absolutePath)
+            var v = ""; var a = ""
+            for (i in 0 until ex.trackCount) {
+                val m = ex.getTrackFormat(i).getString(MediaFormat.KEY_MIME) ?: continue
+                if (m.startsWith("video/")) v = m else if (m.startsWith("audio/")) a = m
+            }
+            if (v.isEmpty()) "no video track" else if (v != MediaFormat.MIMETYPE_VIDEO_AVC) "not H.264: $v" else "ok $v ${a.ifEmpty { "no-audio" }}"
+        } catch (e: Exception) { "unreadable: ${e.javaClass.simpleName}" } finally { runCatching { ex.release() } }
     }
 
     private fun trim(ctx: Context, keep: File) {

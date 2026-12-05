@@ -14,7 +14,7 @@ class XcodeRulesTest {
         assertFalse(XcodeRules.shouldDownscale(640, 360)); assertFalse(XcodeRules.shouldDownscale(0, 0))
     }
     @Test fun targetSizeKeepsAspectAndIsEven() {
-        org.junit.Assert.assertEquals(Pair(1280, 720), XcodeRules.targetSize(3840, 2160))
+        org.junit.Assert.assertEquals(Pair(1280, 720), XcodeRules.targetSize(3840, 2160, 720))
         org.junit.Assert.assertEquals(Pair(720, 1280), XcodeRules.targetSize(2160, 3840))
         org.junit.Assert.assertEquals(Pair(1280, 720), XcodeRules.targetSize(7680, 4320))
         val (w, h) = XcodeRules.targetSize(1920, 1088); org.junit.Assert.assertTrue(w % 2 == 0 && h == 720)

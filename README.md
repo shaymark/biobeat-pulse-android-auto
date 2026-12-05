@@ -97,3 +97,10 @@ Do not update the app with the normal installer afterwards; that wipes the Play 
   after a decode error, audio-without-picture, or when `platformDecoder` is false; the choice is remembered per video.
 - The hub /media/ page also got a back button on the player, a collapsed mini-bar mode (video keeps playing as audio),
   and history entries so the phone's Back key goes player -> folder -> all folders -> leaves the tile.
+
+## v2.12 (versionCode 23) — סרטוני מצלמה (HEVC/HDR) + אבחון
+- זיהוי מראש: לפני ניגון נקרא `AACar.videoInfo(id)`; סרטון HEVC / HDR / 10-bit / מעל 1080p הולך ישר לנתיב אמין.
+- נתיב ראשי לסרטונים "קשים": **ExoPlayer מקורי** (`NativeVideo.kt`) עם מפענח החומרה של הטלפון, מצויר ב-TextureView מעל מסגרת הנגן בדף (`nvOpen/nvCmd/nvRect/nvState`).
+- נתיב גיבוי: המרה ב-Media3 Transformer ל-H.264 ‏480p, שרשרת HDR: tone-map GL → tone-map MediaCodec → force-SDR, בדיקת הקובץ (חייב רצועת H.264), התקדמות אמיתית, קוד שגיאה מדויק.
+- ללא לולאות טעינה: watchdog (נייטיב 9 ש׳, דף 6 ש׳, 0×0 = כישלון מיידי) → מעבר לנתיב הבא; native → xcode → web.
+- אבחון: כפתור «ℹ️ אבחון» בנגן (codec, רזולוציה, HDR, bitDepth, נתיב, מצב, המרה, גרסה, 30 שורות לוג), נפתח אוטומטית בכישלון. לוג נייטיב: `cacheDir/media-diag.log`, `AACar.diagLines(n)`.
