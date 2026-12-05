@@ -216,7 +216,7 @@ class CarWebRenderer(
     private fun startLocation() {
         if (!Geo.granted(carContext)) {
             main.postDelayed({
-                runCatching { androidx.car.app.CarToast.makeText(carContext, "פתח את BioBeat Pulse בטלפון כדי לאשר מיקום", androidx.car.app.CarToast.LENGTH_LONG).show() }
+                runCatching { androidx.car.app.CarToast.makeText(carContext, "פתח את Car Hub בטלפון כדי לאשר מיקום", androidx.car.app.CarToast.LENGTH_LONG).show() }
                 MediaSupport.notifyOpenPhone(carContext, "אשר גישה למיקום עבור נקודות עניין ברכב. הקש כאן.")
             }, 4000)
             return
@@ -234,8 +234,8 @@ class CarWebRenderer(
         val now = SystemClock.uptimeMillis()
         if (now - lastHint < 15000) return
         lastHint = now
-        val msg = if (what == "background") "Open BioBeat Pulse on your phone once to enable the chat microphone"
-                  else "Open BioBeat Pulse on your phone to allow the microphone and camera"
+        val msg = if (what == "background") "Open Car Hub on your phone once to enable the chat microphone"
+                  else "Open Car Hub on your phone to allow the microphone and camera"
         runCatching { androidx.car.app.CarToast.makeText(carContext, msg, androidx.car.app.CarToast.LENGTH_LONG).show() }
         MediaSupport.notifyOpenPhone(carContext, "$msg (for in-game voice/video chat). Tap here.")
     }

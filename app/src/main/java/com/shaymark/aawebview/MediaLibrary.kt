@@ -80,7 +80,7 @@ object MediaLibrary {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(EXTRA_ASK, true))
         }.onFailure { Log.w(TAG, "open phone screen failed", it) }
-        MediaSupport.notifyOpenPhone(app, "כדי לנגן שירים וסרטונים מהטלפון: פתחו את BioBeat Pulse בטלפון ואשרו גישה למוזיקה ולסרטונים")
+        MediaSupport.notifyOpenPhone(app, "כדי לנגן שירים וסרטונים מהטלפון: פתחו את Car Hub בטלפון ואשרו גישה למוזיקה ולסרטונים")
     }
 
     const val EXTRA_ASK = "askMedia"

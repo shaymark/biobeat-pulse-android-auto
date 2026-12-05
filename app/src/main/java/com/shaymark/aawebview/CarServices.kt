@@ -168,7 +168,7 @@ object Geo {
         override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
             if (!granted(this)) { stopSelf(); return START_NOT_STICKY }
             MediaSupport.channel(this)
-            val n = MediaSupport.builder(this).setContentTitle("BioBeat Pulse")
+            val n = MediaSupport.builder(this).setContentTitle("Car Hub")
                 .setContentText("מיקום פעיל עבור נקודות עניין ומונה החיסכון ברכב").setOngoing(true).build()
             try {
                 ServiceCompat.startForeground(this, 3, n,

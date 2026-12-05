@@ -1,6 +1,6 @@
 # Android Auto WebView (sideload only)
 
-Shows one website, the BioBeat Car Hub (https://biobeat-car-hub.vercel.app, source in shaymark/biobeat-car-hub), fullscreen on Android Auto and on the phone.
+Shows one website, Car Hub (https://biobeat-car-hub.vercel.app, source in shaymark/biobeat-car-hub), fullscreen on Android Auto and on the phone.
 To change the URL, edit `START_URL` in `app/build.gradle.kts` and rebuild.
 
 ## How it works
@@ -23,7 +23,7 @@ To change the URL, edit `START_URL` in `app/build.gradle.kts` and rebuild.
 ## File picker (v2.4)
 - The phone WebView now implements `WebChromeClient.onShowFileChooser`, so `<input type=file>`
   (for example, a custom sushi tablecloth image) opens the system picker. v2.3 and earlier ignored it.
-- The car screen still cannot pick a file (no file UI). Choose the image in the BioBeat Pulse app
+- The car screen still cannot pick a file (no file UI). Choose the image in the Car Hub app
   on the phone; that image lives in the app WebView's storage, which is what the car uses.
   A copy picked in Chrome stays in Chrome and will not appear in the car.
 
@@ -44,7 +44,7 @@ To change the URL, edit `START_URL` in `app/build.gradle.kts` and rebuild.
 - `NowPlaying.MediaListener` is a `NotificationListenerService`. It does nothing with notifications; it is only
   there because `MediaSessionManager.getActiveSessions` (what Spotify / any player is playing) requires an
   enabled notification listener. The user enables it once: Settings > Notifications > Notification access
-  (Device & app notifications) > BioBeat Pulse.
+  (Device & app notifications) > Car Hub.
 - The playing session (preferred: state PLAYING) is pushed to the page as `window.__aaNowPlaying(f)` plus a
   `nowplaying` window event, on metadata/state changes (incl. seeks) and every 1 s while playing:
   `{perm, active, pkg, title, artist, album, durationMs, positionMs, speed, state, sampleRt, nowRt}`.
@@ -63,7 +63,7 @@ export JAVA_HOME=/home/box/sdk/jdk17 ANDROID_HOME=/home/box/sdk/android
 1. Install the APK on the phone (allow installing from this source).
 2. Android Auto settings (Settings > Connected devices > Android Auto): tap "Version" 10 times > OK to enable developer mode.
 3. Three-dot menu > Developer settings > enable "Unknown sources".
-4. Android Auto settings > Customize launcher > make sure "BioBeat Pulse" is checked.
+4. Android Auto settings > Customize launcher > make sure "Car Hub" is checked.
 5. Reconnect to the car.
 
 ## Why it may not appear in Android Auto (and the fix)
@@ -123,8 +123,11 @@ The WebView still loads `https://biobeat-car-hub.vercel.app` (same origin: local
 
 * **online** – served from the app's disk cache while it matches the server's `/offline-manifest.json` (sha1 per file), otherwise from the network (and stored). The manifest is re-checked on navigations (≤ once a minute), at start and when the network returns; after a version change every file in it is downloaded in the background, so after one online launch all pages/tiles/games are cached.
 * **offline** – disk cache, then the full copy bundled in the APK (`app/src/main/assets/hub`, so even a first launch without internet works).
-* `/api/*` is never intercepted (it needs internet; YouTube, weather, song recognition show Hebrew "אין חיבור לאינטרנט" messages and recover by themselves). Other sites (City Pulse) get a Hebrew offline page with auto-retry.
+* `/api/*` is never intercepted (it needs internet; YouTube, weather, song recognition show Hebrew "אין חיבור לאינטרנט" messages and recover by themselves). Other sites get a Hebrew offline page with auto-retry.
 * The cache is wiped when the app's versionCode changes (the new bundled copy is the baseline).
 * Pure logic (`HubRules`, `HubCore`) is JVM-unit-tested (`HubCoreTest`); `HubCache` is the thin Android wrapper. `AACar.offlineState()` returns cache status (diagnostics).
 
 Refreshing the bundled copy before a release: `tools/sync-hub.sh /path/to/biobeat-car-hub` (runs the hub's `tools/gen-offline-manifest.py`, then copies the files it lists).
+
+## 2.16 – Car Hub rebrand
+The visible app name is **Car Hub** (launcher, Android Auto, notifications, notification-listener label, hub header). The City Pulse tile was removed from the home menu. New adaptive icon (steering wheel + 2×2 tiles) in `res/mipmap-*` and `drawable/ic_launcher_{foreground,background,monochrome}`; notification small icon is `ic_stat_carhub`. Package name and signing cert are unchanged, so this installs over the previous app. The hub URL stays `https://biobeat-car-hub.vercel.app`.

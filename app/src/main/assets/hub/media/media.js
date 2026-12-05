@@ -318,7 +318,7 @@
   function stateHtml(ic, title, sub, btns) {
     return '<div class="state"><div class="cic">' + ic + '</div><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub).replace(/\n/g, '<br>') + '</small>' : '') + (btns ? '<div class="eb">' + btns + '</div>' : '') + '</div>';
   }
-  var OLD_MSG = 'הנגן מהטלפון דורש את BioBeat Pulse בגרסה 2.8 ומעלה.\nהתקינו את הגרסה החדשה (דרך KingInstaller, כעדכון) ופתחו שוב את המסך.';
+  var OLD_MSG = 'הנגן מהטלפון דורש את Car Hub בגרסה 2.8 ומעלה.\nהתקינו את הגרסה החדשה (דרך KingInstaller, כעדכון) ופתחו שוב את המסך.';
   function emptyHtml(t) {
     if (t === 'audio') return stateHtml('🎵', 'לא נמצאו שירים בטלפון', 'שירים שהורדתם לטלפון (MP3, M4A, FLAC וכו׳) יופיעו כאן.\nשירים מספוטיפי או מיוטיוב מיוזיק לא נשמרים כקבצים ולכן לא יופיעו.');
     if (t === 'video') return stateHtml('🎬', 'לא נמצאו סרטונים בטלפון', 'סרטונים מהמצלמה, מוואטסאפ ומההורדות יופיעו כאן.');
@@ -348,7 +348,7 @@
   function renderMain() {
     var m = $('main'), h = '';
     document.body.classList.toggle('nolib', mode !== 'ok');
-    if (mode === 'web') h = stateHtml('📱', 'הנגן עובד בתוך האפליקציה', 'פתחו את המסך הזה באפליקציית BioBeat Pulse (בטלפון או ברכב)\nכדי לנגן שירים וסרטונים ששמורים בטלפון.', '<button class="btn" type="button" data-act="demo">▶ הדגמה</button>');
+    if (mode === 'web') h = stateHtml('📱', 'הנגן עובד בתוך האפליקציה', 'פתחו את המסך הזה באפליקציית Car Hub (בטלפון או ברכב)\nכדי לנגן שירים וסרטונים ששמורים בטלפון.', '<button class="btn" type="button" data-act="demo">▶ הדגמה</button>');
     else if (mode === 'old') h = stateHtml('⬆️', 'צריך לעדכן את האפליקציה', OLD_MSG, '<button class="btn" type="button" data-act="demo">▶ הדגמה</button>');
     else if (mode === 'perm') h = stateHtml('🔐', 'צריך אישור גישה למוזיקה ולסרטונים', 'לחצו «אשר גישה». בטלפון ייפתח חלון של אנדרואיד – בחרו «אפשר».\nברכב: עשו את זה כשהרכב עומד. אם החלון לא מופיע, ייפתחו הגדרות האפליקציה ← הרשאות ← מוזיקה וסרטונים.', '<button class="btn hi" type="button" data-act="grant">🔓 אשר גישה בטלפון</button>');
     else if (mode === 'loading') h = '<div class="state"><div class="spin"></div><br>טוען את הספרייה מהטלפון…</div>';

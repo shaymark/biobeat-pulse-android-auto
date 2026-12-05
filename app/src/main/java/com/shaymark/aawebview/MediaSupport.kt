@@ -257,7 +257,7 @@ return 'ok';
     fun notifyOpenPhone(ctx: Context, text: String) {
         if (Build.VERSION.SDK_INT >= 33 && !has(ctx, Manifest.permission.POST_NOTIFICATIONS)) return
         channel(ctx)
-        val n = builder(ctx).setContentTitle("BioBeat Pulse").setContentText(text)
+        val n = builder(ctx).setContentTitle("Car Hub").setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
             .setContentIntent(openPhoneApp(ctx)).setAutoCancel(true).build()
         ctx.getSystemService(NotificationManager::class.java)?.notify(2, n)
@@ -266,7 +266,7 @@ return 'ok';
     @Suppress("DEPRECATION")
     fun builder(ctx: Context): Notification.Builder =
         (if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, CH) else Notification.Builder(ctx))
-            .setSmallIcon(R.drawable.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_carhub)
 
     // ---- Foreground service that keeps mic/camera usable from the car ----
 
@@ -282,7 +282,7 @@ return 'ok';
                 if (types == 0) { stopSelf(); return START_NOT_STICKY }
             }
             channel(this)
-            val n = builder(this).setContentTitle("BioBeat Pulse")
+            val n = builder(this).setContentTitle("Car Hub")
                 .setContentText("Microphone and camera ready for in-game chat in the car")
                 .setContentIntent(openPhoneApp(this)).setOngoing(true).build()
             try {

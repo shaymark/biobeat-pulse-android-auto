@@ -141,7 +141,7 @@
     c.fillStyle = 'rgba(127,178,255,.75)'; c.font = '600 ' + Math.round(s * 0.028) + 'px system-ui,Segoe UI,Roboto,Arial';
     c.fillText('בפנים: קמ"ש', cx, cy - R0 * 0.2);
     c.fillStyle = 'rgba(232,236,243,.35)'; c.font = '800 ' + Math.round(s * 0.026) + 'px system-ui,Segoe UI,Roboto,Arial';
-    c.fillText('BIOBEAT', cx, cy + R0 * 0.5);
+    c.fillText('CAR HUB', cx, cy + R0 * 0.5);
   }
   function drawNeedle(u, digital, stopped) {
     var s = size, cx = s / 2, cy = s / 2, R0 = s * 0.49, a = ang(u);

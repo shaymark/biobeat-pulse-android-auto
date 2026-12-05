@@ -1,4 +1,4 @@
-/* «🪞 שיקוף מסך» – צפייה בלבד במסך הטלפון על מסך הרכב (BioBeat Pulse 2.14+).
+/* «🪞 שיקוף מסך» – צפייה בלבד במסך הטלפון על מסך הרכב (Car Hub 2.14+).
    האפליקציה (MediaProjection → VirtualDisplay → TextureView) מציירת את התמונה מעל #fbox; הדף שולט דרך AACar:
    smStart() / smStop() / smPause(bool) / smRect(x,y,w,h,clipTop,clipBottom,dpr,visible) / smState() (גם דופק – כל 400ms).
    נעילת נסיעה כמו ביוטיוב: מעל 30 קמ"ש התמונה מכוסה והצילום מושהה (חוסך סוללה); חוזר ב-≤25 או אחרי 6 ש' בין 25–30.
@@ -95,7 +95,7 @@
   function render() {
     document.body.classList.toggle('notlive', !isLive());
     if (!hasBridge()) {
-      setMsg('📱', 'צריך את אפליקציית BioBeat Pulse 2.14 ומעלה', 'שיקוף המסך עובד רק מתוך האפליקציה במסך הרכב');
+      setMsg('📱', 'צריך את אפליקציית Car Hub 2.14 ומעלה', 'שיקוף המסך עובד רק מתוך האפליקציה במסך הרכב');
       return;
     }
     var st = S.st, w = S.why || '';

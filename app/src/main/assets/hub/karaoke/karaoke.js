@@ -49,7 +49,7 @@
   var SIMS = {
     '1':  { title: 'שני משוגעים', artist: 'עומר אדם', album: 'עומר', durationMs: 171000, start: 15.2 },
     en:   { title: 'Blinding Lights', artist: 'The Weeknd', album: 'After Hours', durationMs: 200040, start: 27.5 },
-    plain:{ title: 'Plain Only Test', artist: 'BioBeat', album: '', durationMs: 120000, start: 0, plain: 'שורה ראשונה של השיר\nשורה שנייה\n\nפזמון חוזר\nפזמון חוזר' },
+    plain:{ title: 'Plain Only Test', artist: 'Car Hub', album: '', durationMs: 120000, start: 0, plain: 'שורה ראשונה של השיר\nשורה שנייה\n\nפזמון חוזר\nפזמון חוזר' },
     nf:   { title: 'שיר שלא קיים בכלל xyz', artist: 'אף אחד', album: '', durationMs: 99000, start: 3 }
   };
   var sim = null;
@@ -277,8 +277,8 @@
     if (hasNP || SIM === 'perm') btns.push({ label: '⚙️ פתח את מסך ההרשאה', fn: function () { try { B.openNowPlayingAccess(); } catch (e) {} } });
     btns.push({ label: 'בדוק שוב', alt: true, fn: function () { pull(); } });
     showCard('🔐', 'צריך לאשר «גישה להתראות»',
-      'כדי לדעת איזה שיר מתנגן בספוטיפי, אנדרואיד דורש לאשר פעם אחת ל-BioBeat Pulse «גישה להתראות».\n' +
-      'בטלפון: הגדרות ← התראות ← גישה להתראות ← BioBeat Pulse ← להפעיל.\n' +
+      'כדי לדעת איזה שיר מתנגן בספוטיפי, אנדרואיד דורש לאשר פעם אחת ל-Car Hub «גישה להתראות».\n' +
+      'בטלפון: הגדרות ← התראות ← גישה להתראות ← Car Hub ← להפעיל.\n' +
       'ברכב המסך נפתח בטלפון – עשו את זה כשהרכב עומד.', btns);
   }
 
@@ -372,7 +372,7 @@
     } else if (SIM === 'perm') {
       B = { openNowPlayingAccess: function () {} }; setNP({ perm: false, active: false });
     } else if (SIM === 'old') {
-      showCard('⬆️', 'צריך לעדכן את האפליקציה', 'הקריוקי דורש את BioBeat Pulse בגרסה 2.7 ומעלה.\nהתקינו את הגרסה החדשה ופתחו שוב את המסך.');
+      showCard('⬆️', 'צריך לעדכן את האפליקציה', 'הקריוקי דורש את Car Hub בגרסה 2.7 ומעלה.\nהתקינו את הגרסה החדשה ופתחו שוב את המסך.');
     } else if (hasNP) {
       pull();
       if (!np) setNP({ perm: !!B.nowPlayingAccess(), active: false });
@@ -380,9 +380,9 @@
       setInterval(function () { if (!playing() || performance.now() - npAt > 4000) pull(); }, 3000);
       document.addEventListener('visibilitychange', function () { if (!document.hidden) pull(); });
     } else if (hasBridge || SIM === 'oldapp') {
-      showCard('⬆️', 'צריך לעדכן את האפליקציה', 'הקריוקי דורש את BioBeat Pulse בגרסה 2.7 ומעלה.\nהתקינו את הגרסה החדשה ופתחו שוב את המסך.');
+      showCard('⬆️', 'צריך לעדכן את האפליקציה', 'הקריוקי דורש את Car Hub בגרסה 2.7 ומעלה.\nהתקינו את הגרסה החדשה ופתחו שוב את המסך.');
     } else {
-      showCard('📱', 'הקריוקי עובד בתוך האפליקציה', 'פתחו את המסך הזה באפליקציית BioBeat Pulse (בטלפון או ברכב)\nכדי לראות את המילים של השיר שמתנגן בספוטיפי.',
+      showCard('📱', 'הקריוקי עובד בתוך האפליקציה', 'פתחו את המסך הזה באפליקציית Car Hub (בטלפון או ברכב)\nכדי לראות את המילים של השיר שמתנגן בספוטיפי.',
         [{ label: '▶ הדגמה', fn: function () { location.href = '/karaoke/?sim=1'; } }]);
     }
     requestAnimationFrame(frame);

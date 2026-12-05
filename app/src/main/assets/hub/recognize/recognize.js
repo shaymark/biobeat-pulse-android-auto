@@ -173,9 +173,9 @@
     if (SIM) return startSim();
     if (navigator.onLine === false) { offMsg = true; return msg('📡', 'אין חיבור לאינטרנט', 'זיהוי שירים צריך אינטרנט. הזיהוי יחזור לעבוד כשהחיבור יחזור.', [AGAIN, BACK]); }
     if (B && typeof B.recordClip === 'function') return startNative();
-    if (B) return msg('⬆️', 'צריך לעדכן את האפליקציה', 'זיהוי שירים דורש את BioBeat Pulse בגרסה 2.9 ומעלה.\nהתקינו את הגרסה החדשה ופתחו שוב את המסך.', [BACK]);
+    if (B) return msg('⬆️', 'צריך לעדכן את האפליקציה', 'זיהוי שירים דורש את Car Hub בגרסה 2.9 ומעלה.\nהתקינו את הגרסה החדשה ופתחו שוב את המסך.', [BACK]);
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext)) return startWeb();
-    msg('📱', 'הזיהוי עובד בתוך האפליקציה', 'פתחו את המסך הזה באפליקציית BioBeat Pulse (בטלפון או ברכב),\nאו בדפדפן שמאפשר גישה למיקרופון.', [{ label: '▶ הדגמה', fn: function () { location.href = '/recognize/?sim=1&auto=1'; } }]);
+    msg('📱', 'הזיהוי עובד בתוך האפליקציה', 'פתחו את המסך הזה באפליקציית Car Hub (בטלפון או ברכב),\nאו בדפדפן שמאפשר גישה למיקרופון.', [{ label: '▶ הדגמה', fn: function () { location.href = '/recognize/?sim=1&auto=1'; } }]);
   }
   $('bigBtn').addEventListener('click', function () {
     if (state === 'listen') { cancelNative(); capCb = null; webStop(); idle(); return; }
@@ -185,7 +185,7 @@
   function permCard() {
     var polls = 0;
     msg('🎙️', 'צריך הרשאת מיקרופון',
-      'כדי להקשיב לרדיו, אנדרואיד דורש לאשר פעם אחת ל-BioBeat Pulse גישה למיקרופון.\nהמסך נפתח בטלפון – אשרו שם «בזמן השימוש באפליקציה». עדיף לעשות את זה כשהרכב עומד.',
+      'כדי להקשיב לרדיו, אנדרואיד דורש לאשר פעם אחת ל-Car Hub גישה למיקרופון.\nהמסך נפתח בטלפון – אשרו שם «בזמן השימוש באפליקציה». עדיף לעשות את זה כשהרכב עומד.',
       [{ label: '⚙️ פתח בטלפון', fn: function () { try { B.requestMicAccess(); } catch (e) {} } },
        { label: 'בדוק שוב', alt: true, fn: function () { if (micOk()) { idle(); start(); } } }]);
     try { B.requestMicAccess(); } catch (e) {}
@@ -276,10 +276,10 @@
   function startSim() {
     clipStart = Date.now();
     var k = SIM;
-    if (k === 'old') return msg('⬆️', 'צריך לעדכן את האפליקציה', 'זיהוי שירים דורש את BioBeat Pulse בגרסה 2.9 ומעלה.\nהתקינו את הגרסה החדשה ופתחו שוב את המסך.', [BACK]);
-    if (k === 'perm') return msg('🎙️', 'צריך הרשאת מיקרופון', 'כדי להקשיב לרדיו, אנדרואיד דורש לאשר פעם אחת ל-BioBeat Pulse גישה למיקרופון.\nהמסך נפתח בטלפון – אשרו שם «בזמן השימוש באפליקציה». עדיף לעשות את זה כשהרכב עומד.',
+    if (k === 'old') return msg('⬆️', 'צריך לעדכן את האפליקציה', 'זיהוי שירים דורש את Car Hub בגרסה 2.9 ומעלה.\nהתקינו את הגרסה החדשה ופתחו שוב את המסך.', [BACK]);
+    if (k === 'perm') return msg('🎙️', 'צריך הרשאת מיקרופון', 'כדי להקשיב לרדיו, אנדרואיד דורש לאשר פעם אחת ל-Car Hub גישה למיקרופון.\nהמסך נפתח בטלפון – אשרו שם «בזמן השימוש באפליקציה». עדיף לעשות את זה כשהרכב עומד.',
       [{ label: '⚙️ פתח בטלפון', fn: function () {} }, { label: 'בדוק שוב', alt: true, fn: function () {} }]);
-    if (k === 'web') return msg('📱', 'הזיהוי עובד בתוך האפליקציה', 'פתחו את המסך הזה באפליקציית BioBeat Pulse (בטלפון או ברכב),\nאו בדפדפן שמאפשר גישה למיקרופון.', []);
+    if (k === 'web') return msg('📱', 'הזיהוי עובד בתוך האפליקציה', 'פתחו את המסך הזה באפליקציית Car Hub (בטלפון או ברכב),\nאו בדפדפן שמאפשר גישה למיקרופון.', []);
     listenUi();
     var t0 = Date.now();
     every(function () { var x = (Date.now() - t0) / 1000; setLevel(Math.max(0, 0.45 + 0.35 * Math.sin(x * 7) + 0.2 * Math.sin(x * 17.3))); }, 90);

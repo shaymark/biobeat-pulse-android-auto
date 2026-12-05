@@ -328,7 +328,7 @@ object ScreenMirror {
     }
     @Suppress("DEPRECATION")
     private fun builder(ctx: Context): Notification.Builder =
-        (if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, CH) else Notification.Builder(ctx)).setSmallIcon(R.drawable.ic_launcher)
+        (if (Build.VERSION.SDK_INT >= 26) Notification.Builder(ctx, CH) else Notification.Builder(ctx)).setSmallIcon(R.drawable.ic_stat_carhub)
 
     /** Fallback when Android blocks opening the dialog from the background: a tap on this opens it. */
     private fun notifyAsk(ctx: Context) {
@@ -349,7 +349,7 @@ object ScreenMirror {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val b = builder(svc).setContentTitle("משקף את המסך לרכב").setContentText("התמונה מוצגת במסך הרכב (צפייה בלבד)")
             .setOngoing(true)
-        b.addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(svc, R.drawable.ic_launcher), "עצור שיקוף", stop).build())
+        b.addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(svc, R.drawable.ic_stat_carhub), "עצור שיקוף", stop).build())
         return b.build()
     }
 
