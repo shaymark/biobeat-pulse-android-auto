@@ -38,7 +38,7 @@ import androidx.core.app.ServiceCompat
  */
 object MediaSupport {
     private const val TAG = "MediaSupport"
-    val TRUSTED_HOSTS = setOf("biobeat-car-hub.vercel.app", "biobeat-pulse-city.vercel.app")
+    val TRUSTED_HOSTS = setOf("car-hub-il.vercel.app", "biobeat-car-hub.vercel.app", "biobeat-pulse-city.vercel.app")
 
     fun isTrusted(url: String?): Boolean =
         url?.let { runCatching { Uri.parse(it).host }.getOrNull() } in TRUSTED_HOSTS

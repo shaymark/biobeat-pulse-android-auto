@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Offline support (2.15). The WebView keeps loading https://biobeat-car-hub.vercel.app (same origin as before, so
+ * Offline support (2.15+). The WebView loads https://car-hub-il.vercel.app (v2.18+; https://biobeat-car-hub.vercel.app still trusted, so
  * localStorage, cookies, the AACar bridges and the trust checks are untouched); every static request of that host is
  * answered here via WebViewClient.shouldInterceptRequest:
  *   online  -> from the app's disk cache while the cache matches the server's /offline-manifest.json (no network, fast),
@@ -173,7 +173,7 @@ object HubCache {
         val u = req.url
         val scheme = u.scheme
         if (scheme != "https" && scheme != "http") return null
-        if (u.host != HubRules.HOST) {
+        if (!HubRules.isHubHost(u.host)) {
             // another site while there is no network at all: friendly Hebrew page instead of Chrome's error
             return if (req.isForMainFrame && req.method == "GET" && !isOnline()) OfflinePage.response(u.toString()) else null
         }

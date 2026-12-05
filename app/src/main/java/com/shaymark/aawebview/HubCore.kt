@@ -5,7 +5,10 @@ import java.security.MessageDigest
 
 /** Pure rules for the offline hub (JVM unit-tested in HubCoreTest). */
 object HubRules {
-    const val HOST = "biobeat-car-hub.vercel.app"
+    const val HOST = "car-hub-il.vercel.app"
+    const val HOST_LEGACY = "biobeat-car-hub.vercel.app"
+    val HOSTS = setOf(HOST, HOST_LEGACY)
+    fun isHubHost(host: String?) = host in HOSTS
     const val MANIFEST = "offline-manifest.json"
 
     data class Entry(val sha: String, val size: Long)

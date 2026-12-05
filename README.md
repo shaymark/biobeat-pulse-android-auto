@@ -1,6 +1,6 @@
 # Android Auto WebView (sideload only)
 
-Shows one website, Car Hub (https://biobeat-car-hub.vercel.app, source in shaymark/biobeat-car-hub), fullscreen on Android Auto and on the phone.
+Shows one website, Car Hub (https://car-hub-il.vercel.app; older installs still use https://biobeat-car-hub.vercel.app). Hub source: shaymark/car-hub. Fullscreen on Android Auto and on the phone.
 To change the URL, edit `START_URL` in `app/build.gradle.kts` and rebuild.
 
 ## How it works
@@ -134,3 +134,6 @@ The visible app name is **Car Hub** (launcher, Android Auto, notifications, noti
 
 ## 2.17 – bundled hub matches live site
 The APK backup copy of the hub (`app/src/main/assets/hub`) is synced to the live site after the police siren tile and floating buttons were removed (`offline-manifest.json` v=`9ee5f6db52398757`, 61 files). Package name and signing cert are unchanged, so this installs over 2.16. No native behaviour change.
+
+## 2.18 – new hub address
+The app now loads `https://car-hub-il.vercel.app`. The previous address `https://biobeat-car-hub.vercel.app` stays live and is still a trusted origin (bridges, cache intercept, geolocation, media). Because cookies and localStorage are per origin, YouTube sign-in and saved settings reset once after this update. Package name and signing cert are unchanged.
