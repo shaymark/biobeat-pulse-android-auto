@@ -1,0 +1,55 @@
+<!doctype html><html lang="he" dir="rtl" class="rc"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>מה מתנגן?</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/recognize/recognize.css">
+</head><body class="rc">
+<div class="top">
+  <button class="btn" type="button" id="homeBtn">בית ▶</button>
+  <div class="ttl"><b>📻 מה מתנגן?</b><span id="sub">מזהה שיר מהרדיו דרך המיקרופון</span></div>
+</div>
+
+<main class="stage" id="stage">
+  <!-- מצב רגיל + האזנה: כפתור ענק -->
+  <section id="main" class="main">
+    <div class="rings" id="rings"><i></i><i></i><i></i></div>
+    <button class="big" type="button" id="bigBtn" aria-live="polite">
+      <span class="bi" id="bigIc">📻</span>
+      <span class="bt" id="bigTxt">זהה שיר</span>
+      <span class="bs" id="bigSub">מקליט כ-10 שניות מהרדיו</span>
+    </button>
+    <div class="meter hidden" id="meter" aria-hidden="true"></div>
+  </section>
+
+  <!-- תוצאה -->
+  <section id="result" class="rcard hidden" aria-live="polite">
+    <div class="cover"><span id="cvIc">🎵</span><img id="cvImg" alt=""></div>
+    <div class="rinfo">
+      <div class="rtag" id="rTag">זוהה!</div>
+      <h2 id="rTitle"></h2>
+      <div class="rart" id="rArtist"></div>
+      <div class="ralb" id="rAlbum"></div>
+      <div class="rbtns">
+        <button class="btn act k" type="button" id="karBtn">🎤 מילים בקריוקי</button>
+        <button class="btn act y" type="button" id="ytBtn">▶ ביוטיוב</button>
+        <button class="btn act a" type="button" id="againBtn">🔄 זהה שוב</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- שגיאות / הודעות -->
+  <section id="msg" class="mcard hidden" aria-live="polite">
+    <div class="mic" id="mIc">🙊</div>
+    <h2 id="mTitle"></h2>
+    <p id="mText"></p>
+    <div class="mbtns" id="mBtns"></div>
+  </section>
+</main>
+
+<section id="hist" class="hist hidden">
+  <div class="hhd"><b>🕘 זוהו לאחרונה</b><button class="btn sm" type="button" id="clrBtn">נקה</button></div>
+  <div id="hlist"></div>
+</section>
+<div class="credit">זיהוי: AudD</div>
+
+<script src="/recognize/recognize.js"></script>
+</body></html>

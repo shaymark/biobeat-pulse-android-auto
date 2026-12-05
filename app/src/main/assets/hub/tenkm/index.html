@@ -1,0 +1,44 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>שעון 10 ק"מ</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/tenkm/ten.css">
+</head><body>
+<div class="top">
+  <button class="btn" onclick="location.href='/'">בית ▶</button>
+  <h1>⏱️ שעון 10 ק"מ</h1>
+  <div class="sp"></div>
+  <div id="gps" class="chip off">מחפש GPS…</div>
+  <button class="btn" id="simBtn">🚗 הדגמה</button>
+</div>
+<main id="main">
+  <div class="dialbox"><canvas id="dial" aria-label="מד זמן ל-10 ק&quot;מ"></canvas></div>
+  <section class="nums">
+    <div class="lbl">זמן ל-10 ק"מ במהירות הנוכחית</div>
+    <div id="tBig" class="tbig">—</div>
+    <div id="tSub" class="tsub">&nbsp;</div>
+    <div class="row">
+      <div class="cell"><div id="spd" class="cv">—</div><div class="cl">קמ"ש</div></div>
+      <div class="cell"><div id="eta" class="cv">—</div><div class="cl">הגעה בעוד 10 ק"מ</div></div>
+    </div>
+    <div class="row small">
+      <div class="cell"><div id="trip" class="cv">0.0</div><div class="cl">ק"מ בנסיעה</div></div>
+      <div class="cell"><div id="avg" class="cv">—</div><div class="cl">ממוצע ל-10 ק"מ</div></div>
+    </div>
+  </section>
+</main>
+<div id="simPanel" class="hidden">
+  <div class="sptitle">מצב הדגמה</div>
+  <div class="sprow" id="presets"></div>
+  <div class="sprow">
+    <button class="btn" id="minus">− 10</button>
+    <div id="simVal" class="simval">0 קמ"ש</div>
+    <button class="btn" id="plus">+ 10</button>
+    <input id="slider" type="range" min="0" max="160" step="1" value="0" aria-label="מהירות">
+  </div>
+  <div class="sprow">
+    <button class="btn" id="drive">🛣️ נסיעה מדומה</button>
+    <button class="btn" id="simStop">⏹ חזור ל-GPS</button>
+    <button class="btn" id="simClose">סגור</button>
+  </div>
+</div>
+<script src="/tenkm/ten.js"></script>
+</body></html>

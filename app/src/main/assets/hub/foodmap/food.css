@@ -1,0 +1,68 @@
+html,body{overflow:hidden;height:100%}
+#map{position:fixed;inset:0;background:#dfe6ee;z-index:0}
+body.night #map{background:#1b2330}
+.fbar{position:fixed;top:0;left:0;right:0;z-index:500;height:auto;min-height:13vh;padding:1.4vh 2vw;gap:1.4vw;
+  background:linear-gradient(rgba(11,15,23,.92),rgba(11,15,23,.78));backdrop-filter:blur(4px)}
+.fbar h1{font-size:5vh;white-space:nowrap}
+.fbar .btn{font-size:3.6vh;padding:1.6vh 2.6vh;min-height:9vh;white-space:nowrap}
+.chip{font-size:3.1vh;font-weight:700;padding:1.2vh 2vh;border-radius:2vh;background:#1c2433;white-space:nowrap;max-width:24vw;overflow:hidden;text-overflow:ellipsis}
+.chip.on{background:#0f5132;color:#b7f5d0}.chip.sim{background:#5a3b00;color:#ffd98a}.chip.off{background:#4a1d24;color:#ffc2c9}
+.ctl{position:fixed;left:2vw;top:50%;transform:translateY(-42%);z-index:500;display:flex;flex-direction:column;gap:2vh}
+.cb{width:13vh;height:13vh;min-height:0;padding:0;font-size:6.5vh;line-height:1;border-radius:3vh;background:rgba(20,27,40,.9);box-shadow:0 .6vh 2.5vh rgba(0,0,0,.35)}
+#rec.free{background:#1a73e8}
+.count{position:fixed;bottom:1.2vh;left:calc(2vw + 16vh);z-index:500;font-size:2.6vh;background:rgba(11,15,23,.75);padding:.6vh 1.4vh;border-radius:1.4vh}
+.leaflet-control-attribution{font-size:2.2vh!important;direction:ltr}
+.hidden{display:none!important}
+/* place card: side sheet on landscape screens */
+.card{position:fixed;z-index:600;right:2vw;top:15vh;bottom:2vh;width:min(46vw,560px);background:#0f1522;border-radius:3vh;
+  padding:2.4vh 2.6vh;display:flex;flex-direction:column;gap:1.6vh;box-shadow:0 1vh 5vh rgba(0,0,0,.5);overflow:hidden}
+.chead{display:flex;align-items:flex-start;gap:2vh}
+.cic{font-size:9vh;line-height:1}
+.ctit{flex:1;min-width:0}
+.ctit h2{font-size:5.4vh;font-weight:800;line-height:1.1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.calt{font-size:3vh;opacity:.7;margin-top:.5vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x{min-height:0;width:10vh;height:10vh;padding:0;font-size:4.6vh;flex:none}
+.cdist{font-size:4.4vh;font-weight:800;color:#8fd3ff}
+.crows{display:flex;flex-direction:column;gap:1.1vh;font-size:3.5vh;flex:1;min-height:0;overflow:hidden}
+.crows div{display:flex;gap:1.4vh}.crows b{flex:none;opacity:.65;font-weight:600}
+.crows .open{color:#7ee2a8;font-weight:800}.crows .closed{color:#ff9aa6;font-weight:800}
+.cbtns{display:flex;gap:2vh}.cbtns .btn{flex:1;font-size:4.2vh;min-height:11vh}
+.nav{background:#1a73e8!important}
+.cnote{font-size:2.7vh;opacity:.7}
+/* nearest list */
+.list{position:fixed;z-index:650;right:2vw;top:15vh;bottom:2vh;width:min(56vw,700px);background:#0f1522;border-radius:3vh;
+  padding:2vh 2.4vh;display:flex;flex-direction:column;gap:1.4vh;box-shadow:0 1vh 5vh rgba(0,0,0,.5)}
+.lhead{display:flex;align-items:center;gap:2vh}.lhead h2{font-size:4.6vh}
+.chips{display:flex;gap:1.2vh;flex-wrap:nowrap;overflow:hidden}
+.chips .btn{font-size:3vh;min-height:7.5vh;padding:1vh 2vh;white-space:nowrap}
+.chips .btn.on{background:#1a73e8}
+.lbody{flex:1;overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:1.2vh;scrollbar-width:none}
+.row{display:flex;align-items:center;gap:2vh;background:#1c2433;border-radius:2vh;padding:1.6vh 2vh;min-height:12vh;cursor:pointer}
+.row:active{background:#2a3550}
+.row .ri{font-size:6vh;line-height:1}.row .rt{flex:1;min-width:0}
+.row .rn{font-size:4vh;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .rs{font-size:2.9vh;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .rd{font-size:4vh;font-weight:800;color:#8fd3ff;white-space:nowrap}
+.empty{font-size:3.6vh;opacity:.7;padding:3vh}
+.sim{position:fixed;z-index:700;left:50%;top:50%;transform:translate(-50%,-50%);background:#0f1522;border-radius:3vh;padding:3vh;
+  display:flex;flex-direction:column;gap:2vh;box-shadow:0 1vh 6vh rgba(0,0,0,.6)}
+.sptitle{font-size:4.4vh;font-weight:800}.sprow{display:flex;gap:2vh;flex-wrap:wrap}
+.sprow .btn.on{background:#1a73e8}
+/* car marker */
+.carm{width:56px;height:56px;margin:-28px 0 0 -28px}
+.carm .ring{position:absolute;inset:8px;border-radius:50%;background:#1a73e8;border:4px solid #fff;box-shadow:0 0 0 6px rgba(26,115,232,.25),0 2px 8px rgba(0,0,0,.5)}
+.carm svg{position:absolute;inset:0;transition:transform .4s linear}
+.pin{font-size:30px;line-height:1;width:44px;height:52px;margin:-50px 0 0 -22px;text-align:center;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))}
+.pin .pb{display:block;width:44px;height:44px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#e53950;border:3px solid #fff}
+.pin .pe{position:absolute;top:7px;left:0;right:0;font-size:24px}
+/* narrow / portrait (phone) */
+@media (max-width:820px){.fbar h1{display:none}}
+@media (max-width:560px),(orientation:portrait){
+  .fbar{flex-wrap:wrap;gap:1.2vh}.fbar .btn{font-size:2.4vh;min-height:6vh;padding:1vh 1.6vh}.chip{font-size:2.2vh;max-width:40vw}
+  .card,.list{left:2vw;right:2vw;width:auto;top:auto;height:58vh}
+  .cb{width:8vh;height:8vh;font-size:4vh}
+  .ctit h2{font-size:3.6vh}.cic{font-size:6vh}.cdist{font-size:3vh}.crows{font-size:2.4vh}.cbtns .btn{font-size:2.8vh;min-height:7vh}
+  .row .rn{font-size:2.8vh}.row .rd{font-size:2.8vh}.row .rs{font-size:2.1vh}.row{min-height:8vh}.lhead h2{font-size:3vh}.chips .btn{font-size:2.2vh;min-height:5.5vh}
+}
+body.night .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6)}
+#zin,#zout{font-size:8vh;font-weight:800}

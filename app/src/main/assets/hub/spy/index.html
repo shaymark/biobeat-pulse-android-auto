@@ -1,0 +1,43 @@
+<!doctype html><html lang="he" dir="rtl" class="spy"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>גאדג'טים של סוכן</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/spy/spy.css"><link rel="stylesheet" href="/police/siren.css">
+</head><body class="spy">
+<div class="top">
+  <button class="btn" type="button" id="homeBtn">בית ▶</button>
+  <h1>🕶️ גאדג'טים של סוכן</h1>
+  <div class="sp"></div>
+  <div class="charge" title="מטען גאדג'טים"><span class="clbl">⚡ מטען</span>
+    <div class="cbar"><i id="cfill"></i></div><b id="cpct">100%</b></div>
+</div>
+
+<section id="stage" class="stage" aria-live="polite">
+  <div class="sky"></div>
+  <div class="stars"></div>
+  <div class="city"></div>
+  <div class="pursuer" id="pursuer" aria-hidden="true"><i></i><i></i></div>
+  <div class="road"><div class="asphalt"><div class="lanes"></div></div></div>
+  <div class="car" id="car">
+    <div class="wings" aria-hidden="true"><b></b><b></b></div>
+    <div class="spoiler"></div>
+    <div class="cabin"></div>
+    <div class="body"></div>
+    <div class="tlight l"></div><div class="tlight r"></div>
+    <div class="guns" aria-hidden="true"><i class="gl"></i><i class="gr"></i></div>
+    <div class="exhaust l"></div><div class="exhaust r"></div>
+    <div class="bumper"></div>
+    <div class="plate-wrap">
+      <div class="plate" id="plate"><span class="il">★<small>IL</small></span><span class="num" id="pnum">00-007-00</span></div>
+    </div>
+  </div>
+  <div id="fx" class="fx"></div>
+  <div id="banner" class="banner hidden"></div>
+  <div class="hint">הכל על המסך בלבד · לא פועל ברכב באמת</div>
+</section>
+
+<main id="grid" class="ggrid"></main>
+<p class="note">לחיצה אחת = אפקט וצליל. המטען מתמלא לבד. לחיצה בזמן המתנה מחכה שהגאדג'ט יטען.</p>
+
+<script src="/police/siren.js"></script>
+<script src="/spy/spy.js"></script>
+</body></html>

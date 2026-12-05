@@ -11,6 +11,9 @@ import android.webkit.WebViewClient
 
 object WebSetup {
     val START_URL: String = BuildConfig.START_URL
+    private val NET_ERRORS = setOf(
+        WebViewClient.ERROR_HOST_LOOKUP, WebViewClient.ERROR_CONNECT, WebViewClient.ERROR_TIMEOUT, WebViewClient.ERROR_IO,
+        WebViewClient.ERROR_PROXY_AUTHENTICATION, WebViewClient.ERROR_FAILED_SSL_HANDSHAKE, WebViewClient.ERROR_UNKNOWN)
 
     /** Main-frame URL per WebView, readable from JavaBridge threads (WebView.getUrl() is UI-thread only). */
     private val urls = java.util.Collections.synchronizedMap(java.util.WeakHashMap<WebView, String?>())
@@ -20,6 +23,7 @@ object WebSetup {
     fun configure(webView: WebView, onPage: ((String?) -> Unit)? = null, chrome: WebChromeClient? = null) {
         webView.setBackgroundColor(Color.BLACK)
         val appCtx = webView.context.applicationContext
+        HubCache.init(appCtx)   // offline support: disk cache + bundled copy of the hub (2.15)
         with(webView.settings) {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -53,7 +57,18 @@ object WebSetup {
             }
             // Phone music/video files and thumbnails for the /media/ tile (HTTP Range aware).
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                if (request.url.host == MediaLibrary.HOST) MediaLibrary.intercept(appCtx, request) else null
+                if (request.url.host == MediaLibrary.HOST) MediaLibrary.intercept(appCtx, request) else HubCache.intercept(appCtx, request)
+            // A page that could not load at all (no network / server down): friendly Hebrew page that retries by itself.
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
+                if (!request.isForMainFrame) return
+                val sch = request.url.scheme
+                if (sch != "http" && sch != "https") return
+                val code = error.errorCode
+                if (code in NET_ERRORS) {
+                    val u = request.url.toString()
+                    view.loadDataWithBaseURL(u, OfflinePage.html(u, !HubCache.isOnline()), "text/html", "utf-8", u)
+                }
+            }
         }
         webView.webChromeClient = chrome ?: WebChromeClient()
     }

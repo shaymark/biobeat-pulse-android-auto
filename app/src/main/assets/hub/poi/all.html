@@ -1,0 +1,41 @@
+<!doctype html><html lang="he" dir="rtl" class="home pall"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>כל נקודות העניין</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/poi/all.css">
+</head><body class="home pall">
+<div class="top">
+  <button class="btn" id="backBtn">◀ חזרה</button>
+  <button class="btn" id="liveBtn" onclick="location.href='/poi/'">🧭 נסיעה</button>
+  <h1 id="ttl">📋 כל הנקודות</h1>
+  <div class="sp"></div>
+  <div id="gps" class="chip off">אין GPS</div>
+</div>
+<section id="listView">
+  <div id="chips" class="chips"></div>
+  <div class="searchrow phoneonly"><input id="search" type="search" placeholder="חיפוש (לא חובה)…" autocomplete="off"></div>
+  <div id="count" class="count"></div>
+  <main id="grid" class="pgrid"></main>
+</section>
+<section id="detail" class="hidden">
+  <div class="dwrap">
+    <div class="dpic"><img id="dImg" alt=""><div id="dKind" class="kind"></div></div>
+    <div class="dbody">
+      <div id="dName" class="dname"></div>
+      <div id="dMeta" class="dmeta"></div>
+      <p id="dText" class="dtext"></p>
+      <div class="dacts">
+        <button class="btn play" id="dPlay">🔊 השמע סיפור</button>
+        <a class="btn nav" id="dNav" target="_blank" rel="noopener">🧭 נווט לשם</a>
+      </div>
+    </div>
+  </div>
+  <div class="dlower">
+    <div class="dmap" id="dMap"><div class="tiles" id="dTiles"></div><div class="pin">📍</div><div class="osm">© OpenStreetMap</div></div>
+    <div class="dstory"><div class="lbl">הסיפור המלא</div><p id="dStory"></p><div class="src">מקור: <span id="dSrc">ויקיפדיה</span> · CC BY-SA</div></div>
+  </div>
+  <div class="dnext"><button class="btn" id="dPrev">▶ הקודמת</button><button class="btn" id="dBack2">חזרה לרשימה</button><button class="btn" id="dNext">הבאה ◀</button></div>
+</section>
+<div id="nowPlaying" class="hidden"><span id="npName"></span><button class="btn" id="npStop">■ עצור</button></div>
+<div id="near" class="near hidden"></div>
+<script src="/poi/pois.js"></script>
+<script src="/poi/all.js"></script>
+</body></html>

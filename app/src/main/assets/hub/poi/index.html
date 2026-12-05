@@ -1,0 +1,56 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>נקודות עניין בדרך</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/poi/poi.css"><link rel="stylesheet" href="/police/siren.css">
+</head><body>
+<div class="top">
+  <button class="btn" onclick="location.href='/'">בית ▶</button>
+  <h1>🧭 נקודות עניין</h1>
+  <div class="sp"></div>
+  <div id="gps" class="chip off">מחפש GPS…</div>
+  <button class="btn" id="voiceBtn" title="הקראה אוטומטית">🔇</button>
+  <button class="btn" id="allBtn" onclick="location.href='/poi/all.html'">📋 כל הנקודות</button>
+  <button class="btn" id="simBtn">🚗 הדגמה</button>
+</div>
+<main id="main">
+  <section id="idle">
+    <div class="radar"><div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div><div id="arrow">➤</div></div>
+    <div class="idletext">
+      <button type="button" id="nearOpen" class="nearopen">
+        <div class="lbl">הנקודה הקרובה</div>
+        <div id="nearName" class="big">—</div>
+        <div id="nearDist" class="dist">—</div>
+        <div class="openlbl">הצג פרטים</div>
+      </button>
+      <div id="nearMore" class="more"></div>
+      <div class="hint">לחצו על נקודה כדי לראות את הפרטים שלה כבר עכשיו. כרטיס יופיע גם מעצמו בתוך 200 מ'.</div>
+    </div>
+  </section>
+  <section id="card" class="hidden" aria-live="polite">
+    <button type="button" class="btn close hidden" id="cardClose">◀ חזרה</button>
+    <div class="pic"><img id="cImg" alt=""><div id="cKind" class="kind"></div></div>
+    <div class="body">
+      <div class="ttl"><span id="cName"></span></div>
+      <div id="cDist" class="cdist"></div>
+      <p id="cText"></p>
+      <div class="acts">
+        <button class="btn play" id="readBtn">🔊 הקרא</button>
+        <button class="btn play story" id="playBtn">🔊 השמע סיפור</button>
+        <span class="src">מקור: ויקיפדיה</span>
+      </div>
+    </div>
+  </section>
+  <div id="nowPlaying" class="hidden"><span id="npName"></span><button class="btn" id="npStop">■ עצור</button></div>
+</main>
+<div id="simPanel" class="hidden">
+  <div class="sptitle">מצב הדגמה: נסיעה מדומה</div>
+  <div id="simRoutes"></div>
+  <div class="sprow"><span>מהירות:</span>
+    <button class="btn sp1" data-x="1">×1</button><button class="btn sp1" data-x="3">×3</button><button class="btn sp1" data-x="10">×10</button></div>
+  <div class="sprow"><button class="btn" id="simStop">⏹ הפסק הדגמה וחזור ל-GPS</button><button class="btn" id="simClose">סגור</button></div>
+</div>
+<button type="button" class="police-fab" data-police-siren aria-label="סירנת משטרה" title="משטרה"><span class="ic">🚓</span><span class="lb">משטרה</span></button>
+<script src="/poi/pois.js"></script>
+<script src="/poi/routes.js"></script>
+<script src="/poi/poi.js"></script>
+<script src="/police/siren.js"></script>
+</body></html>

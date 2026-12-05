@@ -1,0 +1,60 @@
+<!doctype html><html lang="he" dir="rtl" class="sushi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>סושי על השולחן</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/games/sushi/sushi.css">
+</head><body class="sushi">
+<div class="top">
+  <button class="btn" onclick="location.href='/'">בית ▶</button>
+  <h1>🍣 סושי על השולחן</h1>
+  <div class="sp"></div>
+  <div id="time" class="chip" dir="ltr">0:00</div>
+  <div id="count" class="chip" dir="ltr">0 מתוך 0</div>
+  <button class="btn" id="setBtn">הגדרות</button>
+  <button class="btn" id="againTop">שוב</button>
+</div>
+<div id="scatterBar" class="hidden">
+  <div id="scatterHint" class="hintline">נגעו בשולחן כדי להוסיף סושי</div>
+  <div class="brushes" id="brushes">
+    <span class="blbl">מברשת</span>
+    <button type="button" class="btn" data-brush="1">1</button>
+    <button type="button" class="btn" data-brush="5">5</button>
+    <button type="button" class="btn sel" data-brush="15">15</button>
+  </div>
+  <button type="button" class="btn" id="undoBtn">בטל</button>
+  <button type="button" class="btn" id="wipeBtn">נקה</button>
+  <button type="button" class="btn go" id="startEat">התחל לאכול</button>
+</div>
+<div id="stage">
+  <div id="table">
+    <div id="cloth" aria-hidden="true"></div>
+    <canvas id="board" aria-label="שולחן הסושי"></canvas>
+  </div>
+</div>
+<section id="settings" class="hidden">
+  <h2>מפת השולחן</h2>
+  <div id="patterns" class="patterns"></div>
+  <div class="row">
+    <label class="btn pickwrap" id="pickBtn">📷 בחר תמונה
+      <input id="file" type="file" accept="image/*,image/heic,image/heif,.heic,.heif,.jpg,.jpeg,.png,.webp,.gif">
+    </label>
+    <button type="button" class="btn hidden" id="clearBtn">הסר תמונה</button>
+  </div>
+  <p id="pickMsg" class="msg" hidden></p>
+  <p class="hint">כדי שהתמונה תופיע גם ברכב, בחרו אותה מתוך אפליקציית BioBeat Pulse בטלפון (גרסה 2.4 ומעלה) — לא מ-Chrome ולא ממסך הרכב. לרכב ולאפליקציה יש אחסון משותף; ל-Chrome יש אחסון נפרד. במסך הרכב אי אפשר לפתוח את בוחר הקבצים. התמונה נשמרת במכשיר בלבד ולא נשלחת לשום מקום.</p>
+  <h2>כמה סושי לפזר אוטומטית</h2>
+  <div id="diffs" class="diffs"></div>
+  <p class="hint">החתיכות גדולות ואפשר שיונחו זו על זו. כל נגיעה באכילה מורידה רק את החתיכה העליונה. «פזר סושי» מתחיל משולחן ריק; אפשר לבחור כמה חתיכות יונחו בכל נגיעה.</p>
+  <div class="row tools">
+    <button type="button" class="btn" id="scatterBtn">פזר סושי</button>
+    <button type="button" class="btn go" id="closeSet">התחל לאכול</button>
+  </div>
+</section>
+<div id="win" class="hidden" role="dialog" aria-labelledby="winTitle">
+  <div class="winbox">
+    <div class="winic">🍣</div>
+    <h2 id="winTitle">כל הכבוד!</h2>
+    <p>השולחן התגלה ב־<b id="winTime">0:00</b></p>
+    <button class="btn go" id="againWin">שוב</button>
+  </div>
+</div>
+<script src="/games/sushi/sushi.js"></script>
+</body></html>

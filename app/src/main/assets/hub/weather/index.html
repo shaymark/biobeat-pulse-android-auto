@@ -1,0 +1,53 @@
+<!doctype html><html lang="he" dir="rtl" class="wx"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>מזג אוויר</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/weather/weather.css">
+</head><body class="wx">
+<div class="top">
+  <button class="btn" onclick="location.href='/'">בית ▶</button>
+  <h1>🌤️ מזג אוויר</h1>
+  <div class="sp"></div>
+  <div id="gps" class="chip off">מחפש GPS…</div>
+  <button class="btn" id="speakBtn">🔊 הקראה</button>
+  <button class="btn" id="simBtn">📍 הדגמה</button>
+</div>
+<main id="main">
+  <section id="status" class="status">טוען את מזג האוויר באזור הרכב…</section>
+  <section id="panel" class="hidden">
+    <div class="hero">
+      <div class="placebox">
+        <div id="place" class="place">—</div>
+        <div id="placeNote" class="note"></div>
+      </div>
+      <div class="now">
+        <div class="tempbox">
+          <div id="icon" class="wicon">🌤️</div>
+          <div class="tempunit" dir="ltr"><span id="temp" class="temp">—</span><span class="deg">°</span></div>
+        </div>
+        <div class="meta">
+          <div id="desc" class="desc">—</div>
+          <div id="feels" class="feels"></div>
+          <div id="wind" class="wind"></div>
+        </div>
+        <div class="rainbox" id="rainBox">
+          <div class="rlbl">סיכוי לגשם היום</div>
+          <div id="rain" class="rain">—</div>
+        </div>
+      </div>
+    </div>
+    <h2>השעות הקרובות</h2>
+    <div id="hours" class="hours"></div>
+    <h2>מחר</h2>
+    <div id="tomorrow" class="tomorrow"></div>
+    <div id="updated" class="updated"></div>
+  </section>
+</main>
+<div id="simPanel" class="hidden">
+  <div class="sptitle">מיקום לדוגמה</div>
+  <div class="sprow" id="simPlaces"></div>
+  <div class="sprow">
+    <button class="btn" id="simStop">⏹ חזור ל-GPS</button>
+    <button class="btn" id="simClose">סגור</button>
+  </div>
+</div>
+<script src="/weather/weather.js"></script>
+</body></html>

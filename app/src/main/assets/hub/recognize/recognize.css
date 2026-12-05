@@ -1,0 +1,81 @@
+/* «מה מתנגן?» – כל הדף נגלל (בלי תיבות גלילה פנימיות), כפתורים ענקיים, קלט רק click */
+html.rc{background:#0a0a14;overflow-x:hidden;overflow-y:auto;height:auto;min-height:100%;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none}
+html.rc::-webkit-scrollbar{display:none}
+body.rc{overflow:visible;height:auto;min-height:100vh;touch-action:pan-y;padding-top:14vh;
+  background:radial-gradient(110% 80% at 50% 38%,#1b2b63 0%,#0e1233 46%,#07070f 100%) fixed;color:#e8ecf3}
+body.rc .top{position:fixed;top:0;left:0;right:0;z-index:30;gap:2.4vw;background:linear-gradient(#0b0f2a 75%,rgba(11,15,42,0))}
+body.rc .top .btn{font-size:3.6vh;padding:1.6vh 3vh;min-height:max(8.5vh,56px);white-space:nowrap}
+.ttl{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.ttl b{font-size:4.8vh;font-weight:900;white-space:nowrap}
+.ttl span{font-size:2.8vh;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hidden{display:none!important}
+
+.stage{min-height:70vh;display:flex;align-items:center;justify-content:center;padding:1vh 3vw 3vh}
+.main{position:relative;width:min(70vh,90vw);height:min(70vh,90vw);display:flex;align-items:center;justify-content:center}
+.big{position:relative;z-index:3;width:80%;height:80%;border-radius:50%;border:0;color:#fff;font:inherit;cursor:pointer;
+  background:radial-gradient(circle at 35% 28%,#5b8cff 0%,#2b4fe0 48%,#1a2a9c 100%);
+  box-shadow:0 2vh 7vh rgba(40,80,255,.55),inset 0 -1.2vh 3vh rgba(0,0,0,.35),inset 0 1vh 3vh rgba(255,255,255,.25);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6vh;-webkit-appearance:none;appearance:none}
+.big:active{transform:scale(.97)}
+.big .bi{font-size:10vh;line-height:1}
+.big .bt{font-size:7.2vh;font-weight:900;line-height:1.05}
+.big .bs{font-size:2.7vh;opacity:.85;font-weight:600;max-width:80%;line-height:1.2}
+.rings i{position:absolute;inset:11%;border-radius:50%;border:.7vh solid rgba(110,150,255,.55);opacity:0;z-index:1}
+body.listen .rings i{animation:ring 2.4s ease-out infinite}
+body.listen .rings i:nth-child(2){animation-delay:.8s}
+body.listen .rings i:nth-child(3){animation-delay:1.6s}
+@keyframes ring{0%{transform:scale(.95);opacity:.85}100%{transform:scale(1.32);opacity:0}}
+body.listen .big{background:radial-gradient(circle at 35% 28%,#ff6a9a 0%,#e02a63 48%,#8c1240 100%);
+  box-shadow:0 2vh 7vh rgba(255,50,110,.55),inset 0 -1.2vh 3vh rgba(0,0,0,.35),inset 0 1vh 3vh rgba(255,255,255,.25);
+  transform:scale(var(--lv,1));transition:transform .09s linear}
+body.listen .big .bi{animation:pulse 1s ease-in-out infinite alternate}
+body.busy .big{background:radial-gradient(circle at 35% 28%,#8a7bff 0%,#5a3fd0 48%,#32208a 100%)}
+body.busy .big .bi{animation:spin 1.6s linear infinite}
+@keyframes pulse{from{transform:scale(.92)}to{transform:scale(1.12)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.meter{position:absolute;z-index:4;left:50%;bottom:-1vh;transform:translateX(-50%);display:flex;gap:.8vh;align-items:flex-end;height:7vh;direction:ltr}
+.meter i{display:block;width:1.1vh;height:14%;border-radius:1vh;background:linear-gradient(#ffd23f,#ff3d8b);transition:height .08s linear}
+body.listen .main,body.busy .main{margin-bottom:5vh}
+
+.rcard{width:min(94vw,1100px);display:flex;gap:4vh;align-items:center;background:rgba(24,28,66,.92);border-radius:4vh;padding:4vh;
+  box-shadow:0 2vh 6vh rgba(0,0,0,.55)}
+.cover{position:relative;flex:0 0 auto;width:min(44vh,34vw);aspect-ratio:1/1;border-radius:3vh;overflow:hidden;background:linear-gradient(135deg,#3b4cc0,#8a2be2);
+  display:flex;align-items:center;justify-content:center;box-shadow:0 1.4vh 4vh rgba(0,0,0,.5)}
+.cover span{font-size:14vh}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+.cover.has img{display:block}
+.rinfo{flex:1;min-width:0}
+.rtag{display:inline-block;font-size:2.6vh;font-weight:800;color:#0b2a1a;background:#6df0a8;border-radius:3vh;padding:.5vh 2vh}
+.rcard h2{font-size:6.2vh;font-weight:900;line-height:1.12;margin:1.4vh 0 .6vh;unicode-bidi:plaintext;overflow-wrap:anywhere}
+.rart{font-size:4.4vh;font-weight:700;color:#ffd9ec;unicode-bidi:plaintext;overflow-wrap:anywhere}
+.ralb{font-size:3vh;opacity:.7;margin-top:.8vh;unicode-bidi:plaintext}
+.rbtns{display:flex;flex-wrap:wrap;gap:2vh;margin-top:3.4vh}
+.btn.act{font-size:3.8vh;min-height:max(10vh,60px);padding:1.8vh 3.6vh}
+.btn.act.k{background:#ff3d8b}
+.btn.act.y{background:#e02828}
+.btn.act.a{background:#2c3550}
+
+.mcard{width:min(92vw,1000px);text-align:center;background:rgba(24,28,66,.92);border-radius:4vh;padding:4.4vh 5vh;box-shadow:0 2vh 6vh rgba(0,0,0,.55)}
+.mic{font-size:11vh;line-height:1.1}
+.mcard h2{font-size:5.6vh;font-weight:900;margin:1vh 0 1.4vh;unicode-bidi:plaintext}
+.mcard p{font-size:3.4vh;line-height:1.45;opacity:.9;white-space:pre-line;unicode-bidi:plaintext}
+.mbtns{display:flex;flex-wrap:wrap;gap:2vh;justify-content:center;margin-top:3vh}
+.mbtns .btn{font-size:4vh;min-height:max(10vh,60px);padding:2vh 5vh;background:#2b4fe0}
+.mbtns .btn.alt{background:#2c3550}
+
+.hist{width:min(94vw,1100px);margin:2vh auto 9vh}
+.hhd{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.6vh}
+.hhd b{font-size:4vh;font-weight:900}
+.btn.sm{font-size:2.8vh;min-height:max(6.5vh,44px);padding:.8vh 2.6vh}
+.hrow{display:flex;align-items:center;gap:2.4vh;width:100%;background:rgba(24,28,66,.85);border:0;border-radius:2.6vh;padding:1.6vh 2.4vh;margin-bottom:1.4vh;
+  color:#fff;font:inherit;text-align:start;cursor:pointer;min-height:max(11vh,64px)}
+.hrow:active{transform:scale(.985);background:rgba(40,48,110,.95)}
+.hcv{position:relative;flex:0 0 auto;width:max(8.4vh,52px);aspect-ratio:1/1;border-radius:1.6vh;overflow:hidden;background:linear-gradient(135deg,#3b4cc0,#8a2be2);
+  display:flex;align-items:center;justify-content:center;font-size:4vh}
+.hcv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hmid{flex:1;min-width:0}
+.hmid b{display:block;font-size:3.6vh;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext}
+.hmid span{display:block;font-size:2.8vh;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext}
+.hwhen{font-size:2.4vh;opacity:.55;white-space:nowrap}
+.credit{text-align:center;font-size:1.8vh;opacity:.4;padding:0 0 2vh;margin-top:-6vh}
+@media (max-height:520px){.rcard h2{font-size:5.4vh}}

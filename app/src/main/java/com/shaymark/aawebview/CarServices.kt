@@ -306,6 +306,9 @@ class CarJsBridge(private val webView: WebView) {
         if (WebSetup.trusted(webView)) MediaLibrary.folders(ctx, type) else UNTRUSTED
     @JavascriptInterface fun listAlbums(): String =
         if (WebSetup.trusted(webView)) MediaLibrary.albums(ctx) else UNTRUSTED
+    /** Offline cache status for diagnostics (trusted hub pages only). */
+    @JavascriptInterface fun offlineState(): String = if (WebSetup.trusted(webView)) HubCache.statusJson() else "{}"
+
     /** Base URL for file bytes/thumbnails (contains a per-run token). */
     @JavascriptInterface fun mediaBase(): String = if (WebSetup.trusted(webView)) MediaLibrary.base else ""
     /** The page tells the app it is about to play / stopped playing (older pages: music assumed). Synchronous on purpose: see [PhoneMedia]. */

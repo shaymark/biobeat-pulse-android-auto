@@ -1,0 +1,73 @@
+<!doctype html><html lang="he" dir="rtl" class="md"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>מהטלפון – מוזיקה וסרטונים</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/media/media.css">
+</head><body class="md">
+<div class="top">
+  <button class="btn" type="button" id="homeBtn">בית ▶</button>
+  <div class="tabs" id="tabs">
+    <button class="tab" type="button" data-tab="audio">🎵 מוזיקה</button>
+    <button class="tab" type="button" data-tab="video">🎬 סרטונים</button>
+    <button class="tab" type="button" data-tab="folders">📁 תיקיות</button>
+  </div>
+  <button class="sbox" type="button" id="sBox" aria-label="חיפוש"><span class="si">🔍</span><span id="sTxt" class="ph">חיפוש</span><span class="caret" id="caret"></span></button>
+  <button class="btn go hidden" type="button" id="goBtn">חפש</button>
+  <div class="chip" id="spd">מהירות לא ידועה</div>
+</div>
+
+<section id="player" class="player hidden" aria-live="polite">
+  <div class="pbox" id="pbox">
+    <video id="mv" playsinline preload="metadata"></video>
+    <div class="cover hidden" id="cover">
+      <div class="cic">🚗🔊</div>
+      <b>הווידאו מוסתר בנסיעה – רק שמע</b>
+      <span>מעל 30 קמ"ש. הצפייה תחזור כשהרכב יאט</span>
+    </div>
+  </div>
+  <div class="abox" id="abox">
+    <div class="art" id="art"><i id="artIc">🎵</i><img id="artImg" alt=""></div>
+    <div class="ainfo">
+      <div class="wt" id="wTitle"></div>
+      <div class="wc" id="wSub"></div>
+      <div class="wq" id="wQueue"></div>
+    </div>
+  </div>
+  <div class="vinfo" id="vinfo"><div class="wt" id="vTitle"></div><div class="wc" id="vSub"></div></div>
+  <div class="xc hidden" id="xc"><div class="spin"></div><b id="xcTxt">ממיר את הסרטון…</b><small id="xcSub"></small><div class="xcbar"><i id="xcFill"></i></div><div class="xcp" id="xcPct"></div><div class="eb"><button class="btn" type="button" id="xcCancel">ביטול</button></div></div>
+  <pre class="diag hidden" id="diag" dir="ltr"></pre>
+  <div class="perr hidden" id="perr"><b id="perrTxt">לא ניתן לנגן את הקובץ הזה</b><div class="eb"><button class="btn" type="button" id="perrNext">הבא ⏭</button><button class="btn" type="button" id="perrClose">סגור</button></div></div>
+  <div class="spdnote hidden" id="spdNote">אין נתוני מהירות – הווידאו גלוי, ההסתרה בנסיעה לא פעילה</div>
+  <div class="seekrow" dir="ltr"><span id="tCur">0:00</span><div class="seek" id="seek"><i id="seekFill"></i></div><span id="tDur">0:00</span></div>
+  <div class="ctl" dir="ltr">
+    <button class="btn kb" type="button" id="prevBtn" aria-label="הקודם">⏮</button>
+    <button class="btn kb" type="button" id="backBtn" aria-label="חזרה 10 שניות">⏪<small>10</small></button>
+    <button class="btn kb big" type="button" id="playBtn" aria-label="נגן / השהה">▶</button>
+    <button class="btn kb" type="button" id="fwdBtn" aria-label="קדימה 10 שניות">⏩<small>10</small></button>
+    <button class="btn kb" type="button" id="nextBtn" aria-label="הבא">⏭</button>
+  </div>
+  <button class="btn fs-exit hidden" type="button" id="fsExit" aria-label="יציאה ממסך מלא">✕</button>
+  <div class="ctl2">
+    <button class="btn tg fsb" type="button" id="fsBtn">⛶ מסך מלא</button>
+    <button class="btn tg" type="button" id="shufBtn">🔀 ערבוב</button>
+    <button class="btn tg" type="button" id="repBtn">🔁 חזרה: כבוי</button>
+    <button class="btn minb" type="button" id="minBtn">⬇ לרשימה</button>
+    <button class="btn x" type="button" id="closeBtn">✕ סגור נגן</button>
+  </div>
+</section>
+
+<main id="main" class="main"></main>
+
+<section id="kbd" class="kbd hidden" dir="ltr">
+  <div class="sugs" id="kSugs" dir="rtl"></div>
+  <div class="keys" id="keys"></div>
+</section>
+
+<div id="mini" class="mini hidden" dir="ltr">
+  <button class="btn kb" type="button" id="miniPlay" aria-label="נגן / השהה">▶</button>
+  <button class="btn kb" type="button" id="miniNext" aria-label="הבא">⏭</button>
+  <b id="miniT"></b>
+  <button class="btn" type="button" id="miniUp">▲ לנגן</button>
+</div>
+
+<script src="/media/media.js"></script>
+</body></html>

@@ -1,0 +1,31 @@
+<!doctype html><html lang="he" dir="rtl" class="home"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>BioBeat Car Hub</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/police/siren.css"></head><body class="home">
+<div class="top"><h1 dir="ltr">BioBeat Car Hub</h1><div class="sp"></div><div id="clock"></div></div>
+<main class="grid">
+  <a class="tile t1" href="https://biobeat-pulse-city.vercel.app"><div class="ic">💓</div><b>City Pulse</b><span>עיר, נהיגה וצ'אט</span></a>
+  <a class="tile t4" href="/poi/"><div class="ic">🧭</div><b>נקודות עניין</b><span>כרטיסים בדרך</span></a>
+  <a class="tile t7" href="/weather/" id="wxTile"><div class="ic" id="wxIc">🌤️</div><b>מזג אוויר</b><span id="wxSub">תחזית באזור הרכב</span></a>
+  <a class="tile t9" href="/foodmap/"><div class="ic">🍽️</div><b>אוכל בדרך</b><span>מפת מסעדות חיה</span></a>
+  <a class="tile t10" href="/money/"><div class="ic">💰</div><b>כמה חסכת</b><span id="mnSub">נוסעים לאט, מרוויחים</span></a>
+  <button type="button" class="tile t11" data-police-siren aria-pressed="false"><div class="ic">🚓</div><b>משטרה</b><span data-police-sub>לחיצה = סירנה</span></button>
+  <a class="tile t16" href="/recognize/"><div class="ic">📻</div><b>מה מתנגן?</b><span id="rcSub">זיהוי שיר מהרדיו</span></a>
+  <a class="tile t13" href="/karaoke/"><div class="ic">🎤</div><b>קריוקי</b><span id="karSub">מילים לשיר שמתנגן</span></a>
+  <a class="tile t15" href="/media/"><div class="ic">📀</div><b>מהטלפון</b><span id="mdSub">שירים וסרטונים שלי</span></a>
+  <a class="tile t14" href="/youtube/"><div class="ic">▶️</div><b>YouTube</b><span id="ytSub">וידאו כשעומדים</span></a>
+  <a class="tile t17" href="/mirror/" style="background:linear-gradient(135deg,#5b8cff,#0d2a4a)"><div class="ic">🪞</div><b>שיקוף מסך</b><span>הטלפון על מסך הרכב</span></a>
+  <a class="tile t12 long" href="/spy/"><div class="ic">🕶️</div><b>גאדג'טים של סוכן</b><span>לוחית, טילים וחנקן</span></a>
+  <a class="tile t5 long" href="/games/road.html"><div class="ic">🛣️</div><b>כביש ללא קצה</b><span>תישאר על הכביש</span></a>
+  <a class="tile t6 long" href="/tenkm/"><div class="ic">⏱️</div><b>שעון 10 ק"מ</b><span>כמה זמן ל-10 ק"מ</span></a>
+  <a class="tile t2" href="/games/memory.html"><div class="ic">🃏</div><b>זיכרון</b><span>מצא את הזוגות</span></a>
+  <a class="tile t3" href="/games/2048.html"><div class="ic">🔢</div><b>2048</b><span>החלק ואחד</span></a>
+  <a class="tile t8 long" href="/games/sushi/"><div class="ic">🍣</div><b>סושי על השולחן</b><span>אכול וגלה את המפה</span></a>
+</main>
+<script>function c(){var d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}c();setInterval(c,10000)</script>
+<script src="/weather/tile.js"></script>
+<script>try{var m=JSON.parse(localStorage.getItem('bb_money_v1')||'{}');if(m.life>=0.01)document.getElementById('mnSub').textContent='חסכת עד היום ₪'+(m.life>=100?Math.round(m.life):m.life.toFixed(2))}catch(e){}</script>
+<script>try{if(window.AACar&&AACar.nowPlaying){var f=JSON.parse(AACar.nowPlaying()||'{}');if(f.active&&f.title)document.getElementById('karSub').textContent='♪ '+f.title}}catch(e){}</script>
+<script>try{var md=JSON.parse(localStorage.getItem('bb_media_v1')||'{}');if(md.last&&md.last.title)document.getElementById('mdSub').textContent='♪ '+md.last.title}catch(e){}</script>
+<script>try{var rc=JSON.parse(localStorage.getItem("bb_recog_v1")||"[]");if(rc[0]&&rc[0].title)document.getElementById("rcSub").textContent="♪ "+rc[0].title}catch(e){}</script>
+<script src="/police/siren.js"></script>
+</body></html>

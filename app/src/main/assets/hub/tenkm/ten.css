@@ -1,0 +1,36 @@
+body{direction:rtl}
+.top{gap:2vw}
+.top .btn{font-size:3.6vh;padding:1.6vh 3vh;min-height:8vh}
+.chip{font-size:3.2vh;font-weight:700;padding:1.2vh 2.4vh;border-radius:3vh;background:#1c2433;white-space:nowrap}
+.chip.ok{background:#14532d;color:#d1fae5}.chip.sim{background:#5b3a00;color:#ffe1a8}.chip.off{background:#4a1d24;color:#ffd5da}
+#main{height:87vh;display:flex;align-items:center;justify-content:center;gap:4vw;padding:0 3vw 3vh}
+.dialbox{flex:none;height:min(84vh,56vw);aspect-ratio:1/1;position:relative}
+#dial{width:100%;height:100%;display:block}
+.nums{flex:1;min-width:0;max-width:62vh}
+.lbl{font-size:3.3vh;opacity:.7}
+.tbig{font-size:17vh;font-weight:800;line-height:1;letter-spacing:.01em;font-variant-numeric:tabular-nums;direction:ltr;text-align:right;margin:.6vh 0;color:#fff;text-shadow:0 0 3vh rgba(90,170,255,.35);white-space:nowrap}
+.tbig.stop{color:#ffb4a8;text-shadow:none}
+.tsub{font-size:3.6vh;font-weight:700;color:#7fb2ff;min-height:4.6vh}
+.row{display:flex;gap:2vh;margin-top:2.4vh}
+.cell{flex:1;background:#141b2a;border-radius:2.6vh;padding:1.6vh 2.2vh;min-width:0}
+.cv{font-size:7.4vh;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cl{font-size:2.8vh;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row.small .cv{font-size:5vh}
+#simPanel{position:fixed;inset:12vh 8vw auto;background:#141b2a;border-radius:4vh;padding:3.5vh 4vh;z-index:9;box-shadow:0 2vh 8vh rgba(0,0,0,.7)}
+#simPanel.hidden{display:none}
+.sptitle{font-size:4.4vh;font-weight:800;margin-bottom:1vh}
+.sprow{display:flex;gap:1.6vh;align-items:center;font-size:3.6vh;margin-top:2vh;flex-wrap:wrap}
+.sprow .btn{font-size:3.6vh;padding:1.4vh 2.8vh;min-height:8vh}
+.pre.sel,#drive.sel{background:#3a7bfd}
+.simval{font-size:4.6vh;font-weight:800;min-width:16vh;text-align:center}
+#slider{flex:1;min-width:20vw;height:6vh;accent-color:#3a7bfd}
+/* split view / narrow: stack smaller */
+@media (max-aspect-ratio:13/10){
+  .top h1{display:none}
+  #main{gap:3vw;padding:0 2vw 2vh}
+  .dialbox{height:min(80vh,50vw)}
+  .tbig{font-size:12vh}.cv{font-size:5.6vh}.row.small .cv{font-size:4.2vh}.cl{font-size:2.5vh}
+  .row{gap:1.4vh;margin-top:1.8vh}.cell{padding:1.2vh 1.6vh}
+  .lbl{font-size:2.8vh}.tsub{font-size:3vh}
+}
+@media (orientation:portrait){#main{flex-direction:column;height:auto;padding-top:2vh}.dialbox{height:min(46vh,90vw)}.nums{max-width:none;width:100%}.tbig{text-align:center}}

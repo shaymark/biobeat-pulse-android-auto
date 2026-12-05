@@ -1,0 +1,60 @@
+<!doctype html><html lang="he" dir="rtl" class="yt"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>YouTube</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/youtube/youtube.css">
+</head><body class="yt">
+<div class="top">
+  <button class="btn" type="button" id="homeBtn">בית ▶</button>
+  <button class="sbox" type="button" id="sBox" aria-label="חיפוש"><span class="si">🔍</span><span id="sTxt" class="ph">חיפוש ביוטיוב</span><span class="caret" id="caret"></span></button>
+  <button class="btn go hidden" type="button" id="goBtn">חפש</button>
+  <div class="chip" id="spd">מהירות לא ידועה</div>
+</div>
+
+<section id="watch" class="watch hidden" aria-live="polite">
+  <div class="pbox" id="pbox">
+    <div id="ytp"></div>
+    <div class="shield" id="shield"></div>
+    <div class="cover hidden" id="cover">
+      <div class="cic">🚗🔊</div>
+      <b>הווידאו מוסתר בנסיעה – רק שמע</b>
+      <span id="coverSub">מעל 30 קמ"ש. הצפייה תחזור כשהרכב יאט</span>
+    </div>
+    <div class="perr hidden" id="perr"><div class="cic">⚠️</div><b id="perrTxt"></b><div class="eb"><button class="btn" type="button" id="perrNext">הסרטון הבא ⏭</button><button class="btn" type="button" id="perrClose">סגור</button></div></div>
+    <div class="load hidden" id="pload">טוען…</div>
+  </div>
+  <div class="wt" id="wTitle"></div>
+  <div class="wc" id="wChan"></div>
+  <div class="spdnote hidden" id="spdNote">אין נתוני מהירות – הווידאו גלוי, ההסתרה בנסיעה לא פעילה</div>
+  <div class="seekrow" dir="ltr"><span id="tCur">0:00</span><div class="seek" id="seek"><i id="seekFill"></i></div><span id="tDur">0:00</span></div>
+  <div class="ctl" dir="ltr">
+    <button class="btn kb" type="button" id="prevBtn" aria-label="הקודם">⏮</button>
+    <button class="btn kb" type="button" id="backBtn" aria-label="חזרה 10 שניות">⏪<small>10</small></button>
+    <button class="btn kb big" type="button" id="playBtn" aria-label="נגן / השהה">⏯</button>
+    <button class="btn kb" type="button" id="fwdBtn" aria-label="קדימה 10 שניות">⏩<small>10</small></button>
+    <button class="btn kb" type="button" id="nextBtn" aria-label="הבא">⏭</button>
+    <button class="btn kb x" type="button" id="closeBtn" aria-label="סגור סרטון">✕</button>
+  </div>
+  <button class="btn fs-exit hidden" type="button" id="fsExit" aria-label="יציאה ממסך מלא">✕</button>
+  <div class="ctl2">
+    <button class="btn fsb" type="button" id="fsBtn">⛶ מסך מלא</button>
+  </div>
+</section>
+
+<main id="main" class="main"></main>
+
+<div id="lockMsg" class="lockmsg hidden"><div class="cic">🚗</div><b>יוטיוב נעול בנסיעה</b><span>מעל 30 קמ"ש אי אפשר לחפש או לצפות. כשהרכב יאט הכול יחזור</span></div>
+
+<section id="kbd" class="kbd hidden" dir="ltr">
+  <div class="sugs" id="kSugs" dir="rtl"></div>
+  <div class="keys" id="keys"></div>
+</section>
+
+<div id="mini" class="mini hidden" dir="ltr">
+  <button class="btn kb" type="button" id="miniPlay" aria-label="נגן / השהה">⏯</button>
+  <b id="miniT"></b>
+  <button class="btn" type="button" id="miniUp">▲ לווידאו</button>
+</div>
+
+<script src="/youtube/youtube.js"></script>
+</body></html>

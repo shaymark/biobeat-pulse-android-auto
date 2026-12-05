@@ -1,0 +1,45 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>אוכל בדרך</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/foodmap/vendor/leaflet.css"><link rel="stylesheet" href="/foodmap/food.css"><link rel="stylesheet" href="/police/siren.css">
+</head><body>
+<div id="map" aria-label="מפת מקומות אוכל"></div>
+<div class="top fbar">
+  <button class="btn" onclick="location.href='/'">בית ▶</button>
+  <h1>🍽️ אוכל בדרך</h1>
+  <div class="sp"></div>
+  <div id="gps" class="chip off">מחפש GPS…</div>
+  <button class="btn" id="listBtn">📋 קרוב אליי</button>
+  <button class="btn" id="simBtn">🚗 הדגמה</button>
+</div>
+<div class="ctl">
+  <button class="btn cb" id="zin" aria-label="הגדל">+</button>
+  <button class="btn cb" id="zout" aria-label="הקטן">−</button>
+  <button class="btn cb" id="rec" aria-label="חזרה לרכב">◎</button>
+  <button class="btn cb" id="night" aria-label="מצב לילה">🌙</button>
+</div>
+<div id="count" class="count"></div>
+<section id="card" class="card hidden" aria-live="polite">
+  <div class="chead"><div id="cIc" class="cic">🍽️</div><div class="ctit"><h2 id="cName"></h2><div id="cAlt" class="calt"></div></div>
+    <button class="btn x" id="cClose" aria-label="סגור">✕</button></div>
+  <div id="cDist" class="cdist"></div>
+  <div class="crows" id="cRows"></div>
+  <div class="cbtns"><button class="btn nav" id="cNav">🧭 נווט</button><button class="btn" id="cNext">הבא בקרבת ◀</button></div>
+  <div id="cNote" class="cnote"></div>
+</section>
+<section id="list" class="list hidden">
+  <div class="lhead"><h2 id="lTitle">הכי קרוב אליי</h2><div class="sp"></div><button class="btn x" id="lClose" aria-label="סגור">✕</button></div>
+  <div class="chips" id="chips"></div>
+  <div id="lBody" class="lbody"></div>
+</section>
+<div id="simPanel" class="sim hidden">
+  <div class="sptitle">מצב הדגמה: נסיעה מדומה</div>
+  <div class="sprow"><button class="btn" data-r="hw6">כביש 6</button><button class="btn" data-r="ashkelon-center">אשקלון ← מרכז</button></div>
+  <div class="sprow"><button class="btn" data-x="1">מהירות אמיתית</button><button class="btn" data-x="5">×5</button><button class="btn" data-x="20">×20</button></div>
+  <div class="sprow"><button class="btn" id="simStop">⏹ חזור ל-GPS</button><button class="btn" id="simClose">סגור</button></div>
+</div>
+<button type="button" class="police-fab" data-police-siren aria-label="סירנת משטרה" title="משטרה"><span class="ic">🚓</span><span class="lb">משטרה</span></button>
+<script src="/foodmap/vendor/leaflet.js"></script>
+<script src="/foodmap/food.js"></script>
+<script src="/police/siren.js"></script>
+</body></html>

@@ -1,0 +1,86 @@
+<!doctype html><html lang="he" dir="rtl" class="mn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>כמה כסף חסכת</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/money/money.css"><link rel="stylesheet" href="/police/siren.css">
+</head><body class="mn">
+<div class="top">
+  <button class="btn" id="homeBtn">בית ▶</button>
+  <h1>💰 חסכון</h1>
+  <div class="sp"></div>
+  <div id="gps" class="chip off">מחפש GPS…</div>
+  <button class="btn ic" id="setBtn" aria-label="הגדרות">⚙️</button>
+  <button class="btn ic" id="infoBtn" aria-label="הסבר">ℹ️</button>
+  <button class="btn" id="simBtn">📍 הדגמה</button>
+</div>
+
+<main id="game">
+  <section class="stage" id="stage">
+    <div class="left">
+      <div class="numwrap"><div id="num" class="num" dir="ltr">₪0.00</div></div>
+      <div id="state" class="state idle">התחל לנסוע</div>
+      <div class="sub">
+        <span id="rate" class="rate" dir="rtl">—</span>
+        <span id="spd" class="spd">— קמ"ש</span>
+      </div>
+      <div id="ev" class="evline hidden"></div>
+    </div>
+    <div class="right"><canvas id="pile"></canvas><div id="popWrap"></div></div>
+  </section>
+  <section class="stats">
+    <div class="st"><i>🔥</i><b id="streak">0</b><small>דק' רצף ≤90</small></div>
+    <div class="st"><i>🏆</i><b id="best" dir="ltr">₪0</b><small>שיא נסיעה</small></div>
+    <div class="st"><i>💼</i><b id="life" dir="ltr">₪0</b><small>סה"כ</small></div>
+    <button class="btn new" id="newBtn">↺ נסיעה חדשה</button>
+  </section>
+</main>
+
+<main id="settings" class="hidden page">
+  <h2>⚙️ הגדרות</h2>
+  <div class="row"><label>סוג רכב</label>
+    <div class="seg" id="segType">
+      <button class="btn" data-v="ev">⚡ חשמלי</button>
+      <button class="btn" data-v="hybrid">🔋 היברידי</button>
+      <button class="btn" data-v="gas">⛽ בנזין</button>
+    </div></div>
+  <div class="row" id="rowCharge"><label>מקור טעינה</label>
+    <div class="seg" id="segCharge">
+      <button class="btn" data-v="home">🏠 בית</button>
+      <button class="btn" data-v="fast">⚡ ציבורי מהיר</button>
+      <button class="btn" data-v="custom">✏️ ידני</button>
+    </div></div>
+  <div class="row" id="rowKwh"><label>מחיר קוט"ש</label>
+    <div class="step"><button class="btn" data-d="-0.05">−</button><b id="kwhVal" dir="ltr">₪0.64</b><button class="btn" data-d="0.05">+</button></div></div>
+  <div class="row" id="rowBat"><label>סוללה (LFP)</label>
+    <div class="step"><button class="btn" data-d="-5">−</button><b id="batVal" dir="ltr">60 kWh</b><button class="btn" data-d="5">+</button></div></div>
+  <div class="row" id="rowFuel"><label>מחיר ליטר 95</label>
+    <div class="step"><button class="btn" data-d="-0.05">−</button><b id="fuelVal" dir="ltr">₪7.61</b><button class="btn" data-d="0.05">+</button></div></div>
+  <div class="row"><label>מהירות השוואה</label>
+    <div class="seg" id="segRef">
+      <button class="btn" data-v="100">100</button>
+      <button class="btn" data-v="110">110</button>
+      <button class="btn" data-v="120">120</button>
+    </div></div>
+  <div class="row"><label>צליל כל ₪5</label>
+    <div class="seg" id="segSound"><button class="btn" data-v="1">🔔 פועל</button><button class="btn" data-v="0">🔕 כבוי</button></div></div>
+  <div class="row"><label>משפט קולי כל ₪5</label>
+    <div class="seg" id="segVoice"><button class="btn" data-v="1">🗣️ פועל</button><button class="btn" data-v="0">כבוי</button></div></div>
+  <div class="row"><label>איפוס</label>
+    <div class="seg"><button class="btn danger" id="resetPrices">מחירי ברירת מחדל</button><button class="btn danger" id="resetAll">אפס שיאים וסה"כ</button></div></div>
+  <div class="row"><button class="btn big" id="setDone">✓ חזרה למונה</button></div>
+</main>
+
+<main id="info" class="hidden page">
+  <h2>ℹ️ איך מחושב החיסכון</h2>
+  <p>על כל קילומטר שנסעת לאט יותר ממהירות ההשוואה (<b id="iRef">120</b> קמ"ש), המונה מוסיף את ההפרש בצריכה בין מהירות ההשוואה למהירות שלך, כפול המחיר.</p>
+  <p class="formula" dir="rtl">חיסכון = ק"מ × (צריכה ב־<span id="iRef2">120</span> − צריכה במהירות שלך) × מחיר</p>
+  <p id="iFloor"></p>
+  <p id="iType"></p>
+  <table class="curve" id="curve"></table>
+  <p class="small">הצריכה היא הערכה ממוצעת לרכב משפחתי בכביש מישורי, בלי מזגן כבד ורוח. החיסכון הוא בכסף על אותו מרחק; נסיעה לאט לוקחת קצת יותר זמן.</p>
+  <p class="small" id="iPrices"></p>
+  <div class="row"><button class="btn big" id="infoDone">✓ חזרה למונה</button></div>
+</main>
+<div id="toast" class="toast hidden"></div>
+<button type="button" class="police-fab police-fab--up" data-police-siren aria-label="סירנת משטרה" title="משטרה"><span class="ic">🚓</span><span class="lb">משטרה</span></button>
+<script src="/money/money.js"></script>
+<script src="/police/siren.js"></script>
+</body></html>

@@ -117,3 +117,14 @@ Do not update the app with the normal installer afterwards; that wipes the Play 
 - Pause (speed lock, overlay hidden, page hidden): `VirtualDisplay.setSurface(null)` → no rendering. Stop: page `smStop`, notification «עצור שיקוף», system stop-sharing / revocation (`onStop`), WebView detach, or no page heartbeat (`smState`) for 12 s. Everything is released.
 - Bridge: `smStart()`, `smStop()`, `smPause(bool)`, `smRect(x,y,w,h,clipTop,clipBottom,dpr,visible)`, `smState()` → `{st: idle|asking|starting|live|paused|stopped|denied|error, why, w, h, paused, shown, hidden, inCar, frames, ver, sdk}`.
 - Limits: protected (FLAG_SECURE) apps show black; the phone screen must stay on/unlocked; no touch control from the car; no audio.
+
+## 2.15 – offline mode
+The WebView still loads `https://biobeat-car-hub.vercel.app` (same origin: localStorage, cookies, AACar bridges, trust checks are unchanged), but every static request of that host goes through `HubCache` (`shouldInterceptRequest`):
+
+* **online** – served from the app's disk cache while it matches the server's `/offline-manifest.json` (sha1 per file), otherwise from the network (and stored). The manifest is re-checked on navigations (≤ once a minute), at start and when the network returns; after a version change every file in it is downloaded in the background, so after one online launch all pages/tiles/games are cached.
+* **offline** – disk cache, then the full copy bundled in the APK (`app/src/main/assets/hub`, so even a first launch without internet works).
+* `/api/*` is never intercepted (it needs internet; YouTube, weather, song recognition show Hebrew "אין חיבור לאינטרנט" messages and recover by themselves). Other sites (City Pulse) get a Hebrew offline page with auto-retry.
+* The cache is wiped when the app's versionCode changes (the new bundled copy is the baseline).
+* Pure logic (`HubRules`, `HubCore`) is JVM-unit-tested (`HubCoreTest`); `HubCache` is the thin Android wrapper. `AACar.offlineState()` returns cache status (diagnostics).
+
+Refreshing the bundled copy before a release: `tools/sync-hub.sh /path/to/biobeat-car-hub` (runs the hub's `tools/gen-offline-manifest.py`, then copies the files it lists).

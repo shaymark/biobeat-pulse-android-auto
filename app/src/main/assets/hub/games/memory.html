@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Memory</title><link rel="stylesheet" href="/style.css">
+<style>
+#board{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(2,1fr);gap:2.5vh;padding:0 3vw 4vh;height:87vh}
+.card{border-radius:3vh;background:#1c2433;display:flex;align-items:center;justify-content:center;font-size:17vh;cursor:pointer;transition:transform .15s,background .2s}
+.card.up{background:#2d3b5c}.card.done{background:#1d4d33}
+.card .f{visibility:hidden}.card.up .f,.card.done .f{visibility:visible}
+@media (orientation:portrait){#board{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr)}.card{font-size:9vh}}
+</style></head><body>
+<div class="top"><button class="btn" onclick="location.href='/'">◀ Home</button><h1>Memory</h1><div class="sp"></div>
+<div id="info" style="font-size:4.5vh;font-weight:700"></div><button class="btn" onclick="start()">↻ New</button></div>
+<div id="board"></div>
+<script>
+var E=['🚗','🌙','⭐','🎵','🍕','⚡'],open=[],moves=0,done=0,lock=false;
+function start(){var d=E.concat(E).sort(function(){return Math.random()-.5});var b=document.getElementById('board');b.innerHTML='';open=[];moves=0;done=0;lock=false;
+d.forEach(function(e){var c=document.createElement('div');c.className='card';c.dataset.e=e;c.innerHTML='<span class="f">'+e+'</span>';c.onclick=function(){flip(c)};b.appendChild(c)});info()}
+function info(){document.getElementById('info').textContent=done===E.length?'🎉 Done in '+moves+' moves':'Moves: '+moves}
+function flip(c){if(lock||c.classList.contains('up')||c.classList.contains('done'))return;c.classList.add('up');open.push(c);
+if(open.length===2){moves++;var a=open[0],b=open[1];if(a.dataset.e===b.dataset.e){a.classList.add('done');b.classList.add('done');done++;open=[];info()}
+else{lock=true;info();setTimeout(function(){a.classList.remove('up');b.classList.remove('up');open=[];lock=false},800)}}}
+start();
+</script></body></html>

@@ -1,0 +1,56 @@
+/* קריוקי – כל הדף נגלל (בלי תיבות גלילה פנימיות), שורה נוכחית גדולה במרכז */
+html.kar{overflow-x:hidden;overflow-y:auto;height:auto;min-height:100%;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none}
+html.kar::-webkit-scrollbar{display:none}
+body.kar{overflow:visible;height:auto;min-height:100%;touch-action:pan-y;
+  background:radial-gradient(120% 80% at 50% 0%,#2a1145 0%,#120a24 45%,#07060f 100%) fixed;color:#e8ecf3}
+body.kar .top{position:fixed;top:0;left:0;right:0;z-index:20;gap:2vw;background:linear-gradient(#0d0819 72%,rgba(13,8,25,0))}
+body.kar .top .btn{font-size:3.6vh;padding:1.6vh 3vh;min-height:max(8.5vh,56px);white-space:nowrap}
+.song{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.song b{font-size:4.6vh;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext}
+.song span{font-size:3vh;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext}
+.follow{background:#ff3d8b!important}
+.hidden{display:none!important}
+.prog{position:fixed;top:13vh;left:3vw;right:3vw;height:.7vh;background:rgba(255,255,255,.12);border-radius:1vh;z-index:21;overflow:hidden}
+.prog i{position:absolute;top:0;bottom:0;right:0;width:0;background:linear-gradient(270deg,#ff3d8b,#ffcc33);border-radius:1vh}
+
+.lyrics{padding:46vh 5vw 52vh;display:flex;flex-direction:column;align-items:center;gap:2.4vh}
+.ln{max-width:92vw;text-align:center;font-size:5.4vh;line-height:1.25;font-weight:700;color:#fff;opacity:.28;
+  transition:opacity .35s,font-size .3s,color .35s,filter .35s;unicode-bidi:plaintext;filter:blur(.04vh)}
+.ln .tx{display:inline-block}
+.ln.d1{opacity:.55}
+.ln.d2{opacity:.38}
+.ln.done{color:#c9b8ff}
+.ln.cur{font-size:8.6vh;font-weight:900;opacity:1;filter:none;line-height:1.18}
+.ln.cur .tx{background-image:linear-gradient(var(--wd,to left),#ffd23f 0,#ff3d8b var(--p,0%),#ffffff var(--p,0%),#ffffff 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+  text-shadow:none;filter:drop-shadow(0 .6vh 2.4vh rgba(255,61,139,.35))}
+.ln[dir=ltr].cur .tx{--wd:to right}
+.ln.gap{letter-spacing:.4em}
+.ln.cur.gap .tx{animation:gapPulse 1s ease-in-out infinite alternate}
+@keyframes gapPulse{from{opacity:.55}to{opacity:1}}
+body.plain .ln{opacity:.92;font-size:5.4vh;font-weight:700;filter:none}
+body.plain .lyrics{padding-top:22vh;padding-bottom:22vh}
+
+.pnote{position:sticky;top:15vh;z-index:5;margin:0 auto;width:max-content;max-width:90vw;margin-top:16vh;margin-bottom:-14vh;
+  background:#2a1d44;color:#ffd9ec;font-size:3vh;font-weight:700;padding:1.2vh 3vh;border-radius:3vh}
+
+.card{position:relative;z-index:3;margin:18vh auto 4vh;max-width:min(92vw,1000px);background:rgba(28,22,48,.92);border-radius:3.6vh;
+  padding:4vh 5vh;text-align:center;box-shadow:0 2vh 6vh rgba(0,0,0,.5)}
+.card .cic{font-size:10vh;line-height:1.1}
+.card h2{font-size:5.4vh;font-weight:900;margin:1vh 0 1.4vh;unicode-bidi:plaintext}
+.card p{font-size:3.4vh;line-height:1.45;opacity:.88;white-space:pre-line;unicode-bidi:plaintext}
+.cbtns{display:flex;flex-wrap:wrap;gap:2vh;justify-content:center;margin-top:3vh}
+.cbtns .btn{font-size:4vh;min-height:max(10vh,60px);padding:2vh 5vh;background:#ff3d8b}
+.cbtns .btn.alt{background:#2c3550}
+body.carded .lyrics,body.carded .bar{display:none}
+
+.bar{position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;align-items:center;gap:1.6vw;padding:2vh 3vw 2.4vh;
+  background:linear-gradient(rgba(7,6,15,0),#07060f 38%)}
+.bar .sp{flex:1}
+.grp{display:flex;gap:1.2vw;align-items:center}
+.kb{min-width:max(12vh,64px);min-height:max(10vh,58px);font-size:4.4vh;padding:1vh 2.4vh;background:rgba(40,32,70,.92)}
+.kb.off{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;min-width:max(17vh,90px)}
+.kb.off small{font-size:2.2vh;opacity:.7;font-weight:700}
+.kb.off b{font-size:3.8vh;direction:ltr;font-variant-numeric:tabular-nums}
+.credit{position:fixed;bottom:.6vh;left:50%;transform:translateX(-50%);font-size:1.8vh;opacity:.35;z-index:21;pointer-events:none}
+@media (max-height:520px){.ln.cur{font-size:8vh}.ln{font-size:5vh}}

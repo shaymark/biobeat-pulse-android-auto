@@ -1,0 +1,75 @@
+/* BioBeat Car Hub – מזג אוויר. גלילת עמוד שלם בלבד (בלי קופסאות גלילה פנימיות). */
+html.wx{overflow-x:hidden;overflow-y:auto;height:auto;min-height:100%;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none}
+html.wx::-webkit-scrollbar{display:none}
+body.wx{overflow:visible;height:auto;min-height:100%;touch-action:pan-y}
+body.wx .top{position:sticky;top:0;z-index:4;background:#0b0f17;flex-shrink:0}
+.chip{font-size:3.2vh;font-weight:700;padding:1.2vh 2.4vh;border-radius:3vh;background:#1c2433;white-space:nowrap}
+.chip.ok{background:#14532d;color:#d1fae5}
+.chip.sim{background:#5b3a00;color:#ffe1a8}
+.chip.fb{background:#3b2a00;color:#ffe1a8}
+.chip.off{background:#4a1d24;color:#ffd5da}
+#speakBtn.on{background:#e53950}
+.top .btn,.top h1,.chip{white-space:nowrap}
+#main{padding:0 3vw 2.2vh;max-width:1400px;margin:0 auto}
+.status{font-size:4.6vh;font-weight:700;padding:8vh 2vw;text-align:center;opacity:.85}
+.status.err{color:#ffd5da}
+.hidden{display:none !important}
+.place{font-size:5vh;font-weight:800;line-height:1.15}
+.note{font-size:2.6vh;opacity:.7;margin-top:.3vh}
+.now{display:flex;align-items:center;gap:3vw;margin:.4vh 0 1.2vh;flex-wrap:wrap}
+.tempbox{display:flex;align-items:flex-start;gap:1.2vw}
+.tempunit{display:flex;align-items:flex-start;direction:ltr}
+.wicon{font-size:10vh;line-height:1;margin-top:1.2vh}
+.temp{font-size:16vh;font-weight:800;line-height:.9;font-variant-numeric:tabular-nums}
+.deg{font-size:7vh;font-weight:800;margin-top:1.4vh;opacity:.85}
+.meta{flex:1;min-width:28vw}
+.desc{font-size:5.2vh;font-weight:800;line-height:1.2}
+.feels,.wind{font-size:3.4vh;opacity:.8;margin-top:.8vh;font-weight:600}
+.rainbox{background:#141b2a;border-radius:3vh;padding:1.6vh 2.4vh;min-width:24vh;text-align:center}
+.rainbox.hi{background:#3a1a22}
+.rainbox.mid{background:#3b2a00}
+.rainbox.lo{background:#14301f}
+.rlbl{font-size:2.8vh;opacity:.8;font-weight:700}
+.rain{font-size:10vh;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;direction:ltr}
+h2{font-size:3.4vh;font-weight:800;margin:1.2vh 0 .8vh;opacity:.9;scroll-margin-top:14vh}
+.hours{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1.2vh}
+.hour{background:#141b2a;border-radius:2vh;padding:1.1vh .2vh 1.2vh;text-align:center;min-width:0}
+.hour .ht{font-size:2.4vh;font-weight:700;opacity:.7;font-variant-numeric:tabular-nums;direction:ltr}
+.hour .hi{font-size:4.2vh;line-height:1.2;margin:.4vh 0}
+.hour .hv{font-size:3.6vh;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr}
+.hour .hp{font-size:2.6vh;font-weight:700;margin-top:.3vh;color:#8ec8ff}
+.hour .hp.hi{color:#ffb4a8}.hour .hp.mid{color:#ffd58a}
+.hour.tomor{outline:2px solid #2a3a55}
+.tomorrow{display:flex;align-items:center;gap:2.4vw;background:linear-gradient(135deg,#17233d,#0e1526);border-radius:3vh;padding:1.6vh 2.6vw;flex-wrap:wrap;scroll-margin-top:14vh}
+.tomorrow .tic{font-size:8vh;line-height:1}
+.tomorrow .tdesc{font-size:4.6vh;font-weight:800;line-height:1.2}
+.tomorrow .trange{font-size:6.4vh;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;margin-top:.4vh}
+.tomorrow .tmeta{font-size:3.4vh;opacity:.85;margin-top:.6vh;font-weight:600}
+.tstats{display:flex;gap:2vw;margin-inline-start:auto;flex-wrap:wrap}
+.tstat{background:#141b2a;border-radius:2.4vh;padding:1.6vh 2.4vh;text-align:center;min-width:18vh}
+.tstat b{display:block;font-size:6vh;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;line-height:1.05}
+.tstat span{font-size:2.6vh;opacity:.75;font-weight:700}
+.updated{font-size:2.3vh;opacity:.55;margin-top:1vh;font-weight:600}
+#simPanel{position:fixed;inset:12vh 8vw auto;background:#141b2a;border-radius:4vh;padding:3.5vh 4vh;z-index:9;box-shadow:0 2vh 8vh rgba(0,0,0,.7)}
+.sptitle{font-size:4.4vh;font-weight:800;margin-bottom:1vh}
+.sprow{display:flex;gap:1.6vh;align-items:center;font-size:3.6vh;margin-top:2vh;flex-wrap:wrap}
+.sprow .btn{font-size:3.6vh;padding:1.4vh 2.8vh;min-height:8vh}
+.sprow .btn.sel{background:#3a7bfd}
+@media (max-width:900px){
+  .top{gap:1.4vw;padding:0 2vw}
+  .top h1{font-size:4.6vh}
+  .top .btn{font-size:3.2vh;padding:1.4vh 2.2vh}
+  .chip{font-size:2.9vh;padding:1vh 1.8vh}
+  .temp{font-size:16vh}.wicon{font-size:10vh}.deg{font-size:6.5vh}
+  .rain{font-size:10vh}.desc{font-size:4.4vh}
+}
+@media (max-width:700px){.top h1{display:none}.hours{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media (max-width:620px){#simBtn{display:none}}
+@media (max-aspect-ratio:13/10){
+  .now{gap:2vw}
+  .temp{font-size:15vh}.wicon{font-size:9vh}.rain{font-size:9vh}
+  .rainbox{padding:1.6vh 2.2vh;min-width:22vh}
+  .place{font-size:4.8vh}.desc{font-size:4vh}
+  .tomorrow .trange{font-size:5.2vh}.tomorrow .tic{font-size:8vh}
+  .tstat b{font-size:5vh}
+}

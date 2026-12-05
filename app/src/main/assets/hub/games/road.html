@@ -1,0 +1,55 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>כביש ללא קצה</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/games/road/road.css"><link rel="icon" href="data:,">
+</head><body>
+<canvas id="gl"></canvas>
+<div id="vignette"></div>
+<div class="top" id="topbar">
+  <button class="btn" id="homeBtn">בית ▶</button>
+  <h1>🛣️ כביש ללא קצה</h1>
+  <div class="sp"></div>
+  <div id="hud" class="hidden">
+    <div class="hv"><b id="hDist">0</b><span>מטר</span></div>
+    <div class="hv"><b id="hSpeed">0</b><span>קמ"ש</span></div>
+    <div class="hv"><b id="hTime">0:00</b><span>זמן</span></div>
+  </div>
+  <button class="btn ib" id="muteBtn" title="צליל">🔊</button>
+  <button class="btn ib hidden" id="pauseBtn" title="השהיה">⏸</button>
+</div>
+<div id="popup"></div>
+<div id="count" class="hidden"></div>
+<div id="steer" class="hidden"><i></i></div>
+<div id="hint" class="hidden">גרור ימינה או שמאלה כדי לסובב את ההגה · הקשה בצד מסך = תיקון קטן</div>
+
+<section id="menu" class="panel">
+  <div class="ptitle">כביש ללא קצה</div>
+  <div class="psub">הכביש הוא היריב: הוא מתפתל, מצטמצם ומתרחב. תישאר עליו כמה שיותר.</div>
+  <div class="rows">
+    <div class="row"><span>מהירות</span><div class="seg" data-k="speed"><button data-v="0">איטי</button><button data-v="1">רגיל</button><button data-v="2">מהיר</button></div></div>
+    <div class="row"><span>פניות</span><div class="seg" data-k="turns"><button data-v="0">מעט</button><button data-v="1">בינוני</button><button data-v="2">הרבה</button></div></div>
+    <div class="row"><span>אווירה</span><div class="seg" data-k="mode"><button data-v="day">☀️ יום</button><button data-v="sunset">🌇 שקיעה</button><button data-v="night">🌙 לילה</button><button data-v="rain">🌧️ גשם</button></div></div>
+    <div class="row"><span>מצלמה</span><div class="seg" data-k="cam"><button data-v="chase">מאחור</button><button data-v="driver">נהג</button></div>
+      <span class="r2">רגישות</span><div class="seg" data-k="sens"><button data-v="0">נמוכה</button><button data-v="1">רגילה</button><button data-v="2">גבוהה</button></div></div>
+    <div class="row"><span>מוזיקה</span><div class="seg" data-k="music"><button data-v="1">פועלת</button><button data-v="0">כבויה</button></div></div>
+  </div>
+  <div class="pfoot"><button class="btn go" id="startBtn">▶ סע!</button><div class="best">שיא: <b id="bestMenu">0</b> מ'</div></div>
+</section>
+
+<section id="pause" class="panel small hidden">
+  <div class="ptitle">מושהה</div>
+  <div class="pfoot"><button class="btn go" id="resumeBtn">▶ המשך</button><button class="btn" id="pMenuBtn">תפריט</button></div>
+</section>
+
+<section id="over" class="panel small hidden">
+  <div class="ptitle" id="overTitle">ירדת מהכביש!</div>
+  <div class="stats">
+    <div><b id="oDist">0</b><span>מטר</span></div>
+    <div><b id="oTime">0:00</b><span>זמן</span></div>
+    <div><b id="oTurns">0</b><span>פניות חדות</span></div>
+  </div>
+  <div class="best" id="oBest"></div>
+  <div class="pfoot"><button class="btn go" id="againBtn">↻ שוב</button><button class="btn" id="oMenuBtn">תפריט</button></div>
+</section>
+<noscript>המשחק צריך JavaScript</noscript>
+<script type="module" src="/games/road/main.js"></script>
+</body></html>

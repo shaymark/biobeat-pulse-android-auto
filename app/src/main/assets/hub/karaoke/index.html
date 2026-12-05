@@ -1,0 +1,39 @@
+<!doctype html><html lang="he" dir="rtl" class="kar"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>קריוקי</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/karaoke/karaoke.css">
+</head><body class="kar">
+<div class="top">
+  <button class="btn" type="button" id="homeBtn">בית ▶</button>
+  <div class="song" id="song"><b id="sTitle">🎤 קריוקי</b><span id="sArtist">מילים לשיר שמתנגן עכשיו</span></div>
+  <button class="btn follow hidden" type="button" id="followBtn">↺ חזרה לשורה</button>
+</div>
+<div class="prog" aria-hidden="true"><i id="progFill"></i></div>
+
+<section id="card" class="card hidden" aria-live="polite">
+  <div class="cic" id="cIc">🎵</div>
+  <h2 id="cTitle"></h2>
+  <p id="cText"></p>
+  <div class="cbtns" id="cBtns"></div>
+</section>
+
+<div id="plainNote" class="pnote hidden">אין מילים מסונכרנות לשיר הזה · גוללים ידנית</div>
+<main id="lyrics" class="lyrics" aria-live="off"></main>
+
+<div class="bar hidden" id="bar">
+  <div class="grp" id="mediaGrp" dir="ltr">
+    <button class="btn kb" type="button" id="prevBtn" aria-label="שיר קודם">⏮</button>
+    <button class="btn kb" type="button" id="playBtn" aria-label="נגן / השהה">⏯</button>
+    <button class="btn kb" type="button" id="nextBtn" aria-label="שיר הבא">⏭</button>
+  </div>
+  <div class="sp"></div>
+  <div class="grp" id="offGrp" dir="ltr">
+    <button class="btn kb" type="button" id="offMinus" aria-label="מילים מאוחר יותר">−½</button>
+    <button class="btn kb off" type="button" id="offLbl" aria-label="איפוס סנכרון"><small>סנכרון</small><b id="offVal">0.0</b></button>
+    <button class="btn kb" type="button" id="offPlus" aria-label="מילים מוקדם יותר">+½</button>
+  </div>
+</div>
+<div class="credit">מילים: LRCLIB</div>
+
+<script src="/karaoke/karaoke.js"></script>
+</body></html>
