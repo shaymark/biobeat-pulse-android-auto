@@ -131,3 +131,6 @@ Refreshing the bundled copy before a release: `tools/sync-hub.sh /path/to/biobea
 
 ## 2.16 – Car Hub rebrand
 The visible app name is **Car Hub** (launcher, Android Auto, notifications, notification-listener label, hub header). The City Pulse tile was removed from the home menu. New adaptive icon (steering wheel + 2×2 tiles) in `res/mipmap-*` and `drawable/ic_launcher_{foreground,background,monochrome}`; notification small icon is `ic_stat_carhub`. Package name and signing cert are unchanged, so this installs over the previous app. The hub URL stays `https://biobeat-car-hub.vercel.app`.
+
+## 2.17 – bundled hub matches live site
+The APK backup copy of the hub (`app/src/main/assets/hub`) is synced to the live site after the police siren tile and floating buttons were removed (`offline-manifest.json` v=`9ee5f6db52398757`, 61 files). Package name and signing cert are unchanged, so this installs over 2.16. No native behaviour change.
