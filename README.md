@@ -3,6 +3,12 @@
 Shows one website, Car Hub (https://car-hub-il.vercel.app; older installs still use https://biobeat-car-hub.vercel.app). Hub source: shaymark/car-hub. Fullscreen on Android Auto and on the phone.
 To change the URL, edit `START_URL` in `app/build.gradle.kts` and rebuild.
 
+## הורדה / Download
+- **APK (קישור ישיר / direct download):** https://car-hub-il.vercel.app/download/CarHub.apk
+- **דף הורדה והתקנה / install page:** https://car-hub-il.vercel.app/download
+- **אתר Car Hub / live site:** https://car-hub-il.vercel.app
+- **קוד האתר / hub source:** https://github.com/shaymark/car-hub
+
 ## How it works
 - `WebCarAppService` is a Car App Library service in the NAVIGATION category (the only category that gets a drawable surface).
 - `WebScreen` returns a `NavigationTemplate`. It has Home (back to the hub) and Reload buttons, because the template requires an action strip, and a PAN map button, because the host only forwards drag gestures when PAN is present.
