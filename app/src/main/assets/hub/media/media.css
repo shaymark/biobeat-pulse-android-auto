@@ -169,3 +169,6 @@ body.fs:not(.fschrome) .vinfo,body.fs:not(.fschrome) .seekrow,body.fs:not(.fschr
 body.fs.fschrome .pbox{inset:11vh 0 28vh 0;height:auto}
 body.fs.fschrome .vinfo,body.fs.fschrome .seekrow,body.fs.fschrome .ctl,body.fs.fschrome .ctl2{position:relative;z-index:55;background:linear-gradient(transparent,#000c);padding:1.2vh 2vw 2vh}
 body.fs.fschrome .vinfo{padding-top:0}
+
+/* 2.21: מסך מלא אמיתי (html.aafs) – בלי ✕ משלנו; יוצאים בלחיצה כפולה בפינה, «יציאה» של הרכב או «חזרה» */
+html.aafs .fs-exit{display:none!important}

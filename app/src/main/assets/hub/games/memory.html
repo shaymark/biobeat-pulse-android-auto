@@ -11,6 +11,7 @@
 <div class="top"><button class="btn" onclick="location.href='/'">◀ Home</button><h1>Memory</h1><div class="sp"></div>
 <div id="info" style="font-size:4.5vh;font-weight:700"></div><button class="btn" onclick="start()">↻ New</button></div>
 <div id="board"></div>
+<script src="/common/fullscreen.js"></script>
 <script>
 var E=['🚗','🌙','⭐','🎵','🍕','⚡'],open=[],moves=0,done=0,lock=false;
 function start(){var d=E.concat(E).sort(function(){return Math.random()-.5});var b=document.getElementById('board');b.innerHTML='';open=[];moves=0;done=0;lock=false;

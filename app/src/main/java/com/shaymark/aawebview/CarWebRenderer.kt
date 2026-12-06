@@ -156,7 +156,7 @@ class CarWebRenderer(
 
     /** Called on every page load so the mode follows the site (WALK on City Pulse). */
     fun onPageChanged(url: String?) = runOnMain {
-        if (url != lastUrl) { lastUrl = url; if (pageInput) finishDrag(); pageInput = false; if (fullscreen) applyFullscreen(false) }
+        if (url != lastUrl) { lastUrl = url; if (pageInput) finishDrag(); pageInput = false; if (fullscreen && !sticky) applyFullscreen(false) }
         val host = hostOf(url)
         if (host != lastHost) {
             lastHost = host
@@ -400,22 +400,40 @@ class CarWebRenderer(
         ev.recycle()
     }
 
-    // ---- 2.20: true fullscreen for the mirror page (AACar.smFullscreen) ----
+    // ---- true fullscreen (2.20 mirror; 2.21 any page + the ⛶ strip action) ----
     // The page fills the whole surface (no space kept for the action strips) and the screen shows a template whose
     // action strip has a single «יציאה» action (the library requires at least one); the host fades the strips when idle.
+    // sticky = entered from the car's ⛶ action: survives page navigation. Page-entered fullscreen ends when the URL changes.
     @Volatile private var fullscreen = false
+    @Volatile private var sticky = false
     fun isFullscreen() = fullscreen
+
+    /** True when [web] is this car WebView and fullscreen is on (the page asks after loading, for sticky fullscreen). */
+    fun pageFullscreenState(web: WebView): Boolean = fullscreen && presentation?.webView === web
 
     /** From the page bridge (any thread). True when [web] is this car WebView, i.e. native fullscreen is available. */
     fun setPageFullscreen(web: WebView, on: Boolean): Boolean {
         if (presentation?.webView !== web) return false
-        runOnMain { if (presentation?.webView === web) applyFullscreen(on, hint = on) }
+        runOnMain {
+            if (presentation?.webView !== web) return@runOnMain
+            if (!on) sticky = false
+            applyFullscreen(on, hint = on)
+        }
         return true
+    }
+
+    /** From the car's ⛶ strip action: fullscreen for whatever page is showing; the page is told so it can hide its own chrome. */
+    fun enterFullscreen() = runOnMain {
+        if (fullscreen) return@runOnMain
+        sticky = true
+        applyFullscreen(true, hint = true)
+        js("window.__aaFsEnter&&window.__aaFsEnter()")
     }
 
     /** From the car (strip action / Back): leave fullscreen and tell the page. */
     fun exitFullscreen() = runOnMain {
         if (!fullscreen) return@runOnMain
+        sticky = false
         applyFullscreen(false)
         js("window.__aaFsExit&&window.__aaFsExit()")
     }
@@ -427,7 +445,7 @@ class CarWebRenderer(
         relayout(force = true)
         onModeChanged()
         if (hint) runCatching {
-            androidx.car.app.CarToast.makeText(carContext, "מסך מלא · ליציאה: לחיצה כפולה בפינה, כפתור «יציאה» (מופיע בנגיעה) או «חזרה»", androidx.car.app.CarToast.LENGTH_LONG).show()
+            androidx.car.app.CarToast.makeText(carContext, FS_HINT, androidx.car.app.CarToast.LENGTH_LONG).show()
         }
     }
 
@@ -441,7 +459,7 @@ class CarWebRenderer(
         MediaSupport.carActive = false
         CarJsBridge.carNav = null
         if (current === this) current = null
-        fullscreen = false
+        fullscreen = false; sticky = false
         Geo.stopCar(); Geo.LocationService.stop(carContext)
         if (!PhoneActivity.visible) Geo.stop()
         Speech.stop()
@@ -520,6 +538,7 @@ class CarWebRenderer(
     companion object {
         /** The live car renderer (for the page bridge); null when Android Auto is not showing us. */
         @Volatile var current: CarWebRenderer? = null
+        const val FS_HINT = "מסך מלא · ליציאה: לחיצה כפולה באחת הפינות, «יציאה» (מופיע בנגיעה) או «חזרה»"
         private const val TAG = "CarWebRenderer"
         private const val KEY_URL = "aawebview.url"
         private const val STICK_RADIUS_DP = 52f   // City Pulse knob travel (kk = 52 CSS px)

@@ -840,6 +840,7 @@
   function enterFs() {
     if (!cur || !isVideo() || minimized) return;
     if (!fs) { fs = true; pushView('fs'); }
+    if (window.CarHubFS) CarHubFS.request(true);   // 2.20+: כל משטח הרכב, בלי הכפתורים של האפליקציה
     document.body.classList.add('fs');
     $('player').classList.add('fs');
     setFsChrome(true);
@@ -851,11 +852,17 @@
     fs = false; fsChrome = false; clearTimeout(fsChromeTO);
     document.body.classList.remove('fs', 'fschrome');
     $('player').classList.remove('fs');
+    if (window.CarHubFS) CarHubFS.request(false);
     $('fsExit').classList.add('hidden');
     nvRectKey = ''; paintPlayer(); syncNativeRect();
     if (!fromPop) { popIgnore++; try { history.back(); } catch (e) { popIgnore--; } }
   }
   function toggleFs() { if (fs) exitFs(false); else enterFs(); }
+  // ⛶ ברכב / «יציאה» / «חזרה» / פינות → מסך המלא של הנגן (אם יש סרטון); בלי סרטון – כל הדף על כל המשטח
+  if (window.CarHubFS) CarHubFS.register({
+    enter: function (src) { if (src === 'native' && !fs) enterFs(); },
+    exit: function () { if (fs) exitFs(false); }
+  });
   function minimizeVideo() {
     if (fs) exitFs(false);
     if (cur && isVideo() && !minimized) { minimized = true; paintPlayer(); }

@@ -224,7 +224,10 @@
   // ב-2.19 ובטלפון (smFullscreen חסר או מחזיר false) נשאר הפס הדק עם «יציאה ממסך מלא».
   var FS_KEY = 'carhub.mirrorFs', CORNER_FRAC = 0.16, DBL_MS = 450;
   var fs = false, prefFs = false, popIgnore = 0, fsPushed = false, truefs = false, cornerT = null, hintT = null;
-  function nativeFs(on) { try { if (B && typeof B.smFullscreen === 'function') return !!B.smFullscreen(!!on); } catch (e) {} return false; }
+  function nativeFs(on) {   // 2.21: דרך common/fullscreen.js (משותף לכל הדפים); בלי המודול – ישירות לגשר של 2.20
+    if (window.CarHubFS) return CarHubFS.request(on);
+    try { if (B && typeof B.smFullscreen === 'function') return !!B.smFullscreen(!!on); } catch (e) {} return false;
+  }
   function showHint() {
     var h = $('fsHint'); if (!h) return;
     h.classList.remove('hidden', 'fade'); clearTimeout(hintT);
@@ -264,7 +267,7 @@
     rectKey = ''; syncRect(); setTimeout(syncRect, 30);
   }
   function syncFs() {
-    if (isLive() && prefFs && !fs) enterFs();
+    if (isLive() && (prefFs || (window.CarHubFS && CarHubFS.isOn())) && !fs) enterFs();   // גם כשהמסך המלא הודלק מ-⛶ ברכב
     else if (!isLive() && fs) exitFs(false, true);
   }
   function toggleFs() {
@@ -272,7 +275,12 @@
     if (isLive()) enterFs();
     else { saveFs(!prefFs); paintFsBtn(); }
   }
-  window.__aaFsExit = function () { if (fs) exitFs(false, false, true); };   // מהאפליקציה: «יציאה» בפס / «חזרה»
+  if (window.CarHubFS) CarHubFS.register({   // ⛶ / «יציאה» / «חזרה» ברכב, Escape; הפינות – כאן (לחיצה בודדת עוברת לטלפון)
+    corners: false,
+    enter: function () { if (!fs && isLive()) enterFs(); },
+    exit: function () { if (fs) exitFs(false, false, true); }
+  });
+  else window.__aaFsExit = function () { if (fs) exitFs(false, false, true); };
   window.addEventListener('popstate', function () { if (popIgnore > 0) { popIgnore--; return; } if (fs) exitFs(true); });
 
   // ---------- events ----------
@@ -285,7 +293,7 @@
     if (t && t.id === 'cancelBtn') { stop(); return; }
     // touches on the picture reach the page (pass-through overlay)
     if (fs && inCorner(e)) {   // לחיצה כפולה בפינה = יציאה; לחיצה בודדת עוברת לטלפון אחרי השהיה קצרה
-      if (cornerT) { clearTimeout(cornerT); cornerT = null; exitFs(); return; }
+      if (cornerT) { clearTimeout(cornerT); cornerT = null; if (truefs && window.CarHubFS) CarHubFS.exitAll(); else exitFs(); return; }
       var pt = { clientX: e.clientX, clientY: e.clientY };
       cornerT = setTimeout(function () { cornerT = null; tapPicture(pt); }, DBL_MS);
       return;
@@ -305,7 +313,7 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && fs) exitFs(); });
   window.addEventListener('resize', function () { rectKey = ''; syncRect(); });
   document.addEventListener('visibilitychange', function () { syncPause(); syncRect(); });
-  window.addEventListener('pagehide', function () { if (truefs) nativeFs(false); call('smStop'); });
+  window.addEventListener('pagehide', function () { call('smStop'); });   // האפליקציה מכבה מסך מלא של דף במעבר כתובת
 
   if (sim) { kmh = rawKmh = sim === 'fast' ? 62 : 0; lastFresh = Date.now(); locked = sim === 'fast' && SL.enabled(); }
   render(); paintChip(); applyLock();

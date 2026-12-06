@@ -11,13 +11,16 @@ import androidx.car.app.model.CarIcon
 import androidx.car.app.model.CarText
 import androidx.car.app.model.Template
 import androidx.car.app.navigation.model.NavigationTemplate
+import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.IconCompat
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 
 /**
  * A NavigationTemplate whose map surface is entirely the website.
- * The template requires an action strip, so it holds Home (back to the hub) and Reload;
+ * The template requires an action strip: Home (back to the hub), drag mode, Reload and ⛶ fullscreen;
  * the map action strip holds only PAN, which is what makes the host forward drag gestures.
  */
 class WebScreen(carContext: CarContext) : Screen(carContext) {
@@ -40,12 +43,27 @@ class WebScreen(carContext: CarContext) : Screen(carContext) {
         })
     }
 
+    /**
+     * Action icons are sent as bitmaps, not resource ids: the Android Auto host caches resource icons by id across app
+     * updates, so when 2.20 added a drawable (ids shifted by one) Home showed a stale square. Bitmaps carry no id.
+     */
+    private val icons = HashMap<Int, CarIcon>()
+    private fun icon(res: Int): CarIcon = icons.getOrPut(res) {
+        val px = 96
+        val d = ContextCompat.getDrawable(carContext, res)
+        if (d == null) CarIcon.Builder(IconCompat.createWithResource(carContext, res)).build() else {
+            val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+            d.setBounds(0, 0, px, px); d.draw(Canvas(bmp))
+            CarIcon.Builder(IconCompat.createWithBitmap(bmp)).build()
+        }
+    }
+
     override fun onGetTemplate(): Template {
         backExitsFs.isEnabled = renderer.isFullscreen()
         if (renderer.isFullscreen()) {
             // Mirror fullscreen: the page covers the whole surface; one action only (the strip is mandatory).
             val exit = Action.Builder()
-                .setIcon(CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_fullscreen_exit)).build())
+                .setIcon(icon(R.drawable.ic_fullscreen_exit))
                 .setTitle(CarText.create("יציאה"))
                 .setOnClickListener { renderer.exitFullscreen() }
                 .build()
@@ -57,22 +75,26 @@ class WebScreen(carContext: CarContext) : Screen(carContext) {
                 .build()
         }
         val reload = Action.Builder()
-            .setIcon(CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_refresh)).build())
+            .setIcon(icon(R.drawable.ic_refresh))
             .setOnClickListener { renderer.reload() }
             .build()
         val home = Action.Builder()
-            .setIcon(CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_home)).build())
+            .setIcon(icon(R.drawable.ic_home))
             .setOnClickListener { renderer.goHome() }
+            .build()
+        // 2.21: ⛶ = true fullscreen for whatever page is showing (4th and last slot: NavigationTemplate allows 4 actions).
+        val full = Action.Builder()
+            .setIcon(icon(R.drawable.ic_fullscreen))
+            .setOnClickListener { renderer.enterFullscreen() }
             .build()
         // Drag mode toggle: gamepad = drags drive the left joystick (walk), eye = drags look/scroll.
         val walk = renderer.currentMode() == CarWebRenderer.DragMode.WALK
         val mode = Action.Builder()
-            .setIcon(CarIcon.Builder(IconCompat.createWithResource(carContext,
-                if (walk) R.drawable.ic_walk else R.drawable.ic_look)).build())
+            .setIcon(icon(if (walk) R.drawable.ic_walk else R.drawable.ic_look))
             .setOnClickListener { renderer.toggleMode() }
             .build()
         return NavigationTemplate.Builder()
-            .setActionStrip(ActionStrip.Builder().addAction(home).addAction(mode).addAction(reload).build())
+            .setActionStrip(ActionStrip.Builder().addAction(home).addAction(mode).addAction(reload).addAction(full).build())
             .setMapActionStrip(ActionStrip.Builder().addAction(Action.PAN).build())
             .setPanModeListener { }
             .setBackgroundColor(CarColor.createCustom(0xFF000000.toInt(), 0xFF000000.toInt()))

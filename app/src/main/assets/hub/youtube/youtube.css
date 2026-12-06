@@ -147,3 +147,6 @@ body.fs.fschrome .wt{padding-top:0;margin-top:0}
 .loginbox .eb{display:flex;justify-content:center;gap:2vh;margin-top:1vh}
 .loginbox .btn,.state .btn{font-size:3.4vh;min-height:max(8vh,54px)}
 body.fs .loginbox{display:none}
+
+/* 2.21: מסך מלא אמיתי (html.aafs) – בלי ✕ משלנו; יוצאים בלחיצה כפולה בפינה, «יציאה» של הרכב או «חזרה» */
+html.aafs .fs-exit{display:none!important}

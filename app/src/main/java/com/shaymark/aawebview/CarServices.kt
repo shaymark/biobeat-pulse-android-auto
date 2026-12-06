@@ -420,6 +420,12 @@ class CarJsBridge(private val webView: WebView) {
         return CarWebRenderer.current?.setPageFullscreen(webView, on) ?: false
     }
 
+    /** 2.21: is the car screen in true fullscreen right now (e.g. kept from the ⛶ action across a page load)? */
+    @JavascriptInterface fun aaFsState(): Boolean {
+        if (!WebSetup.trusted(webView)) return false
+        return CarWebRenderer.current?.pageFullscreenState(webView) ?: false
+    }
+
     /** Hand a destination to the navigation app (Waze / Google Maps). Car: CarContext.startCarApp; phone: geo: intent. */
     @JavascriptInterface fun navigate(lat: Double, lon: Double, name: String) {
         main.post {
