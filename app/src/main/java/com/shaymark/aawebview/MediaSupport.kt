@@ -45,7 +45,6 @@ object MediaSupport {
 
     fun runtimePermissions(): List<String> = buildList {
         add(Manifest.permission.RECORD_AUDIO)
-        add(Manifest.permission.CAMERA)
         if (Build.VERSION.SDK_INT >= 31) add(Manifest.permission.BLUETOOTH_CONNECT)
         if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
         addAll(Geo.permissions())
@@ -79,7 +78,7 @@ object MediaSupport {
                 val grant = want.filter {
                     when (it) {
                         PermissionRequest.RESOURCE_AUDIO_CAPTURE -> has(ctx, Manifest.permission.RECORD_AUDIO)
-                        PermissionRequest.RESOURCE_VIDEO_CAPTURE -> has(ctx, Manifest.permission.CAMERA)
+                        PermissionRequest.RESOURCE_VIDEO_CAPTURE -> false   // no camera permission since 2.19 (unused)
                         else -> false
                     }
                 }
@@ -278,12 +277,11 @@ return 'ok';
             var types = 0
             if (Build.VERSION.SDK_INT >= 30) {
                 if (has(this, Manifest.permission.RECORD_AUDIO)) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
-                if (has(this, Manifest.permission.CAMERA)) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
                 if (types == 0) { stopSelf(); return START_NOT_STICKY }
             }
             channel(this)
             val n = builder(this).setContentTitle("Car Hub")
-                .setContentText("Microphone and camera ready for in-game chat in the car")
+                .setContentText("Microphone ready for in-game chat in the car")
                 .setContentIntent(openPhoneApp(this)).setOngoing(true).build()
             try {
                 ServiceCompat.startForeground(this, 1, n, types)
@@ -311,7 +309,7 @@ return 'ok';
             /** Returns false if Android refused to start it (app in background). */
             fun start(ctx: Context): Boolean {
                 if (running) return true
-                if (!has(ctx, Manifest.permission.RECORD_AUDIO) && !has(ctx, Manifest.permission.CAMERA)) return false
+                if (!has(ctx, Manifest.permission.RECORD_AUDIO)) return false
                 return try {
                     val i = Intent(ctx, CaptureService::class.java)
                     if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)

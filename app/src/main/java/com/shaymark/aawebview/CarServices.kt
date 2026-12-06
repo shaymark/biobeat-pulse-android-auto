@@ -393,6 +393,24 @@ class CarJsBridge(private val webView: WebView) {
         main.post { ScreenMirror.rect(webView, x, y, w, h, clipTop, clipBottom, dpr, visible) }
     }
 
+    // ---- 2.19: control the phone from the car + phone sound buttons ----
+    /** Tap at fraction [fx],[fy] (0..1) of the mirror frame; [long] = long press. Result: smState().ctlR. */
+    @JavascriptInterface fun smTap(fx: Double, fy: Double, long: Boolean) {
+        main.post { if (MediaSupport.isTrusted(webView.url)) ScreenMirror.tap(webView, fx, fy, long) }
+    }
+    /** Drag by [dfx],[dfy] (fractions of the frame), from [fromFx],[fromFy] (or -1,-1 = picture center). */
+    @JavascriptInterface fun smSwipe(dfx: Double, dfy: Double, fromFx: Double, fromFy: Double) {
+        main.post { if (MediaSupport.isTrusted(webView.url)) ScreenMirror.swipe(webView, dfx, dfy, fromFx, fromFy) }
+    }
+    /** back | home | recents | notifications */
+    @JavascriptInterface fun smKey(k: String) { main.post { if (MediaSupport.isTrusted(webView.url)) ScreenMirror.key(webView, k) } }
+    /** Opens (on the phone) the accessibility page to turn on «Car Hub – שליטה מהרכב»; [appInfo] = app info page instead. */
+    @JavascriptInterface fun smControlSettings(appInfo: Boolean) {
+        main.post { if (MediaSupport.isTrusted(webView.url)) { if (appInfo) MirrorControl.openAppInfo(ctx) else MirrorControl.openSettings(ctx) } }
+    }
+    /** up | down | mute | playpause on the phone's media stream (plays through the car while Android Auto is connected). */
+    @JavascriptInterface fun smAudio(cmd: String) { main.post { if (MediaSupport.isTrusted(webView.url)) MirrorControl.audio(ctx, cmd) } }
+
     /** Hand a destination to the navigation app (Waze / Google Maps). Car: CarContext.startCarApp; phone: geo: intent. */
     @JavascriptInterface fun navigate(lat: Double, lon: Double, name: String) {
         main.post {

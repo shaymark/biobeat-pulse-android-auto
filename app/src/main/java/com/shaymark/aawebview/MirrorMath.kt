@@ -29,4 +29,50 @@ object MirrorMath {
 
     /** Page heartbeat watchdog: stop when the tile has not asked for state for [limitMs]. */
     fun stale(nowMs: Long, lastPingMs: Long, limitMs: Long = 12_000): Boolean = lastPingMs > 0 && nowMs - lastPingMs > limitMs
+
+    // ---------------- remote control (car tap -> phone gesture) ----------------
+
+    /**
+     * A tap at fraction [fx],[fy] (0..1) of the mirror frame [boxW]x[boxH] -> fraction of the captured picture
+     * [capW]x[capH], which is letterboxed (centered, aspect kept) inside the frame. Null when the tap hit a black bar.
+     */
+    fun boxToContent(boxW: Int, boxH: Int, capW: Int, capH: Int, fx: Double, fy: Double): DoubleArray? {
+        if (!fx.isFinite() || !fy.isFinite()) return null
+        val f = fit(boxW, boxH, capW, capH)
+        if (boxW <= 0 || boxH <= 0 || f[0] <= 1 || f[1] <= 1) return null
+        val offX = (boxW - f[0]) / 2.0; val offY = (boxH - f[1]) / 2.0
+        val nx = (fx * boxW - offX) / f[0]; val ny = (fy * boxH - offY) / f[1]
+        val eps = 1e-9
+        if (nx < -eps || ny < -eps || nx > 1 + eps || ny > 1 + eps) return null
+        return doubleArrayOf(nx.coerceIn(0.0, 1.0), ny.coerceIn(0.0, 1.0))
+    }
+
+    /** A drag of [dfx],[dfy] (fractions of the frame) -> the same drag as fractions of the letterboxed picture. */
+    fun deltaToContent(boxW: Int, boxH: Int, capW: Int, capH: Int, dfx: Double, dfy: Double): DoubleArray? {
+        if (!dfx.isFinite() || !dfy.isFinite()) return null
+        val f = fit(boxW, boxH, capW, capH)
+        if (boxW <= 0 || boxH <= 0 || f[0] <= 1 || f[1] <= 1) return null
+        return doubleArrayOf(dfx * boxW / f[0], dfy * boxH / f[1])
+    }
+
+    /**
+     * Picture fraction -> phone screen pixel. [screenW]x[screenH] are the *current* real display metrics (they swap on
+     * rotation). Null while the capture and the screen disagree on orientation (rotation in progress, the capture is
+     * resized a moment later) so a tap never lands on the wrong spot.
+     */
+    fun toScreen(nx: Double, ny: Double, screenW: Int, screenH: Int, capW: Int, capH: Int): FloatArray? {
+        if (screenW <= 0 || screenH <= 0 || capW <= 0 || capH <= 0) return null
+        if (!nx.isFinite() || !ny.isFinite()) return null
+        if (capW != capH && screenW != screenH && (capW > capH) != (screenW > screenH)) return null
+        val x = (nx.coerceIn(0.0, 1.0) * screenW).coerceIn(0.0, screenW - 1.0)
+        val y = (ny.coerceIn(0.0, 1.0) * screenH).coerceIn(0.0, screenH - 1.0)
+        return floatArrayOf(x.toFloat(), y.toFloat())
+    }
+
+    /** Swipe: start at picture point [sx],[sy], move by [dx],[dy] (picture fractions), end clamped inside the picture. */
+    fun swipeEnd(sx: Double, sy: Double, dx: Double, dy: Double): DoubleArray =
+        doubleArrayOf((sx + dx).coerceIn(0.0, 1.0), (sy + dy).coerceIn(0.0, 1.0))
+
+    /** Swipe duration from its length in screen px: short flick-like for small moves, slower for long drags. */
+    fun swipeMs(lenPx: Double): Long = (120 + lenPx * 0.25).toLong().coerceIn(150, 600)
 }

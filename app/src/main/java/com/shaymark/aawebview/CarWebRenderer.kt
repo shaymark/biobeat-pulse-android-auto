@@ -482,6 +482,7 @@ class CarWebRenderer(
 
         override fun onStop() {
             detachCar?.invoke(); detachCar = null
+            WebSetup.flushCookies()
             webView.destroy()
             super.onStop()
         }

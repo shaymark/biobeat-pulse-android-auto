@@ -15,7 +15,7 @@
     <div class="msg" id="msg">
       <div class="cic" id="mIc">🪞</div>
       <b id="mTitle">מסך הטלפון על מסך הרכב</b>
-      <span id="mSub">צפייה בלבד – בלי שליטה מהרכב</span>
+      <span id="mSub">אפשר גם לשלוט בטלפון מהרכב</span>
       <div class="eb" id="mBtns"></div>
     </div>
     <div class="cover hidden" id="cover">
@@ -25,12 +25,38 @@
     </div>
   </div>
   <div class="status" id="status"></div>
+  <div class="rc hidden" id="rc">
+    <button class="btn k" type="button" data-k="back">◀ חזרה</button>
+    <button class="btn k" type="button" data-k="home">⌂ בית</button>
+    <button class="btn k" type="button" data-k="recents">▢ אחרונות</button>
+    <button class="btn k" type="button" data-k="notifications">🔔</button>
+    <button class="btn k lp" type="button" id="lpBtn">✋ ארוכה</button>
+    <button class="btn on hidden" type="button" id="ctlOn">🖐 הפעלת שליטה מהרכב</button>
+    <span class="sep"></span>
+    <button class="btn a" type="button" data-a="down" aria-label="הנמכה">🔉</button>
+    <span class="vol" id="vol"></span>
+    <button class="btn a" type="button" data-a="up" aria-label="הגברה">🔊</button>
+    <button class="btn a" type="button" data-a="mute" id="muteBtn" aria-label="השתקה">🔇</button>
+    <button class="btn a" type="button" data-a="playpause" aria-label="נגן או השהה">⏯</button>
+  </div>
+  <div class="help hidden" id="help">
+    <b>הפעלת שליטה מהרכב (פעם אחת, בטלפון)</b>
+    <ol>
+      <li>בטלפון נפתח מסך «נגישות». בוחרים «אפליקציות מותקנות» ← «Car Hub – שליטה מהרכב», ומפעילים.</li>
+      <li>אם המתג אפור או שמופיעה ההודעה «הגדרה מוגבלת»: לוחצים כאן על «פרטי האפליקציה», בטלפון לוחצים על ⋮ למעלה ← «אפשר הגדרות מוגבלות», וחוזרים לשלב 1.</li>
+    </ol>
+    <div class="eb">
+      <button class="btn sec" type="button" id="helpA11y">פתיחת «נגישות» בטלפון</button>
+      <button class="btn sec" type="button" id="helpInfo">פרטי האפליקציה</button>
+      <button class="btn sec" type="button" id="helpClose">סגירה</button>
+    </div>
+  </div>
   <div class="ctl">
     <button class="btn fsb" type="button" id="fsBtn">⛶ מסך מלא</button>
     <button class="btn stop" type="button" id="stopBtn">⏹ עצור שיקוף</button>
   </div>
   <button class="btn fs-exit hidden" type="button" id="fsExit" aria-label="יציאה ממסך מלא">✕</button>
-  <div class="note">🔒 אפליקציות מוגנות (נטפליקס, אפליקציות בנק ותשלום) יופיעו כמסך שחור – זו חסימה של אנדרואיד.</div>
+  <div class="note" id="note">🔒 אפליקציות מוגנות (נטפליקס, אפליקציות בנק ותשלום) יופיעו כמסך שחור – זו חסימה של אנדרואיד. 🔈 הסאונד של הטלפון מתנגן ברמקולי הרכב דרך Android Auto.</div>
 </section>
 
 <script src="/mirror/mirror.js"></script>

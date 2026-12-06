@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מדיניות פרטיות — Car Hub</title>
+<meta name="description" content="מדיניות הפרטיות של אפליקציית Car Hub: איזה מידע מעובד, למה, ומה לא נעשה איתו.">
+<meta name="theme-color" content="#0B1E36">
+<link rel="icon" href="/download/favicon.ico" sizes="any">
+<link rel="icon" href="/download/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/download/apple-touch-icon.png">
+<link rel="stylesheet" href="/download/style.css">
+<link rel="stylesheet" href="/privacy/privacy.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="/download"><img src="/download/icon-192.png" width="40" height="40" alt=""> Car Hub</a>
+    <div class="sp"></div>
+    <a class="top-contact" href="#contact">יצירת קשר</a>
+    <a class="top-dl" href="/download">הורדה</a>
+  </div>
+</header>
+
+<main class="wrap policy">
+<div class="lang-switch">
+  <a class="on" href="#he">עברית</a>
+  <a href="#en">English</a>
+</div>
+
+<article id="he">
+<h1>מדיניות פרטיות — <span dir="ltr" style="white-space:nowrap">Car Hub</span></h1>
+<p class="updated">עדכון אחרון: 5 בדצמבר 2026</p>
+<p class="lead">מדיניות זו מתארת איזה מידע אפליקציית Car Hub והאתר שלה מעבדים, למה, ומה לא נעשה איתו. היא מבוססת על הקוד והשירותים שבשימוש היום. אם משהו כאן לא ברור, אפשר לכתוב אליי.</p>
+
+<nav class="toc" aria-label="תוכן עניינים">
+  <b>בדף זה</b>
+  <a href="#who">מי מפעיל</a>
+  <a href="#data">איזה מידע</a>
+  <a href="#google">התחברות לגוגל</a>
+  <a href="#third">שירותי צד שלישי</a>
+  <a href="#retention">שמירה ומחיקה</a>
+  <a href="#kids">ילדים</a>
+  <a href="#changes">שינויים</a>
+  <a href="#contact">יצירת קשר</a>
+</nav>
+
+<h2 id="who">מי מפעיל את Car Hub</h2>
+<p>Car Hub היא אפליקציה ואתר שמפעיל שי מרקוביץ (Shay Markovich), מפתח עצמאי, ולא חברה. אפשר ליצור קשר בכתובת הדואר שבסוף הדף. האפליקציה מותקנת מחוץ לחנות Google Play (למשל דרך דף ההורדה), והאתר מתארח אצל Vercel.</p>
+
+<h2 id="data">איזה מידע מעובד, ולמה</h2>
+<p>אין ב-Car Hub חשבון משתמש עצמאי (אין הרשמה אצלנו עם שם או סיסמה). חלק מהתכונות עובדות לגמרי בטלפון, וחלק שולחות מידע לשרת של האתר או לשירות חיצוני — ורק כדי לספק את התכונה שביקשתם.</p>
+
+<h3>התחברות ליוטיוב (אופציונלי, בהזמנה בלבד)</h3>
+<p>התחברות לחשבון יוטיוב פתוחה רק לחשבונות שהוזמנו מראש. חיפוש וניגון ממשיכים לעבוד בלי התחברות, לכל המשתמשים. אם חשבון לא מורשה מנסה להתחבר, האישור נדחה והאסימון מבוטל אצל גוגל.</p>
+<p>אם בוחרים להתחבר, ההתחברות נעשית בשיטת «מכשיר» של גוגל (קוד קצר בכתובת google.com/device). ההרשאות המבוקשות הן:</p>
+<ul>
+  <li>הרשאת קריאה בלבד ליוטיוב: <span dir="ltr"><code>https://www.googleapis.com/auth/youtube.readonly</code></span> — כדי להציג במסך את שם הערוץ, המנויים, רשימות ההשמעה והסרטונים שסימנתם בלייק. אין גישה להיסטוריית צפייה או ל«צפייה בהמשך» דרך ה-API הזה, ואין הרשאה לשנות דבר בחשבון.</li>
+  <li><span dir="ltr"><code>openid</code></span> ו-<span dir="ltr"><code>email</code></span> — רק כדי לוודא שהחשבון נמצא ברשימת המוזמנים. כתובת הדואר לא משמשת למשלוח הודעות, לא נשמרת במסד נתונים, ונשמרת לכל היותר בעוגייה המוצפנת במכשיר (יחד עם אסימוני הגישה).</li>
+</ul>
+<p>אסימון הרענון (refresh token), אסימון הגישה וכתובת הדואר (לבדיקת ההזמנה) נשמרים בעוגייה בשם <span dir="ltr">bb_yt</span>: מוצפנת (AES-256-GCM), מסומנת HttpOnly, SameSite=Lax ו-Secure, ונגישה רק לנתיב <span dir="ltr">/api</span> באתר. אין מסד נתונים שלנו שבו נשמרים האסימונים או כתובות הדואר. תוקף העוגייה הוא עד 180 יום, או עד שיוצאים מהחשבון באפליקציה. מפתח ההצפנה נשמר בשרת (משתנה סביבה ייעודי, או בהיעדרו נגזר מסוד הלקוח של גוגל).</p>
+<p>ביציאה מהחשבון האפליקציה מבטלת את האסימון אצל גוגל ומוחקת את העוגייה.</p>
+
+<h3>חיפוש ביוטיוב</h3>
+<p>כשמחפשים סרטון, מילות החיפוש נשלחות לשרת שלנו ואז לשירותי חיפוש: קודם ל-YouTube, ואם זה לא מצליח — לשרתי גיבוי עצמאיים מסוג Invidious או Piped. החיפוש הזה לא דורש התחברות, ואינו קשור לחשבון שלכם.</p>
+<p>במכשיר נשמרים מקומית היסטוריית חיפושים וסרטונים שנצפו במסך היוטיוב, וגם מטמון קצר של רשימות החשבון, כדי לחסוך בקריאות ל-API.</p>
+
+<h3>זיהוי שירים</h3>
+<p>אם משתמשים ב«מה מתנגן?», המיקרופון מקליט קטע שמע קצר. הקטע נשלח לשרת שלנו ואנחנו מעבירים אותו לשירות AudD כדי לזהות את השיר. אנחנו לא שומרים את ההקלטה אצלנו אחרי שהבקשה מסתיימת, ואין לנו מסד נתונים של הקלטות. מה ש-AudD שומר אצלו, אם בכלל, כפוף למדיניות הפרטיות שלהם. התוצאה (שם השיר, האמן וכו׳) יכולה להישמר במכשיר בהיסטוריה מקומית (עד כ-30 פריטים).</p>
+<p>כדי למנוע שימוש חריג, השרת מגביל מספר בקשות לפי כתובת IP בזיכרון הזמני של הפונקציה בלבד, ולא במסד נתונים קבוע.</p>
+
+<h3>מיקום</h3>
+<p>אם מאשרים הרשאת מיקום, האפליקציה משתמשת בו בטלפון עבור: מזג אוויר, אוכל בדרך, נקודות עניין, חישוב חיסכון בנסיעה, שעון 10 ק״מ, ונעילת וידאו מעל 30 קמ״ש ביוטיוב ובשיקוף מסך. אם אין מיקום, חלק מהמסכים משתמשים בברירת מחדל לאזור אשקלון, ומסמנים שזו הדגמה או ברירת מחדל.</p>
+<p>קואורדינטות נשלחות החוצה רק כשצריך את התכונה:</p>
+<ul>
+  <li>תחזית: לשירות Open-Meteo.</li>
+  <li>שם היישוב במסך מזג האוויר: לשירות Nominatim של OpenStreetMap (בקשת «כתובת הפוכה»).</li>
+  <li>אריחי מפה ב«אוכל בדרך»: לשרתי האריחים של OpenStreetMap, לפי האזור שמוצג במפה.</li>
+  <li>ניווט: רק בלחיצה על «נווט», הקואורדינטות של היעד נפתחות ב-Waze או בגוגל מפות במכשיר.</li>
+</ul>
+<p>מיקום אחרון או תחזית אחרונה עשויים להישמר במכשיר (למשל לתצוגה בלי אינטרנט לזמן מוגבל). אנחנו לא שומרים אצלנו יומן מיקומים.</p>
+
+<h3>מיקרופון, התראות, מדיה ושיקוף מסך</h3>
+<ul>
+  <li><b>מיקרופון</b> — לזיהוי שירים. ההקלטה הקצרה מטופלת כמתואר למעלה.</li>
+  <li><b>גישה להתראות</b> — רק כדי לדעת איזה שיר מתנגן עכשיו לקריוקי (כותרת ואמן). המטא-דאטה הזו נשארת בטלפון לצורך התכונה; לחיפוש מילים נשלחים שם השיר והאמן לשירות LRCLIB. אנחנו לא אוספים את תוכן ההתראות לשרת שלנו.</li>
+  <li><b>שירים וסרטונים בטלפון</b> — האפליקציה קוראת אותם במכשיר כדי לנגן אותם ברכב. הם לא מועלים לשרת שלנו.</li>
+  <li><b>שיקוף מסך</b> — התמונה מהטלפון מוצגת במסך הרכב בתוך האפליקציה, לצפייה בלבד. השיקוף לא נשלח לשרת שלנו ולא נשמר אצלנו.</li>
+  <li><b>מצלמה</b> — באפליקציה עדיין קיימת הרשאת מצלמה (נשארה מתשתית ישנה של שיחת וידאו באריח שהוסר). דפי האתר שבשימוש כיום לא מצלמים ולא מעלים וידאו מהמצלמה לשרת שלנו. שיקוף מסך אינו שימוש במצלמה.</li>
+  <li><b>בלוטות׳</b> — משמש לניתוב שמע (למשל מיקרופון) לחיבור ידיים-חופשיות ברכב, לא לגישה לאנשי קשר או לקבצים.</li>
+</ul>
+
+<h3>מה נשמר במכשיר</h3>
+<p>בנוסף לאמור למעלה, האפליקציה והאתר שומרים במכשיר הגדרות ומצב מקומי בלבד, למשל: הגדרות ושיאים במשחקים, העדפות ב«אוכל בדרך» ובנקודות עניין, נתוני החיסכון שחישבתם, מיקום השמעה במדיה מהטלפון, ומטמון של דפי האתר לשימוש בלי אינטרנט. המטמון הזה הוא עותק של קבצי האתר (לא של החשבון שלכם בגוגל). אפשר למחוק אותם בהסרת האפליקציה או בניקוי נתוניה.</p>
+
+<h3>מה אנחנו לא עושים</h3>
+<ul>
+  <li>לא מוכרים מידע אישי.</li>
+  <li>לא מציגים פרסומות, ולא משלבים כלי פרסום או מעקב של מפרסמים.</li>
+  <li>לא משלבים כלי אנליטיקה חיצוניים (כמו Google Analytics) בקוד האתר או האפליקציה.</li>
+  <li>לא בונים פרופיל פרסומי מנתוני גוגל או יוטיוב.</li>
+</ul>
+<p>האתר מתארח אצל Vercel, וספק האחסון עשוי לרשום בקשות רגילות (למשל כתובת IP, מועד, כתובת העמוד וסוג הדפדפן) לפי מדיניות שלו. בקוד שלנו אין מסד נתונים של משתמשים.</p>
+
+<h2 id="google">שימוש בנתוני Google / YouTube</h2>
+<p>השימוש במידע שמתקבל מממשקי Google API, והעברתו ליישום אחר אם תהיה כזו, ייעשו בהתאם ל<a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener" target="_blank">מדיניות נתוני המשתמש של שירותי Google API</a>, כולל דרישות ה-Limited Use. אנחנו משתמשים בנתוני היוטיוב רק כדי להציג לכם במסך האפליקציה את המנויים, רשימות ההשמעה והסרטונים שאהבתם, ולא למטרות פרסום, ולא מוסרים אותם למפתחים אחרים.</p>
+<p>אפשר לבטל את הגישה בכל עת באפליקציה («יציאה»), וגם בחשבון גוגל: <a href="https://myaccount.google.com/permissions" rel="noopener" target="_blank" dir="ltr">myaccount.google.com/permissions</a>.</p>
+
+<h2 id="third">שירותי צד שלישי</h2>
+<p>כשמשתמשים בתכונה שמערבת אותם, המידע הרלוונטי מגיע גם אליהם, לפי המדיניות שלהם:</p>
+<ul>
+  <li>Google ו-YouTube — התחברות, חיפוש והצגת סרטונים. <a href="https://policies.google.com/privacy" rel="noopener" target="_blank">מדיניות הפרטיות של גוגל</a>, <a href="https://www.youtube.com/t/terms" rel="noopener" target="_blank">תנאי YouTube</a>.</li>
+  <li>AudD — זיהוי שירים מקטע שמע. <a href="https://audd.io/privacy" rel="noopener" target="_blank">מדיניות הפרטיות של AudD</a>.</li>
+  <li>Open-Meteo — תחזית מזג אוויר לפי קואורדינטות. <a href="https://open-meteo.com/en/terms" rel="noopener" target="_blank">תנאי Open-Meteo</a>.</li>
+  <li>OpenStreetMap ו-Nominatim — אריחי מפה ושם יישוב. <a href="https://wiki.osmfoundation.org/wiki/Privacy_Policy" rel="noopener" target="_blank">מדיניות הפרטיות של קרן OSM</a>.</li>
+  <li>LRCLIB — מילות שירים לפי שם השיר והאמן. האתר: <a href="https://lrclib.net/" rel="noopener" target="_blank" dir="ltr">lrclib.net</a>.</li>
+  <li>Vercel — אירוח האתר וה-API. <a href="https://vercel.com/legal/privacy-policy" rel="noopener" target="_blank">מדיניות הפרטיות של Vercel</a>.</li>
+  <li>שרתי גיבוי לחיפוש (Invidious / Piped) — עלולים לקבל את מילות החיפוש אם החיפוש הישיר ביוטיוב נכשל. אלו שרתים עצמאיים, לכל אחד מדיניות משלו.</li>
+  <li>Waze או Google Maps — רק אם לוחצים «נוווט», ואז היעד נפתח באפליקציה שבמכשיר.</li>
+</ul>
+
+<h2 id="retention">שמירה, ביטול גישה ומחיקה</h2>
+<ul>
+  <li>עוגיית ההתחברות ליוטיוב: עד 180 יום או עד יציאה.</li>
+  <li>נתונים במכשיר (הגדרות, מטמון, היסטוריה מקומית): עד שמוחקים את נתוני האפליקציה או מסירים אותה.</li>
+  <li>קטעי שמע לזיהוי: לא נשמרים אצלנו אחרי סיום הבקשה.</li>
+  <li>אין אצלנו חשבון למחיקה בשרת, כי אין מסד משתמשים.</li>
+</ul>
+<p>כדי למחוק את מה שנשמר במכשיר: הסירו את האפליקציה, או בטלפון עברו להגדרות האפליקציה ומחקו את הנתונים. כדי לבטל את גישת גוגל: צאו מהחשבון באפליקציה, וכן בכתובת <a href="https://myaccount.google.com/permissions" rel="noopener" target="_blank" dir="ltr">myaccount.google.com/permissions</a>.</p>
+
+<h2 id="kids">ילדים</h2>
+<p>Car Hub אינה מיועדת לילדים מתחת לגיל 13, ואיננו אוספים ביודעין מידע מילדים מתחת לגיל זה.</p>
+
+<h2 id="changes">שינויים במדיניות</h2>
+<p>אם המדיניות תשתנה, נעדכן את הדף הזה ואת תאריך העדכון למעלה. שימוש המשך באפליקציה או באתר אחרי העדכון פירושו שהמדיניות החדשה חלה מאותו מועד.</p>
+</article>
+
+<article class="en" id="en" lang="en" dir="ltr">
+<h1>Privacy Policy — Car Hub</h1>
+<p class="updated">Last updated: December 5, 2026</p>
+<p class="lead">This is an English summary of the same policy. The Hebrew text above is the full version. Car Hub is operated by Shay Markovich, a private individual developer, not a company.</p>
+
+<div class="note-box">Car Hub’s use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener" target="_blank">Google API Services User Data Policy</a>, including the Limited Use requirements. YouTube data is used only to show you your subscriptions, playlists and liked videos in the app. It is not used for advertising and is not sold or provided to other developers.</div>
+
+<h2>What is processed</h2>
+<ul>
+  <li><b>Optional, invitation-only Google / YouTube sign-in.</b> Search and playback work without signing in. Sign-in is limited to invited accounts. Scopes: <span dir="ltr">https://www.googleapis.com/auth/youtube.readonly</span> (read-only: channel name, subscriptions, playlists and liked videos; Watch Later and watch history are not available through this API) and <span dir="ltr">openid</span> + <span dir="ltr">email</span> (used only to check the invitation list). The email address is not used to send messages and is not stored in a database; it is kept at most in the encrypted HttpOnly cookie (<span dir="ltr">bb_yt</span>, AES-256-GCM, Path=/api, SameSite=Lax, Secure, up to 180 days) on your device, together with the tokens. If an account is not invited, the token is revoked at Google and no cookie is set. Signing out also revokes the token and deletes the cookie.</li>
+  <li><b>YouTube search.</b> Your search query is sent via our server to YouTube, and if that fails, to independent Invidious or Piped instances. Sign-in is not required for search. Local search/watch history may be stored on the device.</li>
+  <li><b>Song recognition.</b> A short microphone clip is sent through our server to AudD. We do not keep the recording after the request finishes. What AudD retains, if anything, is governed by AudD’s policy. Results may be stored locally on the device (about 30 items).</li>
+  <li><b>Location</b> (if you allow it): used on the device for weather, food and points of interest along the route, a fuel-saving estimate, a 10 km timer, and hiding video above 30 km/h. Coordinates are sent to Open-Meteo (forecast) and Nominatim / OpenStreetMap (place name and map tiles). Tapping “navigate” opens Waze or Google Maps with the destination. We do not keep a location history on our servers. If no fix is available, some screens fall back to a default area (Ashkelon) and say so.</li>
+  <li><b>Notifications</b> are read only to get the current song title and artist for karaoke; those names are sent to LRCLIB for lyrics. We do not upload notification contents to our server.</li>
+  <li><b>Phone media and screen mirroring</b> stay on the device (or are shown on the car screen). They are not uploaded to our server.</li>
+  <li><b>Camera.</b> The app still declares a camera permission from an older in-app video-chat feature that is no longer offered on the home screen. Current site pages do not capture or upload camera video to our server.</li>
+  <li><b>Bluetooth</b> is used to route audio to the car’s hands-free link, not to access contacts or files.</li>
+</ul>
+<p>There is no Car Hub user account. Settings, game scores, offline copies of the website and similar data are stored only on the device. We do not sell personal information, we do not show ads, and the app and site do not include third-party analytics SDKs. Vercel, which hosts the site, may process standard request logs (such as IP address and the page requested) under its own policy. We do not operate a user database.</p>
+
+<h2>Third parties</h2>
+<p>Google / YouTube, AudD, Open-Meteo, OpenStreetMap / Nominatim, LRCLIB, Vercel, optional Invidious/Piped search fallbacks, and Waze or Google Maps if you choose to navigate. Their privacy policies are linked in the Hebrew section above.</p>
+
+<h2>Retention, revocation and deletion</h2>
+<p>You can sign out in the app and revoke access at <a href="https://myaccount.google.com/permissions" rel="noopener" target="_blank">myaccount.google.com/permissions</a>. To delete data stored on the device, clear the app’s data or uninstall it. We have no server-side account to delete because we do not keep a user database.</p>
+
+<h2>Children</h2>
+<p>Car Hub is not directed at children under 13, and we do not knowingly collect information from children under 13.</p>
+
+<h2>Changes</h2>
+<p>If this policy changes, we will update this page and the date above.</p>
+</article>
+
+<section class="contact" id="contact">
+  <h2>יצירת קשר</h2>
+  <p class="sec-intro">שאלות על הפרטיות, בקשות או הערות — נשמח לשמוע.</p>
+  <a class="btn" id="mail-btn" href="#">📧 שלחו לנו הודעה</a>
+  <noscript>
+    <p class="meta">כתבו אלינו: <span dir="ltr">shaymark [at] gmail.com</span></p>
+  </noscript>
+</section>
+</main>
+
+<footer class="wrap">
+  <p><a href="/download">דף ההורדה</a> · <a href="#contact">יצירת קשר</a></p>
+  <p>Car Hub אינה קשורה ל-Google, ל-YouTube או ליצרן הרכב.</p>
+</footer>
+<script>
+(function(){
+  var user = String.fromCharCode(115,104,97,121,109,97,114,107);
+  var host = String.fromCharCode(103,109,97,105,108,46,99,111,109);
+  var subj = "Car Hub — מדיניות פרטיות";
+  var body = "שלום,\n\nלגבי מדיניות הפרטיות של Car Hub:\n";
+  var a = document.getElementById("mail-btn");
+  if (a) a.setAttribute("href", "mailto:" + user + "@" + host + "?subject=" + encodeURIComponent(subj) + "&body=" + encodeURIComponent(body));
+})();
+</script>
+</body>
+</html>

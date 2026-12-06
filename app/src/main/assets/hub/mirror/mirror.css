@@ -31,3 +31,17 @@ body.notlive .ctl .btn.fsb,body.notlive .ctl .btn.stop{opacity:.35;pointer-event
 body.fs .top,body.fs .ctl,body.fs .note,body.fs .status{display:none!important}
 body.fs .stage{position:fixed;inset:0;padding:0;z-index:50;background:#000}
 body.fs .fbox{border-radius:0;box-shadow:none}
+/* 2.19: שליטה מהרכב + סאונד */
+.rc{display:flex;gap:1vw;width:100%;justify-content:center;align-items:center;flex-wrap:nowrap}
+.rc .btn{font-size:3.2vh;min-height:max(8.5vh,54px);padding:1vh 2vh;font-weight:800;white-space:nowrap}
+.rc .btn.lp.act{background:#7a5a10;color:#fff}
+.rc .btn.on{background:#1f6feb}
+.rc .btn.a.act{background:#5a1a1a}
+.rc .sep{flex:0 0 2vw}
+.rc .vol{font-size:2.8vh;font-weight:800;min-width:6vh;text-align:center;opacity:.85}
+body.noctl .rc .btn.k{display:none}
+.help{width:min(96vw,1300px);background:#141c2b;border-radius:2vh;padding:1.6vh 3vw;font-size:2.8vh;line-height:1.4}
+.help b{font-size:3.2vh}
+.help ol{margin:.8vh 0;padding-inline-start:4vh}
+.help .eb{margin-top:.6vh}
+body.fs .rc,body.fs .help{display:none!important}

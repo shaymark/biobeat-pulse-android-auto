@@ -8,14 +8,12 @@
     <uses-permission android:name="androidx.car.app.ACCESS_SURFACE" />
     <!-- In-game voice/video chat (WebRTC in the WebView) -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
     <!-- Points of interest: GPS position for the hub page (phone GPS, or the car's when offered) -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -27,7 +25,6 @@
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
-    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <queries>
@@ -60,11 +57,11 @@
             </intent-filter>
         </service>
 
-        <!-- Keeps mic/camera usable while the app is only on the car screen -->
+        <!-- Keeps the mic usable while the app is only on the car screen -->
         <service
             android:name=".MediaSupport$CaptureService"
             android:exported="false"
-            android:foregroundServiceType="microphone|camera" />
+            android:foregroundServiceType="microphone" />
 
         <!-- Keeps GPS flowing for points of interest while the app is only on the car screen -->
         <service
@@ -72,7 +69,7 @@
             android:exported="false"
             android:foregroundServiceType="location" />
 
-        <!-- Screen mirroring to the car (view only): consent dialog host + capture service -->
+        <!-- Screen mirroring to the car: consent dialog host + capture service -->
         <activity
             android:name=".ScreenMirror$ProjectionActivity"
             android:exported="false"
@@ -84,6 +81,21 @@
             android:name=".ScreenMirror$MirrorService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
+
+        <!-- «שליטה מהרכב» (2.19, opt-in): performs taps from the car screen on the phone while mirroring.
+             Reads no screen content (canRetrieveWindowContent=false, no event types). -->
+        <service
+            android:name=".MirrorControl$Svc"
+            android:exported="true"
+            android:label="@string/a11y_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/mirror_control" />
+        </service>
 
         <!-- Karaoke: lets the app read what Spotify / any player is playing (MediaSessionManager) -->
         <service

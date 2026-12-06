@@ -34,7 +34,9 @@ import android.widget.FrameLayout
 import org.json.JSONObject
 
 /**
- * «🪞 שיקוף מסך» tile (hub /mirror/): view-only mirror of the phone screen on the car display.
+ * «🪞 שיקוף מסך» tile (hub /mirror/): mirror of the phone screen on the car display.
+ * 2.19: optional control from the car (taps / drags / Back-Home-Recents) through [MirrorControl]'s accessibility
+ * service; car frame fraction -> letterboxed picture -> phone pixel math lives in [MirrorMath] (unit-tested).
  *
  * Route: MediaProjection -> VirtualDisplay (AUTO_MIRROR) rendering straight into the SurfaceTexture of a TextureView
  * that is laid over the tile's frame inside the car Presentation (same overlay technique as NativeVideo). Zero copies,
@@ -81,7 +83,16 @@ object ScreenMirror {
     private var frames = 0L
     private var lastRect: IntArray? = null
 
-    fun stateJson(): String { lastPing = SystemClock.elapsedRealtime(); return snap }
+    /** Snapshot + live control/sound facts: ctl (accessibility service on), ctlR (last control result), vol/volMax/muted. */
+    fun stateJson(): String {
+        lastPing = SystemClock.elapsedRealtime()
+        val s = snap
+        return s.substring(0, s.length - 1) + ",\"ctl\":${MirrorControl.enabled()},\"ctlR\":\"$ctlResult\",\"ctlN\":$ctlSeq" +
+            MirrorControl.audioJson(app) + "}"
+    }
+    @Volatile private var ctlResult = ""
+    @Volatile private var ctlSeq = 0
+    private fun ctlDone(r: String): String { ctlResult = r; ctlSeq++; if (r != "ok") Diag.log(TAG, "control: $r"); return r }
 
     private fun publish() {
         snap = JSONObject()
@@ -226,6 +237,61 @@ object ScreenMirror {
         layoutTexture()
     }
 
+    // ---------------- remote control from the car (2.19) ----------------
+
+    /** Why a car gesture cannot run now, or null when it can. */
+    private fun ctlBlock(web: WebView): String? = when {
+        host !== web -> "nohost"
+        projection == null || vd == null -> "notlive"
+        paused -> "paused"                           // speed lock / page hidden
+        !MirrorControl.enabled() -> "off"
+        else -> null
+    }
+
+    /** Current phone screen size (rotation-aware) and the frame size in px. Null when unknown. */
+    private fun geom(): IntArray? {
+        val r = lastRect ?: return null
+        val m = phoneMetrics()
+        if (m.widthPixels <= 0 || m.heightPixels <= 0 || capW <= 0 || capH <= 0) return null
+        return intArrayOf(r[2], r[3], m.widthPixels, m.heightPixels)
+    }
+
+    private var lastTapN: DoubleArray? = null
+
+    /** Tap (or long press) at fraction [fx],[fy] of the mirror frame. Main thread. Result also in state ctlR. */
+    fun tap(web: WebView, fx: Double, fy: Double, long: Boolean): String {
+        ctlBlock(web)?.let { return ctlDone(it) }
+        val g = geom() ?: return ctlDone("nogeom")
+        val n = MirrorMath.boxToContent(g[0], g[1], capW, capH, fx, fy) ?: return ctlDone("outside")
+        val p = MirrorMath.toScreen(n[0], n[1], g[2], g[3], capW, capH) ?: return ctlDone("rotating")
+        lastTapN = n
+        return ctlDone(if (MirrorControl.stroke(p, if (long) 750 else 60)) "ok" else "refused")
+    }
+
+    /**
+     * Drag by [dfx],[dfy] (fractions of the frame). Android Auto only reports drag deltas, never where the finger went
+     * down, so the stroke starts at the picture center (or at [fromFx],[fromFy] when the page knows it, e.g. phone touch).
+     */
+    fun swipe(web: WebView, dfx: Double, dfy: Double, fromFx: Double, fromFy: Double): String {
+        ctlBlock(web)?.let { return ctlDone(it) }
+        val g = geom() ?: return ctlDone("nogeom")
+        val d = MirrorMath.deltaToContent(g[0], g[1], capW, capH, dfx, dfy) ?: return ctlDone("nogeom")
+        val start = (if (fromFx >= 0 && fromFy >= 0) MirrorMath.boxToContent(g[0], g[1], capW, capH, fromFx, fromFy) else null)
+            ?: doubleArrayOf(0.5, 0.5)
+        val end = MirrorMath.swipeEnd(start[0], start[1], d[0], d[1])
+        val a = MirrorMath.toScreen(start[0], start[1], g[2], g[3], capW, capH) ?: return ctlDone("rotating")
+        val b = MirrorMath.toScreen(end[0], end[1], g[2], g[3], capW, capH) ?: return ctlDone("rotating")
+        val len = Math.hypot((b[0] - a[0]).toDouble(), (b[1] - a[1]).toDouble())
+        if (len < 8) return ctlDone("short")
+        return ctlDone(if (MirrorControl.stroke(floatArrayOf(a[0], a[1], b[0], b[1]), MirrorMath.swipeMs(len))) "ok" else "refused")
+    }
+
+    /** back | home | recents | notifications */
+    fun key(web: WebView, k: String): String {
+        ctlBlock(web)?.let { return ctlDone(it) }
+        return ctlDone(if (MirrorControl.key(k)) "ok" else "refused")
+    }
+
     /** Render into our surface only while wanted: projection up, not paused (speed lock), frame on screen. */
     private fun applySurface() {
         val d = vd ?: return
@@ -347,7 +413,7 @@ object ScreenMirror {
         channel(svc)
         val stop = PendingIntent.getService(svc, 32, Intent(svc, MirrorService::class.java).setAction(MirrorService.ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val b = builder(svc).setContentTitle("משקף את המסך לרכב").setContentText("התמונה מוצגת במסך הרכב (צפייה בלבד)")
+        val b = builder(svc).setContentTitle("משקף את המסך לרכב").setContentText(if (MirrorControl.enabled()) "התמונה מוצגת במסך הרכב, ואפשר לשלוט בטלפון מהרכב" else "התמונה מוצגת במסך הרכב")
             .setOngoing(true)
         b.addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(svc, R.drawable.ic_stat_carhub), "עצור שיקוף", stop).build())
         return b.build()

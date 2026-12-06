@@ -123,7 +123,7 @@ body.fs.fschrome .wt,body.fs.fschrome .wc,body.fs.fschrome .seekrow,body.fs.fsch
 body.fs.fschrome .wt{padding-top:0;margin-top:0}
 
 /* חשבון יוטיוב: התחברות בקוד (Device Flow), מנויים / רשימות / אהבתי */
-.big-acct{display:flex;align-items:center;justify-content:center;gap:2vh;width:min(96vw,1400px);margin:0 auto 3vh;min-height:max(11vh,70px);background:#2a1a20;color:#fff;border:.4vh solid #4a2a31;border-radius:3vh;font:inherit;font-size:4vh;font-weight:900;cursor:pointer}
+.big-acct{display:flex;align-items:center;justify-content:center;gap:2vh;width:min(96vw,1400px);margin:0 auto 3vh;min-height:max(11vh,70px);padding:1.4vh 3vh;background:#2a1a20;color:#fff;border:.4vh solid #4a2a31;border-radius:3vh;font:inherit;font-size:3.4vh;font-weight:900;cursor:pointer;text-align:center;white-space:normal;line-height:1.25}
 .big-acct:active{background:#5a2f39}
 .soon{max-width:min(96vw,1400px);margin:0 auto 3vh;text-align:center;font-size:2.8vh;font-weight:700;opacity:.55;padding:1.2vh}
 .chips.acct{margin-bottom:2vh}

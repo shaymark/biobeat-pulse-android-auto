@@ -91,6 +91,7 @@ class PhoneActivity : Activity() {
     override fun onPause() {
         visible = false
         webView.onPause()
+        WebSetup.flushCookies()
         if (!MediaSupport.carActive) { Geo.stop(); Speech.stop() }
         super.onPause()
     }

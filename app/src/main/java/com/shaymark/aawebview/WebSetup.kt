@@ -2,6 +2,7 @@ package com.shaymark.aawebview
 
 import android.annotation.SuppressLint
 import android.graphics.Color
+import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -39,6 +40,8 @@ object WebSetup {
             javaScriptCanOpenWindowsAutomatically = false
             setGeolocationEnabled(true)
         }
+        // Sign-in cookies (YouTube bb_yt) must survive restarts: accept them explicitly (2.19).
+        CookieManager.getInstance().setAcceptCookie(true)
         webView.isVerticalScrollBarEnabled = false
         webView.isHorizontalScrollBarEnabled = false
         webView.webViewClient = object : WebViewClient() {
@@ -72,4 +75,7 @@ object WebSetup {
         }
         webView.webChromeClient = chrome ?: WebChromeClient()
     }
+
+    /** Write cookies to disk now (called when a screen goes to the background / away). */
+    fun flushCookies() { runCatching { CookieManager.getInstance().flush() } }
 }

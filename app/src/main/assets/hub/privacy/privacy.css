@@ -1,0 +1,21 @@
+.policy{padding-top:20px}
+.policy .lead{color:var(--muted);margin:0 0 22px;font-size:16px}
+.policy h1{font-size:clamp(28px,7vw,40px);font-weight:800;letter-spacing:.01em;line-height:1.2;margin:8px 0 10px}
+.policy .updated{color:var(--muted);font-size:14px;margin-bottom:18px}
+.policy h2{font-size:clamp(20px,5vw,26px);margin:28px 0 10px}
+.policy h3{font-size:17px;margin:18px 0 6px;font-weight:800}
+.policy p,.policy li{color:var(--ink);font-size:16px;line-height:1.65}
+.policy p{margin:0 0 12px}
+.policy ul,.policy ol{margin:0 0 14px;padding:0 1.2em 0 0}
+.policy li{margin:6px 0}
+.policy a{font-weight:600}
+.toc{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin:0 0 24px}
+.toc b{display:block;margin-bottom:8px}
+.toc a{display:inline-block;margin:4px 0 4px 14px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+.lang-switch{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+.lang-switch a{text-decoration:none;font-weight:700;color:var(--muted)}
+.lang-switch a:hover,.lang-switch a.on{color:var(--ink)}
+.en{margin-top:48px;padding-top:28px;border-top:1px solid var(--line)}
+.en h1,.en h2,.en h3,.en p,.en li{direction:ltr;text-align:start;unicode-bidi:isolate}
+.en ul,.en ol{padding:0 0 0 1.2em}
+.note-box{background:var(--navy-2);border:1px solid var(--line);border-radius:16px;padding:14px 16px;color:var(--muted);font-size:14.5px;margin:0 0 18px}

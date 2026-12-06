@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Car Hub</string>
+    <string name="a11y_label">Car Hub – שליטה מהרכב</string>
+    <string name="a11y_desc">מאפשר לשלוט בטלפון ממסך הרכב בזמן «שיקוף מסך»: לחיצות וגלילות על התמונה במסך הרכב, וכפתורי חזרה, בית ואפליקציות אחרונות. השירות לא קורא את תוכן המסך ופועל רק כשהשיקוף פעיל והרכב לא בנסיעה.</string>
 </resources>

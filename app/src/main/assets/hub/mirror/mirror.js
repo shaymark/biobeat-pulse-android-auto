@@ -1,8 +1,12 @@
-/* «🪞 שיקוף מסך» – צפייה בלבד במסך הטלפון על מסך הרכב (Car Hub 2.14+).
+/* «🪞 שיקוף מסך» – מסך הטלפון על מסך הרכב (Car Hub 2.14+), ומ-2.19 גם שליטה מהרכב וכפתורי סאונד.
    האפליקציה (MediaProjection → VirtualDisplay → TextureView) מציירת את התמונה מעל #fbox; הדף שולט דרך AACar:
    smStart() / smStop() / smPause(bool) / smRect(x,y,w,h,clipTop,clipBottom,dpr,visible) / smState() (גם דופק – כל 400ms).
    נעילת נסיעה כמו ביוטיוב: מעל 30 קמ"ש התמונה מכוסה והצילום מושהה (חוסך סוללה); חוזר ב-≤25 או אחרי 6 ש' בין 25–30.
-   יציאה מהריבוע (pagehide) עוצרת הכול. הדגמה: ?sim=stop / ?sim=fast. */
+   יציאה מהריבוע (pagehide) עוצרת הכול. הדגמה: ?sim=stop / ?sim=fast.
+   2.19: smTap(fx,fy,long) / smSwipe(dfx,dfy,fromFx,fromFy) / smKey(k) / smControlSettings(appInfo) / smAudio(cmd).
+   fx/fy = שבר (0..1) מתוך המסגרת #fbox; האפליקציה מחשבת את הפסים השחורים, הסיבוב ואת הנקודה בטלפון (MirrorMath).
+   גרירה ברכב מגיעה כ-AAInput.steer(dx,dy) (רק הפרשים – אנדרואיד אוטו לא מוסר איפה האצבע) ונשלחת כהחלקה ממרכז התמונה.
+   smState() מחזיר גם ctl (שירות הנגישות פעיל), ctlR/ctlN (תוצאת הפעולה האחרונה), vol/volMax/muted. */
 (function () {
   'use strict';
   var LOCK_KMH = 30, UNLOCK_KMH = 25, UNLOCK_HOLD_MS = 6000, FRESH_MS = 10000;
@@ -10,6 +14,7 @@
   var Q = new URLSearchParams(location.search);
   var sim = Q.get('sim'); if (sim && !/^(stop|fast)$/.test(sim)) sim = 'stop';
   var B = window.AACar;
+  function hasCtl() { return !!(B && typeof B.smTap === 'function' && typeof B.smKey === 'function'); }
   function hasBridge() { return !!(B && typeof B.smStart === 'function' && typeof B.smState === 'function' && typeof B.smRect === 'function'); }
 
   // ---------- speed (same rules as YouTube) ----------
@@ -70,6 +75,7 @@
     var was = S.st; S = j;
     if (S.st === 'live' && was !== 'live' && was !== 'paused') liveSince = Date.now();
     if (was !== S.st) render();
+    paintCtl();
     paintStatus();
     syncPause(); syncRect();
   }
@@ -94,6 +100,7 @@
   }
   function render() {
     document.body.classList.toggle('notlive', !isLive());
+    paintCtl();
     if (!hasBridge()) {
       setMsg('📱', 'צריך את אפליקציית Car Hub 2.14 ומעלה', 'שיקוף המסך עובד רק מתוך האפליקציה במסך הרכב');
       return;
@@ -108,7 +115,7 @@
     } else if (st === 'error') {
       setMsg('⚠️', 'לא הצלחנו להתחיל שיקוף', 'נסו שוב. אם זה חוזר – סגרו ופתחו את האפליקציה (' + w + ')', btn('startBtn', 'big', '▶ התחל שיקוף'));
     } else {
-      setMsg('🪞', 'מסך הטלפון על מסך הרכב', 'צפייה בלבד – בלי שליטה מהרכב. בכל פעם צריך לאשר בטלפון את שיתוף המסך', btn('startBtn', 'big', '▶ התחל שיקוף'));
+      setMsg('🪞', 'מסך הטלפון על מסך הרכב', (hasCtl() ? 'אפשר גם לשלוט בטלפון מהרכב (לחיצות, גלילה, חזרה ובית). ' : 'צפייה בלבד – לשליטה מהרכב צריך את Car Hub 2.19. ') + 'בכל פעם צריך לאשר בטלפון את שיתוף המסך', btn('startBtn', 'big', '▶ התחל שיקוף'));
     }
     if (locked) $('mBtns').querySelectorAll('#startBtn').forEach(function (b) { b.disabled = true; });
   }
@@ -121,8 +128,65 @@
       else t = 'משקף · ' + (S.w && S.h ? (S.w > S.h ? 'רוחבי' : 'אנכי') : '');
     }
     if (hasBridge() && S.inCar === false && (isLive() || S.st === 'asking')) t = 'השיקוף מיועד למסך הרכב – בטלפון תראו מסך בתוך מסך';
+    if (flash && Date.now() < flashUntil && isLive()) t = flash;
     if ($('status').textContent !== t) $('status').textContent = t;
   }
+  // ---------- control from the car + sound (2.19) ----------
+  var longNext = false, ctlSeen = -1, flash = '', flashUntil = 0, helpOpen = false;
+  var CTLMSG = { outside: 'לחצו על התמונה עצמה', refused: 'הטלפון לא ביצע את הפעולה – נסו שוב', rotating: 'הטלפון מסתובב – נסו שוב בעוד רגע',
+    off: 'השליטה מהרכב כבויה – לחצו «הפעלת שליטה מהרכב»', paused: 'בנסיעה אין שליטה', notlive: 'השיקוף לא פעיל', nogeom: 'רגע… נסו שוב' };
+  function ctlReady() { return hasCtl() && isLive() && !locked && !!S.ctl; }
+  function showFlash(t) { flash = t; flashUntil = Date.now() + 2500; paintStatus(); }
+  function paintCtl() {
+    var show = hasBridge() && hasCtl() && isLive() && S.inCar !== false;
+    $('rc').classList.toggle('hidden', !show);
+    document.body.classList.toggle('noctl', !S.ctl);
+    $('ctlOn').classList.toggle('hidden', !!S.ctl);
+    if (S.ctl && helpOpen) closeHelp();
+    $('lpBtn').classList.toggle('act', longNext);
+    var v = S.volMax ? Math.round(100 * (S.vol || 0) / S.volMax) + '%' : '';
+    if (S.muted) v = 'מושתק';
+    if ($('vol').textContent !== v) $('vol').textContent = v;
+    $('muteBtn').classList.toggle('act', !!S.muted);
+    if (S.ctlN != null && S.ctlN !== ctlSeen) {
+      if (ctlSeen >= 0 && S.ctlR && S.ctlR !== 'ok' && S.ctlR !== 'short' && CTLMSG[S.ctlR]) showFlash(CTLMSG[S.ctlR]);
+      ctlSeen = S.ctlN;
+    }
+  }
+  function openHelp() { helpOpen = true; $('help').classList.remove('hidden'); $('note').classList.add('hidden'); call('smControlSettings', false); rectKey = ''; setTimeout(syncRect, 30); }
+  function closeHelp() { helpOpen = false; $('help').classList.add('hidden'); $('note').classList.remove('hidden'); rectKey = ''; setTimeout(syncRect, 30); }
+  function fracIn(e) {
+    var r = $('fbox').getBoundingClientRect();
+    if (!(r.width > 4 && r.height > 4)) return null;
+    return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, w: r.width, h: r.height };
+  }
+  function tapPicture(e) {
+    if (!hasCtl() || !isLive() || locked) return false;
+    if (!S.ctl) { showFlash('כדי ללחוץ על הטלפון מהרכב – «🖐 הפעלת שליטה מהרכב» למטה'); return false; }
+    var f = fracIn(e); if (!f) return false;
+    call('smTap', f.x, f.y, longNext);
+    if (longNext) { longNext = false; paintCtl(); }
+    return true;
+  }
+  // Car drags: deltas only (CSS px). Collected and sent as one swipe when the finger stops.
+  var drag = { x: 0, y: 0, to: null };
+  function sendDrag() {
+    clearTimeout(drag.to); drag.to = null;
+    var dx = drag.x, dy = drag.y; drag.x = drag.y = 0;
+    if (!ctlReady() || (Math.abs(dx) < 6 && Math.abs(dy) < 6)) return;
+    var r = $('fbox').getBoundingClientRect(); if (!(r.width > 4 && r.height > 4)) return;
+    call('smSwipe', dx / r.width, dy / r.height, -1, -1);
+  }
+  window.AAInput = {
+    steer: function (dx, dy) {
+      if (!ctlReady()) return;
+      drag.x += +dx || 0; drag.y += +dy || 0;
+      clearTimeout(drag.to); drag.to = setTimeout(sendDrag, 260);
+    },
+    end: function () { if (drag.to) sendDrag(); },
+    zoom: function () {}
+  };
+
   function syncPause() {
     if (!isLive()) { pausedSent = null; return; }
     var want = !!(locked || document.hidden);
@@ -171,8 +235,20 @@
     var t = e.target.closest('button');
     if (t && t.id === 'startBtn') { start(); return; }
     if (t && t.id === 'cancelBtn') { stop(); return; }
-    if (fs) setChrome(!fsChrome);        // touches on the picture reach the page (pass-through overlay)
+    // touches on the picture reach the page (pass-through overlay)
+    var sent = tapPicture(e);
+    if (fs) { if (sent) setChrome(true); else setChrome(!fsChrome); }
   });
+  $('rc').addEventListener('click', function (e) {
+    var t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.k) { if (ctlReady()) call('smKey', t.dataset.k); else if (!S.ctl) openHelp(); return; }
+    if (t.dataset.a) { call('smAudio', t.dataset.a); setTimeout(poll, 150); return; }
+    if (t.id === 'lpBtn') { longNext = !longNext; paintCtl(); return; }
+    if (t.id === 'ctlOn') { helpOpen ? closeHelp() : openHelp(); }
+  });
+  $('helpA11y').addEventListener('click', function () { call('smControlSettings', false); });
+  $('helpInfo').addEventListener('click', function () { call('smControlSettings', true); });
+  $('helpClose').addEventListener('click', closeHelp);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && fs) exitFs(); });
   window.addEventListener('resize', function () { rectKey = ''; syncRect(); });
   document.addEventListener('visibilitychange', function () { syncPause(); syncRect(); });
@@ -182,5 +258,5 @@
   render(); paintChip(); applyLock();
   if (hasBridge()) { poll(); setInterval(poll, 400); }
   setInterval(syncRect, 250);
-  window.__mr = { state: function () { return { st: S.st, why: S.why, locked: locked, fs: fs, fsChrome: fsChrome, live: isLive(), status: $('status').textContent }; }, feed: function (v) { lastNative = Date.now(); feed(v); } };
+  window.__mr = { state: function () { return { st: S.st, why: S.why, locked: locked, fs: fs, fsChrome: fsChrome, live: isLive(), status: $('status').textContent, ctl: !!S.ctl, longNext: longNext, rc: !$('rc').classList.contains('hidden'), help: helpOpen }; }, setState: function (j) { S = j; render(); paintStatus(); }, feed: function (v) { lastNative = Date.now(); feed(v); } };
 })();
