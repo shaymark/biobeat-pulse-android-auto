@@ -1,5 +1,6 @@
 package com.shaymark.aawebview
 
+import androidx.activity.OnBackPressedCallback
 import androidx.car.app.AppManager
 import androidx.car.app.CarContext
 import androidx.car.app.Screen
@@ -7,6 +8,7 @@ import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarColor
 import androidx.car.app.model.CarIcon
+import androidx.car.app.model.CarText
 import androidx.car.app.model.Template
 import androidx.car.app.navigation.model.NavigationTemplate
 import androidx.core.graphics.drawable.IconCompat
@@ -21,7 +23,13 @@ import androidx.lifecycle.LifecycleOwner
 class WebScreen(carContext: CarContext) : Screen(carContext) {
     private val renderer = CarWebRenderer(carContext) { invalidate() }
 
+    /** Car Back leaves mirror fullscreen first (enabled only while fullscreen). */
+    private val backExitsFs = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() { renderer.exitFullscreen() }
+    }
+
     init {
+        carContext.onBackPressedDispatcher.addCallback(this, backExitsFs)
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onCreate(owner: LifecycleOwner) {
                 carContext.getCarService(AppManager::class.java).setSurfaceCallback(renderer)
@@ -33,6 +41,21 @@ class WebScreen(carContext: CarContext) : Screen(carContext) {
     }
 
     override fun onGetTemplate(): Template {
+        backExitsFs.isEnabled = renderer.isFullscreen()
+        if (renderer.isFullscreen()) {
+            // Mirror fullscreen: the page covers the whole surface; one action only (the strip is mandatory).
+            val exit = Action.Builder()
+                .setIcon(CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_fullscreen_exit)).build())
+                .setTitle(CarText.create("יציאה"))
+                .setOnClickListener { renderer.exitFullscreen() }
+                .build()
+            return NavigationTemplate.Builder()
+                .setActionStrip(ActionStrip.Builder().addAction(exit).build())
+                .setMapActionStrip(ActionStrip.Builder().addAction(Action.PAN).build())
+                .setPanModeListener { }
+                .setBackgroundColor(CarColor.createCustom(0xFF000000.toInt(), 0xFF000000.toInt()))
+                .build()
+        }
         val reload = Action.Builder()
             .setIcon(CarIcon.Builder(IconCompat.createWithResource(carContext, R.drawable.ic_refresh)).build())
             .setOnClickListener { renderer.reload() }

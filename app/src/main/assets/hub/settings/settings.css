@@ -1,0 +1,50 @@
+/* הגדרות – מסך גלילה אחד, כפתורים גדולים (קלט ברכב: click בלבד) */
+html.st,body.st{overflow-x:hidden;overflow-y:auto;height:auto;min-height:100%;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none}
+body.st::-webkit-scrollbar,html.st::-webkit-scrollbar{display:none}
+body.st .top{position:sticky;top:0;z-index:5;background:linear-gradient(#0b0f17 75%,rgba(11,15,23,0))}
+.hidden{display:none!important}
+.chip{font-size:2.8vh;font-weight:800;padding:1.2vh 2.2vh;border-radius:3vh;background:#2a303d;color:#c5cbd8;white-space:nowrap}
+.chip.ok{background:#17402b;color:#8df0b3}.chip.sim{background:#2d2a52;color:#c9c4ff}.chip.off{background:#4a3a14;color:#ffd98a}
+.wrap{max-width:min(94vw,1100px);margin:0 auto;padding:1vh 3vw 8vh;display:flex;flex-direction:column;gap:2.6vh}
+.card{background:#141b2a;border-radius:3vh;padding:3vh 3.4vh;box-shadow:0 1vh 4vh rgba(0,0,0,.4);border:.3vh solid #1f2a40}
+.card.off{border-color:#7a5a14}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:3vw}
+.ct{display:flex;align-items:center;gap:2.4vh;min-width:0}
+.ct .cic{font-size:8vh;line-height:1}
+.ct b{display:block;font-size:4.4vh;font-weight:900;line-height:1.15}
+.stt{display:inline-block;margin-top:.8vh;font-size:2.8vh;font-weight:800;padding:.5vh 1.8vh;border-radius:3vh;background:#17402b;color:#8df0b3}
+.card.off .stt{background:#5b3a00;color:#ffe1a8}
+.sw{flex:none;position:relative;width:max(22vh,120px);height:max(12vh,66px);border:0;border-radius:99px;background:#3a4256;cursor:pointer;transition:background .15s;padding:0}
+.sw i{position:absolute;top:50%;inset-inline-start:max(1.2vh,6px);width:max(9.6vh,54px);height:max(9.6vh,54px);margin-top:calc(max(9.6vh,54px) / -2);border-radius:50%;background:#fff;box-shadow:0 .4vh 1.4vh rgba(0,0,0,.5);transition:inset-inline-start .15s}
+.sw.on{background:#1fa463}
+.sw.on i{inset-inline-start:calc(100% - max(9.6vh,54px) - max(1.2vh,6px))}
+.sw:active{transform:scale(.97)}
+.desc{margin-top:2.4vh;font-size:3.2vh;line-height:1.45;opacity:.92}
+.where{margin:2vh 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:1.2vh}
+.where li{font-size:3vh;background:#0f1522;border-radius:2vh;padding:1.4vh 2vh}
+.note{margin-top:2vh;font-size:2.6vh;opacity:.6;line-height:1.4}
+.warn,.blk{margin-top:2.4vh;border-radius:2vh;padding:1.8vh 2.4vh;font-size:3vh;font-weight:700;line-height:1.35}
+.warn{background:#4a3a14;color:#ffe1a8}
+.blk{background:#5a1a1a;color:#ffd0d0}
+.dlg{position:fixed;inset:0;z-index:50;background:rgba(3,6,12,.82);display:flex;align-items:center;justify-content:center;padding:3vh 4vw}
+.dbox{background:#18202f;border:.3vh solid #3a4a68;border-radius:3.4vh;padding:3.6vh 4vh;max-width:min(94vw,1000px);max-height:94vh;overflow:auto;text-align:center;box-shadow:0 2vh 8vh rgba(0,0,0,.7)}
+.dic{font-size:9vh;line-height:1.1}
+.dbox b{display:block;font-size:4.8vh;font-weight:900;margin:1vh 0 1.6vh}
+.dbox p{font-size:3.3vh;line-height:1.45;opacity:.92}
+.db{display:flex;gap:2.4vh;margin-top:3vh;justify-content:center;flex-wrap:wrap}
+.btn.big{font-size:3.8vh;font-weight:900;min-height:max(11vh,70px);padding:1.6vh 4vh;border-radius:3vh}
+.btn.cancel{background:#1f6feb}.btn.cancel:active{background:#3b82f6}
+.btn.danger{background:#6b2230}.btn.danger:active{background:#8c2b3d}
+
+.btn.all{font-size:3.2vh;font-weight:800;min-height:max(9vh,58px);padding:1.2vh 3vh;background:#1c2433;border-radius:2.4vh;white-space:nowrap}
+.btn.all:disabled{opacity:.35;pointer-events:none}
+.tlist{margin-top:2vh;display:flex;flex-direction:column;gap:1.2vh}
+.trow{display:flex;align-items:center;justify-content:space-between;gap:2vw;background:#0f1522;border-radius:2.2vh;padding:1.4vh 2vh}
+.trow .tn{display:flex;align-items:center;gap:1.8vh;min-width:0}
+.trow .tic{font-size:5.2vh;line-height:1}
+.trow .tn b{font-size:3.4vh;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow .sw{width:max(16vh,96px);height:max(8.8vh,50px)}
+.trow .sw i{width:max(6.8vh,38px);height:max(6.8vh,38px);margin-top:calc(max(6.8vh,38px) / -2);inset-inline-start:max(.9vh,5px)}
+.trow .sw.on i{inset-inline-start:calc(100% - max(6.8vh,38px) - max(.9vh,5px))}
+.trow.lock .sw{opacity:.45;pointer-events:none}
+.tfix{font-size:2.6vh;font-weight:800;color:#8df0b3;white-space:nowrap;padding:0 1vh}

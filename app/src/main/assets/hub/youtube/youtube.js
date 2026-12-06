@@ -9,6 +9,7 @@
 (function () {
   'use strict';
   var LOCK_KMH = 30, UNLOCK_KMH = 25, UNLOCK_HOLD_MS = 6000, FRESH_MS = 10000;
+  var SL = window.CarHubSpeedLock || { enabled: function () { return true; }, onChange: function () {} };   // /common/speedlock.js: «נעילת נסיעה» (הגדרות)
   var $ = function (id) { return document.getElementById(id); };
   var Q = new URLSearchParams(location.search);
   var sim = Q.get('sim'); if (sim && !/^(stop|fast)$/.test(sim)) sim = 'stop';
@@ -84,6 +85,7 @@
 
   // Lock: immediately when speed > 30. Unlock: smoothed <= 25, or 25..30 held for UNLOCK_HOLD_MS. Only on fresh data (GPS loss keeps the lock).
   function evalLock() {
+    if (!SL.enabled()) { if (locked) { locked = false; belowSince = null; applyLock(); } paintChip(); return; }   // הנעילה כבויה בהגדרות
     var now = Date.now(), was = locked;
     if (kmh != null) {
       var hi = Math.max(kmh, rawKmh || 0);
@@ -96,14 +98,16 @@
     if (locked !== was) applyLock();
     paintChip();
   }
-  function setChip(cls, t) { var c = $('spd'); if (c.className !== 'chip ' + cls) c.className = 'chip ' + cls; if (c.textContent !== t) c.textContent = t; }
+  function setChip(cls, t) { if (!SL.enabled()) t += ' · 🔓 ללא נעילה'; var c = $('spd'); if (c.className !== 'chip ' + cls) c.className = 'chip ' + cls; if (c.textContent !== t) c.textContent = t; }
   function paintChip() {
     if (sim) { setChip('sim', 'הדגמה · ' + Math.round(kmh == null ? 0 : kmh) + ' קמ"ש'); return; }
     if (kmh == null) { setChip('', 'מהירות לא ידועה'); return; }
     if (!fresh()) { setChip(locked ? 'lock' : '', locked ? 'נעול · אין אות GPS' : 'אין אות GPS'); return; }
     setChip(locked ? 'lock' : 'ok', Math.round(kmh) + ' קמ"ש' + (locked ? ' · נעול' : ''));
   }
-  setInterval(function () { if (!sim) evalLock(); else paintChip(); }, 1000);
+  function simSync() { var want = sim === 'fast' && SL.enabled(); if (want !== locked) { locked = want; applyLock(); } paintChip(); }
+  setInterval(function () { if (!sim) evalLock(); else simSync(); }, 1000);
+  SL.onChange(function () { if (!sim) evalLock(); else simSync(); });
 
   function applyLock() {
     document.body.classList.toggle('locked', locked);
@@ -649,7 +653,7 @@
     function playerFocus() { return false; }
 
     if (sim) {
-      feed(sim === 'fast' ? 62 : 0, 'sim'); locked = sim === 'fast'; kmh = sim === 'fast' ? 62 : 0; rawKmh = kmh;
+      feed(sim === 'fast' ? 62 : 0, 'sim'); locked = sim === 'fast' && SL.enabled(); kmh = sim === 'fast' ? 62 : 0; rawKmh = kmh;
       document.body.classList.toggle('locked', locked);
     }
     renderAll(); paintChip(); applyLock(); loadStatus(true);

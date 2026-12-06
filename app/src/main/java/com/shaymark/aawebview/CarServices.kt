@@ -411,6 +411,15 @@ class CarJsBridge(private val webView: WebView) {
     /** up | down | mute | playpause on the phone's media stream (plays through the car while Android Auto is connected). */
     @JavascriptInterface fun smAudio(cmd: String) { main.post { if (MediaSupport.isTrusted(webView.url)) MirrorControl.audio(ctx, cmd) } }
 
+    // ---- 2.20: true fullscreen for the mirror page ----
+    /** Mirror page asks for fullscreen. True when this is the car WebView (the app then hides its own buttons and
+     *  gives the page the whole surface); false on the phone screen / not trusted (page keeps its own exit bar).
+     *  Leaving from the car (strip «יציאה», Back) calls window.__aaFsExit() in the page. */
+    @JavascriptInterface fun smFullscreen(on: Boolean): Boolean {
+        if (!WebSetup.trusted(webView)) return false
+        return CarWebRenderer.current?.setPageFullscreen(webView, on) ?: false
+    }
+
     /** Hand a destination to the navigation app (Waze / Google Maps). Car: CarContext.startCarApp; phone: geo: intent. */
     @JavascriptInterface fun navigate(lat: Double, lon: Double, name: String) {
         main.post {

@@ -128,18 +128,14 @@ class CarWebRenderer(
      * really resizes (window resize event, no reload). Small changes, such as the action strip
      * fading in and out, are ignored so the page does not jump every few seconds.
      */
-    private fun relayout() {
+    private fun relayout(force: Boolean = false) {
         if (width <= 0 || height <= 0) return
-        val full = Rect(0, 0, width, height)
-        val target = (visibleArea?.takeIf { !it.isEmpty } ?: stableArea?.takeIf { !it.isEmpty } ?: full)
-            .let { Rect(it).apply { if (!intersect(full)) set(full) } }
-        if (target == content) return
-        val dw = Math.abs(target.width() - content.width()) / width.toFloat()
-        val dh = Math.abs(target.height() - content.height()) / height.toFloat()
-        val dl = Math.abs(target.left - content.left) / width.toFloat()
-        val dt = Math.abs(target.top - content.top) / height.toFloat()
-        if (maxOf(dw, dh, dl, dt) < RELAYOUT_MIN_FRACTION) return
-        Log.i(TAG, "relayout content $content -> $target")
+        fun arr(r: Rect?) = r?.let { intArrayOf(it.left, it.top, it.right, it.bottom) }
+        val tg = LayoutMath.target(width, height, arr(visibleArea), arr(stableArea), fullscreen)
+        val cur = intArrayOf(content.left, content.top, content.right, content.bottom)
+        if (!LayoutMath.shouldRelayout(cur, tg, width, height, force, RELAYOUT_MIN_FRACTION)) return
+        val target = Rect(tg[0], tg[1], tg[2], tg[3])
+        Log.i(TAG, "relayout content $content -> $target (fullscreen=$fullscreen)")
         finishDrag()
         content.set(target)
         presentation?.setContentRect(content)
@@ -160,7 +156,7 @@ class CarWebRenderer(
 
     /** Called on every page load so the mode follows the site (WALK on City Pulse). */
     fun onPageChanged(url: String?) = runOnMain {
-        if (url != lastUrl) { lastUrl = url; if (pageInput) finishDrag(); pageInput = false }
+        if (url != lastUrl) { lastUrl = url; if (pageInput) finishDrag(); pageInput = false; if (fullscreen) applyFullscreen(false) }
         val host = hostOf(url)
         if (host != lastHost) {
             lastHost = host
@@ -210,7 +206,7 @@ class CarWebRenderer(
             main.postDelayed(this, 700)
         }
     }
-    init { main.post(poll); MediaSupport.carActive = true; CarJsBridge.carNav = carContext; startLocation() }
+    init { main.post(poll); MediaSupport.carActive = true; CarJsBridge.carNav = carContext; current = this; startLocation() }
 
     // ---- GPS for the points-of-interest page ----
     private fun startLocation() {
@@ -404,6 +400,37 @@ class CarWebRenderer(
         ev.recycle()
     }
 
+    // ---- 2.20: true fullscreen for the mirror page (AACar.smFullscreen) ----
+    // The page fills the whole surface (no space kept for the action strips) and the screen shows a template whose
+    // action strip has a single «יציאה» action (the library requires at least one); the host fades the strips when idle.
+    @Volatile private var fullscreen = false
+    fun isFullscreen() = fullscreen
+
+    /** From the page bridge (any thread). True when [web] is this car WebView, i.e. native fullscreen is available. */
+    fun setPageFullscreen(web: WebView, on: Boolean): Boolean {
+        if (presentation?.webView !== web) return false
+        runOnMain { if (presentation?.webView === web) applyFullscreen(on, hint = on) }
+        return true
+    }
+
+    /** From the car (strip action / Back): leave fullscreen and tell the page. */
+    fun exitFullscreen() = runOnMain {
+        if (!fullscreen) return@runOnMain
+        applyFullscreen(false)
+        js("window.__aaFsExit&&window.__aaFsExit()")
+    }
+
+    private fun applyFullscreen(on: Boolean, hint: Boolean = false) {
+        if (fullscreen == on) return
+        finishDrag()
+        fullscreen = on
+        relayout(force = true)
+        onModeChanged()
+        if (hint) runCatching {
+            androidx.car.app.CarToast.makeText(carContext, "מסך מלא · ליציאה: לחיצה כפולה בפינה, כפתור «יציאה» (מופיע בנגיעה) או «חזרה»", androidx.car.app.CarToast.LENGTH_LONG).show()
+        }
+    }
+
     fun reload() = runOnMain { webView?.reload() }
 
     fun goHome() = runOnMain { webView?.loadUrl(WebSetup.START_URL) }
@@ -413,6 +440,8 @@ class CarWebRenderer(
         main.removeCallbacks(poll)
         MediaSupport.carActive = false
         CarJsBridge.carNav = null
+        if (current === this) current = null
+        fullscreen = false
         Geo.stopCar(); Geo.LocationService.stop(carContext)
         if (!PhoneActivity.visible) Geo.stop()
         Speech.stop()
@@ -489,6 +518,8 @@ class CarWebRenderer(
     }
 
     companion object {
+        /** The live car renderer (for the page bridge); null when Android Auto is not showing us. */
+        @Volatile var current: CarWebRenderer? = null
         private const val TAG = "CarWebRenderer"
         private const val KEY_URL = "aawebview.url"
         private const val STICK_RADIUS_DP = 52f   // City Pulse knob travel (kk = 52 CSS px)

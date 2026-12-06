@@ -1,0 +1,56 @@
+<!doctype html><html lang="he" dir="rtl" class="st"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>הגדרות</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/settings/settings.css">
+</head><body class="st">
+<div class="top">
+  <button class="btn" type="button" id="homeBtn">בית ▶</button>
+  <h1>⚙️ הגדרות</h1>
+  <div class="sp"></div>
+  <div class="chip" id="spd">מהירות לא ידועה</div>
+</div>
+
+<main class="wrap">
+  <section class="card" id="slCard">
+    <div class="ch">
+      <div class="ct"><span class="cic">🚗</span><div><b>נעילת נסיעה — 30 קמ"ש</b><span id="slState" class="stt">פעילה</span></div></div>
+      <button type="button" class="sw on" id="slSw" role="switch" aria-checked="true" aria-label="נעילת נסיעה"><i></i></button>
+    </div>
+    <p class="desc" id="slDesc"></p>
+    <ul class="where">
+      <li>▶️ <b>YouTube</b> — חיפוש, תוצאות וצפייה</li>
+      <li>📀 <b>מהטלפון</b> — כיסוי הווידאו (השמע ממשיך)</li>
+      <li>🪞 <b>שיקוף מסך</b> — התמונה והשליטה בטלפון מהרכב</li>
+    </ul>
+    <p class="note">משחקים, מפות והמשבצות האחרות אינם נעולים בנסיעה. ההגדרה נשמרת במכשיר ומשותפת למסך הרכב ולמסך הטלפון.</p>
+    <div class="warn hidden" id="slWarn">הנעילה כבויה. אסור לנהג לצפות בווידאו, לשחק או להשתמש במסך בזמן נהיגה.</div>
+    <div class="blk hidden" id="slBlk">אי אפשר לכבות את הנעילה בזמן נסיעה. עצור, ואז נסה שוב.</div>
+  </section>
+
+  <section class="card" id="htCard">
+    <div class="ch">
+      <div class="ct"><span class="cic">🏠</span><div><b>אייקונים במסך הראשי</b><span id="htState" class="stt">הכול מוצג</span></div></div>
+      <button type="button" class="btn big all" id="htAll">הצג הכל</button>
+    </div>
+    <p class="desc">בוחרים אילו משבצות יופיעו במסך הבית. משבצת חדשה שתתווסף בעתיד תופיע אוטומטית.</p>
+    <p class="note">משבצת «הגדרות» תמיד מוצגת במסך הראשי, כדי שאפשר יהיה להחזיר משבצות שהוסתרו.</p>
+    <div class="tlist" id="htList"></div>
+  </section>
+</main>
+
+<div class="dlg hidden" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div class="dbox">
+    <div class="dic">⚠️</div>
+    <b id="dlgT">לכבות את נעילת הנסיעה?</b>
+    <p>האפשרות מיועדת למצב שיש נוסע ברכב שמשתמש במסך. <u>הנהג אסור שיצפה בווידאו, ישחק או ישתמש במסך בזמן נהיגה</u> — זה מסוכן, ואסור בחוק. האחריות על השימוש היא עליך.</p>
+    <div class="db">
+      <button type="button" class="btn big cancel" id="dlgNo">ביטול</button>
+      <button type="button" class="btn big danger" id="dlgYes">הבנתי, לכבות את הנעילה</button>
+    </div>
+  </div>
+</div>
+
+<script src="/common/speedlock.js"></script>
+<script src="/common/hometiles.js"></script>
+<script src="/settings/settings.js"></script>
+</body></html>

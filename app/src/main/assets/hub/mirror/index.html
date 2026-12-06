@@ -5,6 +5,7 @@
 </head><body class="mr">
 <div class="top">
   <button class="btn" type="button" id="homeBtn">בית ▶</button>
+  <button class="btn fsb" type="button" id="fsBtn" aria-pressed="false">⛶ מסך מלא</button>
   <h1>🪞 שיקוף מסך</h1>
   <div class="sp"></div>
   <div class="chip" id="spd">מהירות לא ידועה</div>
@@ -52,12 +53,13 @@
     </div>
   </div>
   <div class="ctl">
-    <button class="btn fsb" type="button" id="fsBtn">⛶ מסך מלא</button>
     <button class="btn stop" type="button" id="stopBtn">⏹ עצור שיקוף</button>
   </div>
-  <button class="btn fs-exit hidden" type="button" id="fsExit" aria-label="יציאה ממסך מלא">✕</button>
   <div class="note" id="note">🔒 אפליקציות מוגנות (נטפליקס, אפליקציות בנק ותשלום) יופיעו כמסך שחור – זו חסימה של אנדרואיד. 🔈 הסאונד של הטלפון מתנגן ברמקולי הרכב דרך Android Auto.</div>
 </section>
 
+<div class="fs-hint hidden" id="fsHint">מסך מלא · ליציאה: לחיצה כפולה באחת הפינות</div>
+
+<script src="/common/speedlock.js"></script>
 <script src="/mirror/mirror.js"></script>
 </body></html>

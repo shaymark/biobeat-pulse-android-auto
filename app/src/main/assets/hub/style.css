@@ -15,6 +15,7 @@ body.home .top{position:sticky;top:0;z-index:2;background:linear-gradient(#0b0f1
 .tile{width:var(--tile);aspect-ratio:1/1;border-radius:calc(var(--tile)*.13);display:flex;flex-direction:column;justify-content:flex-end;
   padding:calc(var(--tile)*.1);text-decoration:none;color:#fff;position:relative;overflow:hidden;box-shadow:0 1vh 4vh rgba(0,0,0,.4)}
 .tile:active{transform:scale(.96)}
+.tile.hid{display:none!important}
 .tile .ic{position:absolute;top:calc(var(--tile)*.09);inset-inline-start:calc(var(--tile)*.1);font-size:calc(var(--tile)*.36);line-height:1}
 .tile b{font-size:calc(var(--tile)*.13);font-weight:800;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile span{font-size:calc(var(--tile)*.075);opacity:.85;margin-top:calc(var(--tile)*.03);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -38,3 +39,4 @@ html.home{scrollbar-width:none}html.home::-webkit-scrollbar{display:none}
 .t14{background:linear-gradient(135deg,#ff2d2d,#4a0b0b)}
 .t15{background:linear-gradient(135deg,#12c2a0,#0a3a52)}
 .t16{background:linear-gradient(135deg,#3d7bff,#5a1fa8)}
+.t18{background:linear-gradient(135deg,#7b8aa8,#26324a)}

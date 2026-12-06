@@ -6,10 +6,12 @@
    2.19: smTap(fx,fy,long) / smSwipe(dfx,dfy,fromFx,fromFy) / smKey(k) / smControlSettings(appInfo) / smAudio(cmd).
    fx/fy = שבר (0..1) מתוך המסגרת #fbox; האפליקציה מחשבת את הפסים השחורים, הסיבוב ואת הנקודה בטלפון (MirrorMath).
    גרירה ברכב מגיעה כ-AAInput.steer(dx,dy) (רק הפרשים – אנדרואיד אוטו לא מוסר איפה האצבע) ונשלחת כהחלקה ממרכז התמונה.
-   smState() מחזיר גם ctl (שירות הנגישות פעיל), ctlR/ctlN (תוצאת הפעולה האחרונה), vol/volMax/muted. */
+   smState() מחזיר גם ctl (שירות הנגישות פעיל), ctlR/ctlN (תוצאת הפעולה האחרונה), vol/volMax/muted.
+   מסך מלא: כפתור בפס העליון; הבחירה ב-localStorage (carhub.mirrorFs). 2.20: smFullscreen(on) – מסך מלא אמיתי, יציאה בלחיצה כפולה בפינה. */
 (function () {
   'use strict';
   var LOCK_KMH = 30, UNLOCK_KMH = 25, UNLOCK_HOLD_MS = 6000, FRESH_MS = 10000;
+  var SL = window.CarHubSpeedLock || { enabled: function () { return true; }, onChange: function () {} };   // /common/speedlock.js: «נעילת נסיעה» (הגדרות)
   var $ = function (id) { return document.getElementById(id); };
   var Q = new URLSearchParams(location.search);
   var sim = Q.get('sim'); if (sim && !/^(stop|fast)$/.test(sim)) sim = 'stop';
@@ -43,6 +45,7 @@
   }, 1500);
   function fresh() { return sim || Date.now() - lastFresh < FRESH_MS; }
   function evalLock() {
+    if (!SL.enabled()) { if (locked) { locked = false; belowSince = null; applyLock(); } paintChip(); return; }   // הנעילה כבויה בהגדרות
     var now = Date.now(), was = locked;
     if (kmh != null) {
       var hi = Math.max(kmh, rawKmh || 0);
@@ -55,14 +58,16 @@
     if (locked !== was) applyLock();
     paintChip();
   }
-  function setChip(cls, t) { var c = $('spd'); c.className = 'chip ' + cls; c.textContent = t; }
+  function setChip(cls, t) { if (!SL.enabled()) t += ' · 🔓 ללא נעילה'; var c = $('spd'); c.className = 'chip ' + cls; c.textContent = t; }
   function paintChip() {
     if (sim) { setChip('sim', 'הדגמה · ' + Math.round(kmh || 0) + ' קמ"ש'); return; }
     if (kmh == null) { setChip('', 'מהירות לא ידועה'); return; }
     if (!fresh()) { setChip(locked ? 'lock' : '', locked ? 'נעול · אין אות GPS' : 'אין אות GPS'); return; }
     setChip(locked ? 'lock' : 'ok', Math.round(kmh) + ' קמ"ש' + (locked ? ' · נעול' : ''));
   }
-  setInterval(function () { if (!sim) evalLock(); else paintChip(); }, 1000);
+  function simSync() { var want = sim === 'fast' && SL.enabled(); if (want !== locked) { locked = want; applyLock(); } paintChip(); }
+  setInterval(function () { if (!sim) evalLock(); else simSync(); }, 1000);
+  SL.onChange(function () { if (!sim) evalLock(); else simSync(); });
 
   // ---------- mirror state ----------
   var S = { st: 'idle' }, pausedSent = null, startedAt = 0, liveSince = 0;
@@ -84,7 +89,7 @@
     startedAt = Date.now(); S = { st: 'asking' }; render();
     call('smStart');
   }
-  function stop() { call('smStop'); S = { st: 'idle', why: 'page' }; exitFs(); render(); syncRect(); }
+  function stop() { call('smStop'); S = { st: 'idle', why: 'page' }; exitFs(false, true); render(); syncRect(); }
 
   var MSG = {
     system: ['⏹', 'השיתוף הופסק בטלפון', 'אפשר להתחיל שוב בלחיצה'],
@@ -100,6 +105,8 @@
   }
   function render() {
     document.body.classList.toggle('notlive', !isLive());
+    syncFs();
+    paintFsBtn();
     paintCtl();
     if (!hasBridge()) {
       setMsg('📱', 'צריך את אפליקציית Car Hub 2.14 ומעלה', 'שיקוף המסך עובד רק מתוך האפליקציה במסך הרכב');
@@ -196,7 +203,7 @@
   function syncRect() {
     if (!hasBridge()) return;
     var r = $('fbox').getBoundingClientRect(), tb = document.querySelector('.top');
-    var topB = (tb && !document.body.classList.contains('fs')) ? Math.max(0, tb.getBoundingClientRect().bottom) : 0;
+    var topB = tb && tb.offsetParent !== null ? Math.max(0, tb.getBoundingClientRect().bottom) : 0;
     var ct = Math.max(r.top, topB), cb = Math.min(r.bottom, window.innerHeight);
     var vis = isLive() && !locked && !document.hidden && r.width > 4 && cb > ct;
     var k = [vis, Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), Math.round(ct), Math.round(cb)].join(',');
@@ -209,35 +216,81 @@
     rectKey = ''; syncPause(); syncRect(); render(); paintStatus();
   }
 
-  // ---------- fullscreen (button only; tap shows ✕; Back exits first) ----------
-  var fs = false, fsChrome = false, fsTO = null, popIgnore = 0, fsPushed = false;
-  function setChrome(on) { fsChrome = on; $('fsExit').classList.toggle('hidden', !(fs && on)); clearTimeout(fsTO); if (fs && on) fsTO = setTimeout(function () { setChrome(false); }, 4000); }
+  // ---------- fullscreen ----------
+  // הכפתור בפס העליון (ליד «בית»). במסך מלא הפס נשאר דק עם בית + יציאה – אי אפשר לשים כפתור מעל התמונה,
+  // כי האפליקציה מציירת TextureView מעל #fbox ומעבירה אליו את הלחיצות. הבחירה נשמרת ב-localStorage.
+  // 2.20+: AACar.smFullscreen(on) → האפליקציה מעלימה את הכפתורים שלה (בית/עין/רענון) ונותנת לדף את כל המשטח;
+  // אז גם הפס הדק שלנו נעלם (body.truefs). יציאה: לחיצה כפולה בפינה, «יציאה» בפס של אנדרואיד אוטו, «חזרה», Escape.
+  // ב-2.19 ובטלפון (smFullscreen חסר או מחזיר false) נשאר הפס הדק עם «יציאה ממסך מלא».
+  var FS_KEY = 'carhub.mirrorFs', CORNER_FRAC = 0.16, DBL_MS = 450;
+  var fs = false, prefFs = false, popIgnore = 0, fsPushed = false, truefs = false, cornerT = null, hintT = null;
+  function nativeFs(on) { try { if (B && typeof B.smFullscreen === 'function') return !!B.smFullscreen(!!on); } catch (e) {} return false; }
+  function showHint() {
+    var h = $('fsHint'); if (!h) return;
+    h.classList.remove('hidden', 'fade'); clearTimeout(hintT);
+    hintT = setTimeout(function () { h.classList.add('fade'); hintT = setTimeout(function () { h.classList.add('hidden'); }, 600); }, 3000);
+  }
+  function inCorner(e) {
+    var r = $('fbox').getBoundingClientRect(); if (!(r.width > 4 && r.height > 4)) return false;
+    var z = Math.max(48, Math.min(r.width, r.height) * CORNER_FRAC);
+    var x = e.clientX - r.left, y = e.clientY - r.top;
+    return (x <= z || x >= r.width - z) && (y <= z || y >= r.height - z);
+  }
+  try { prefFs = localStorage.getItem(FS_KEY) === '1'; } catch (e) {}
+  function saveFs(on) { prefFs = !!on; try { localStorage.setItem(FS_KEY, on ? '1' : '0'); } catch (e) {} }
+  function paintFsBtn() {
+    var on = fs || (!isLive() && prefFs);
+    $('fsBtn').textContent = on ? '⛶ יציאה ממסך מלא' : '⛶ מסך מלא';
+    $('fsBtn').classList.toggle('act', on);
+    $('fsBtn').setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
   function enterFs() {
     if (fs || !isLive()) return;
-    fs = true; document.body.classList.add('fs'); $('fsBtn').textContent = '⛶ יציאה ממסך מלא';
+    fs = true; document.body.classList.add('fs'); saveFs(true); paintFsBtn();
+    truefs = nativeFs(true); document.body.classList.toggle('truefs', truefs);
+    showHint();
     try { history.pushState({ mr: 'fs' }, ''); fsPushed = true; } catch (e) {}
-    setChrome(true); rectKey = ''; setTimeout(syncRect, 30);
+    rectKey = ''; syncRect(); setTimeout(syncRect, 30);
   }
-  function exitFs(fromPop) {
+  function exitFs(fromPop, keepPref, fromNative) {
     if (!fs) return;
-    fs = false; document.body.classList.remove('fs'); $('fsBtn').textContent = '⛶ מסך מלא'; setChrome(false);
+    fs = false; document.body.classList.remove('fs', 'truefs');
+    if (truefs && !fromNative) nativeFs(false);
+    truefs = false; clearTimeout(cornerT); cornerT = null;
+    var h = $('fsHint'); if (h) h.classList.add('hidden');
+    if (!keepPref) saveFs(false);
+    paintFsBtn();
     if (fsPushed && !fromPop) { fsPushed = false; popIgnore++; try { history.back(); } catch (e) { popIgnore--; } } else fsPushed = false;
-    rectKey = ''; setTimeout(syncRect, 30);
+    rectKey = ''; syncRect(); setTimeout(syncRect, 30);
   }
+  function syncFs() {
+    if (isLive() && prefFs && !fs) enterFs();
+    else if (!isLive() && fs) exitFs(false, true);
+  }
+  function toggleFs() {
+    if (fs) { exitFs(); return; }
+    if (isLive()) enterFs();
+    else { saveFs(!prefFs); paintFsBtn(); }
+  }
+  window.__aaFsExit = function () { if (fs) exitFs(false, false, true); };   // מהאפליקציה: «יציאה» בפס / «חזרה»
   window.addEventListener('popstate', function () { if (popIgnore > 0) { popIgnore--; return; } if (fs) exitFs(true); });
 
   // ---------- events ----------
   $('homeBtn').addEventListener('click', function () { stop(); location.href = '/'; });
-  $('fsBtn').addEventListener('click', function () { fs ? exitFs() : enterFs(); });
-  $('fsExit').addEventListener('click', function (e) { e.stopPropagation(); exitFs(); });
+  $('fsBtn').addEventListener('click', toggleFs);
   $('stopBtn').addEventListener('click', stop);
   $('fbox').addEventListener('click', function (e) {
     var t = e.target.closest('button');
     if (t && t.id === 'startBtn') { start(); return; }
     if (t && t.id === 'cancelBtn') { stop(); return; }
     // touches on the picture reach the page (pass-through overlay)
-    var sent = tapPicture(e);
-    if (fs) { if (sent) setChrome(true); else setChrome(!fsChrome); }
+    if (fs && inCorner(e)) {   // לחיצה כפולה בפינה = יציאה; לחיצה בודדת עוברת לטלפון אחרי השהיה קצרה
+      if (cornerT) { clearTimeout(cornerT); cornerT = null; exitFs(); return; }
+      var pt = { clientX: e.clientX, clientY: e.clientY };
+      cornerT = setTimeout(function () { cornerT = null; tapPicture(pt); }, DBL_MS);
+      return;
+    }
+    tapPicture(e);
   });
   $('rc').addEventListener('click', function (e) {
     var t = e.target.closest('button'); if (!t) return;
@@ -252,11 +305,11 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && fs) exitFs(); });
   window.addEventListener('resize', function () { rectKey = ''; syncRect(); });
   document.addEventListener('visibilitychange', function () { syncPause(); syncRect(); });
-  window.addEventListener('pagehide', function () { call('smStop'); });
+  window.addEventListener('pagehide', function () { if (truefs) nativeFs(false); call('smStop'); });
 
-  if (sim) { kmh = rawKmh = sim === 'fast' ? 62 : 0; lastFresh = Date.now(); locked = sim === 'fast'; }
+  if (sim) { kmh = rawKmh = sim === 'fast' ? 62 : 0; lastFresh = Date.now(); locked = sim === 'fast' && SL.enabled(); }
   render(); paintChip(); applyLock();
   if (hasBridge()) { poll(); setInterval(poll, 400); }
   setInterval(syncRect, 250);
-  window.__mr = { state: function () { return { st: S.st, why: S.why, locked: locked, fs: fs, fsChrome: fsChrome, live: isLive(), status: $('status').textContent, ctl: !!S.ctl, longNext: longNext, rc: !$('rc').classList.contains('hidden'), help: helpOpen }; }, setState: function (j) { S = j; render(); paintStatus(); }, feed: function (v) { lastNative = Date.now(); feed(v); } };
+  window.__mr = { state: function () { return { st: S.st, why: S.why, locked: locked, fs: fs, prefFs: prefFs, truefs: truefs, live: isLive(), status: $('status').textContent, ctl: !!S.ctl, longNext: longNext, rc: !$('rc').classList.contains('hidden'), help: helpOpen }; }, setState: function (j) { S = j; render(); paintStatus(); }, feed: function (v) { lastNative = Date.now(); feed(v); }, box: function () { var r = $('fbox').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }, frac: function (cx, cy) { var r = $('fbox').getBoundingClientRect(); return { x: (cx - r.left) / r.width, y: (cy - r.top) / r.height }; } };
 })();

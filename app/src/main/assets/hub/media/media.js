@@ -10,6 +10,7 @@
 (function () {
   'use strict';
   var LOCK_KMH = 30, UNLOCK_KMH = 25, UNLOCK_HOLD_MS = 6000, FRESH_MS = 10000;
+  var SL = window.CarHubSpeedLock || { enabled: function () { return true; }, onChange: function () {} };   // /common/speedlock.js: «נעילת נסיעה» (הגדרות)
   var $ = function (id) { return document.getElementById(id); };
   var Q = new URLSearchParams(location.search);
   var SIM = Q.get('sim'); if (SIM && !/^(1|fast|perm|old|empty|web)$/.test(SIM)) SIM = '1';
@@ -145,6 +146,7 @@
   function speedKnown() { return !!SIM || kmh != null; }
   function fresh() { return !!SIM || Date.now() - lastFresh < FRESH_MS; }
   function evalLock() {
+    if (!SL.enabled()) { if (locked) { locked = false; belowSince = null; applyLock(); } paintChip(); return; }   // הנעילה כבויה בהגדרות
     var now = Date.now(), was = locked;
     if (kmh != null) {
       var hi = Math.max(kmh, rawKmh || 0);
@@ -157,14 +159,16 @@
     if (locked !== was) applyLock();
     paintChip();
   }
-  function setChip(cls, t) { var c = $('spd'); if (c.className !== 'chip ' + cls) c.className = 'chip ' + cls; if (c.textContent !== t) c.textContent = t; }
+  function setChip(cls, t) { if (!SL.enabled()) t += ' · 🔓 ללא נעילה'; var c = $('spd'); if (c.className !== 'chip ' + cls) c.className = 'chip ' + cls; if (c.textContent !== t) c.textContent = t; }
   function paintChip() {
     if (SIM) { setChip('sim', 'הדגמה · ' + Math.round(kmh == null ? 0 : kmh) + ' קמ"ש'); return; }
     if (kmh == null) { setChip('', 'מהירות לא ידועה'); return; }
     if (!fresh()) { setChip(locked ? 'lock' : '', locked ? 'וידאו נעול · אין GPS' : 'אין אות GPS'); return; }
     setChip(locked ? 'lock' : 'ok', Math.round(kmh) + ' קמ"ש' + (locked ? ' · וידאו נעול' : ''));
   }
-  setInterval(function () { if (!SIM) evalLock(); else paintChip(); }, 1000);
+  function simSync() { var want = SIM === 'fast' && SL.enabled(); if (want !== locked) { locked = want; applyLock(); } paintChip(); }
+  setInterval(function () { if (!SIM) evalLock(); else simSync(); }, 1000);
+  SL.onChange(function () { if (!SIM) evalLock(); else simSync(); });
   function isVideo() { return !!(cur && cur.type === 'video'); }
   function applyLock() { document.body.classList.toggle('locked', locked); paintPlayer(); renderMain(); }
 
@@ -970,7 +974,7 @@
     });
     document.addEventListener('visibilitychange', function () { if (!document.hidden && hasMedia && !SIM && mode === 'perm') { readAccess(); if (access.audio || access.video) boot(); } });
 
-    if (SIM) { kmh = rawKmh = SIM === 'fast' ? 62 : 0; lastFresh = Date.now(); locked = SIM === 'fast'; document.body.classList.toggle('locked', locked); }
+    if (SIM) { kmh = rawKmh = SIM === 'fast' ? 62 : 0; lastFresh = Date.now(); locked = SIM === 'fast' && SL.enabled(); document.body.classList.toggle('locked', locked); }
     boot(); paintChip();
   }
   function afterLoad() {

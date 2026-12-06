@@ -2,7 +2,7 @@
 html.mr,body.mr{background:#07090d;height:100%;overflow:hidden}
 body.mr{display:flex;flex-direction:column;background:radial-gradient(120% 70% at 50% 0%,#10233a 0%,#0a1220 48%,#07090d 100%)}
 body.mr .top{position:relative;z-index:30;gap:2vw;flex:0 0 auto}
-body.mr .top h1{font-size:4vh;margin:0;white-space:nowrap}
+body.mr .top h1{font-size:4vh;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 body.mr .top .btn{font-size:3.6vh;padding:1.6vh 3vh;min-height:max(8.5vh,56px);white-space:nowrap}
 .hidden{display:none!important}
 .cic{font-size:9vh;line-height:1.1}
@@ -25,11 +25,14 @@ body.mr .top .btn{font-size:3.6vh;padding:1.6vh 3vh;min-height:max(8.5vh,56px);w
 .ctl .btn{flex:0 1 40vw;font-size:3.6vh;min-height:max(9vh,58px);font-weight:800}
 .ctl .btn.stop{background:#5a1a1a}
 .note{font-size:2.4vh;opacity:.6;text-align:center}
-body.notlive .ctl .btn.fsb,body.notlive .ctl .btn.stop{opacity:.35;pointer-events:none}
-/* מסך מלא: המסגרת על כל המסך; לחיצה מציגה ✕ */
-.fs-exit{position:fixed;top:2vh;left:2vw;z-index:60;font-size:5vh;min-width:max(11vh,70px);min-height:max(11vh,70px);border-radius:50%;background:#000a!important;border:.3vh solid #fff6}
-body.fs .top,body.fs .ctl,body.fs .note,body.fs .status{display:none!important}
-body.fs .stage{position:fixed;inset:0;padding:0;z-index:50;background:#000}
+body.notlive .ctl .btn.stop{opacity:.35;pointer-events:none}
+#fsBtn.act{background:#1f6feb}
+/* מסך מלא: מסתירים את שורת השליטה, הסטטוס וההערות. משאירים פס עליון דק (בית + יציאה),
+   כי שכבת ה-TextureView של האפליקציה מכסה את #fbox ואי אפשר ללחוץ על כפתור שצף מעל התמונה. */
+body.fs .ctl,body.fs .note,body.fs .status{display:none!important}
+body.fs .top{height:auto;padding:.7vh 1.6vw;gap:1.4vw}
+body.fs .top h1{display:none}
+body.fs .stage{padding:0 1vw .6vh;gap:.6vh}
 body.fs .fbox{border-radius:0;box-shadow:none}
 /* 2.19: שליטה מהרכב + סאונד */
 .rc{display:flex;gap:1vw;width:100%;justify-content:center;align-items:center;flex-wrap:nowrap}
@@ -45,3 +48,8 @@ body.noctl .rc .btn.k{display:none}
 .help ol{margin:.8vh 0;padding-inline-start:4vh}
 .help .eb{margin-top:.6vh}
 body.fs .rc,body.fs .help{display:none!important}
+/* 2.20: מסך מלא אמיתי – האפליקציה נותנת את כל המשטח; אין שום כפתור שלנו */
+body.fs.truefs .top{display:none!important}
+body.fs.truefs .stage{padding:0;gap:0}
+.fs-hint{position:fixed;top:3vh;left:50%;transform:translateX(-50%);z-index:70;background:#000c;color:#fff;font-size:3.2vh;font-weight:800;padding:1.4vh 3vh;border-radius:3vh;pointer-events:none;transition:opacity .6s;white-space:nowrap}
+.fs-hint.fade{opacity:0}
