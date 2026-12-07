@@ -40,6 +40,20 @@
     <p class="note">ההקראה נעשית פעם אחת בלבד לכל נסיעה (או לכל יום), רק כשהאפליקציה פתוחה בדף שמקבל מיקום, ואפשר לעצור אותה בכפתור «עצור». אם האפליקציה נפתחת כשכבר נוסעים – לא תהיה הקראה באמצע הדרך. אפשר גם להקריא ידנית מהמשבצת «תפילת הדרך».</p>
   </section>
 
+  <section class="card" id="srCard">
+    <div class="ch">
+      <div class="ct"><span class="cic">🕯️</span><div><b>תזכורת שבת</b><span id="srState" class="stt">60 דק׳ לפני</span></div></div>
+    </div>
+    <p class="desc">בערב שבת ובערב חג, כשהאפליקציה פתוחה, תוצג הודעה ותוקרא בקול כמה דקות לפני הדלקת הנרות. ברירת מחדל: 60 דקות.</p>
+    <div class="seg" id="srSeg" role="radiogroup" aria-label="תזכורת לפני הדלקת נרות">
+      <button type="button" class="opt" data-m="off" role="radio" aria-checked="false">כבויה</button>
+      <button type="button" class="opt" data-m="30" role="radio" aria-checked="false">30 דק׳ לפני</button>
+      <button type="button" class="opt" data-m="60" role="radio" aria-checked="true">60 דק׳ לפני</button>
+      <button type="button" class="opt" data-m="90" role="radio" aria-checked="false">90 דק׳ לפני</button>
+    </div>
+    <p class="note">פעם אחת ביום, ולא בדפי YouTube, מוזיקה וקריוקי. הזמנים מ-Hebcal לפי מיקום הרכב (אחרת אשקלון), ובלי אינטרנט — חישוב מקומי משוער. פרטים בריבוע «יהדות» ← «תזכורת שבת».</p>
+  </section>
+
   <section class="card" id="htCard">
     <div class="ch">
       <div class="ct"><span class="cic">🏠</span><div><b>אייקונים במסך הראשי</b><span id="htState" class="stt">הכול מוצג</span></div></div>
@@ -66,6 +80,6 @@
 <script src="/common/fullscreen.js"></script>
 <script src="/common/speedlock.js"></script>
 <script src="/common/hometiles.js"></script>
-<script src="/common/driveprayer.js"></script>
+<script src="/common/driveprayer.js"></script><script src="/common/shabbatreminder.js"></script>
 <script src="/settings/settings.js"></script>
 </body></html>

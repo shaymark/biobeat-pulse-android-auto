@@ -1,0 +1,48 @@
+<!doctype html><html lang="he" dir="rtl" class="yh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>תהילים</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/yahadut/yh.css"><link rel="stylesheet" href="/tehilim/tehilim.css">
+</head><body class="yh">
+<div class="top">
+  <button class="btn" type="button" id="homeBtn">יהדות ▶</button>
+  <h1>📜 תהילים</h1>
+  <div class="sp"></div>
+  <button class="btn play" type="button" id="readBtn">🔊 הקרא</button>
+</div>
+<main class="wrap">
+  <section class="card" id="today">
+    <div class="kick" id="kick">תהילים של היום</div>
+    <div class="big" id="lbl">…</div>
+    <div class="sub" id="sub"></div>
+    <div class="row" id="todayChips"></div>
+    <div class="row">
+      <span class="lbl">מחזור:</span>
+      <button class="btn tog" type="button" id="modeM">חודשי</button>
+      <button class="btn tog" type="button" id="modeW">שבועי</button>
+      <button class="btn" type="button" id="derechBtn">🛣️ פרק לדרך (קכ״א)</button>
+      <button class="btn" type="button" id="derech2Btn">🛡️ צ״א</button>
+      <button class="btn" type="button" id="pickBtn">בחר פרק…</button>
+    </div>
+  </section>
+  <section class="card hidden" id="picker"><h2>כל הפרקים</h2><div class="row" id="pickGrid"></div></section>
+  <section class="card" id="reader" aria-label="פרק תהילים">
+    <h2 id="chTitle"></h2>
+    <div id="verses"></div>
+    <div class="row nav">
+      <button class="btn" type="button" id="prevBtn">▶ פרק קודם</button>
+      <button class="btn" type="button" id="nextBtn">פרק הבא ◀</button>
+      <button class="btn" type="button" id="allBtn">🔊 כל פרקי היום</button>
+    </div>
+  </section>
+  <p class="note" id="note"></p>
+  <p class="src" id="src"></p>
+</main>
+<div id="toast" class="toast hidden"></div>
+<script src="/common/fullscreen.js"></script>
+<script src="/common/speech.js"></script>
+<script src="/parsha/hcal.js"></script>
+<script src="/yahadut/yh.js"></script>
+<script src="/tehilim/plan.js"></script>
+<script src="/tehilim/data.js"></script>
+<script src="/tehilim/tehilim.js"></script>
+<script src="/common/shabbatreminder.js"></script>
+</body></html>

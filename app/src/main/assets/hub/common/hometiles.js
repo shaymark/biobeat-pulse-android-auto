@@ -8,6 +8,8 @@
          CarHubHomeTiles.showAll()        -> מציג הכול
          CarHubHomeTiles.apply(root?)     -> מוסיף/מסיר .hid על [data-tile]
          CarHubHomeTiles.onChange(fn)     -> fn(hidden[]) בכל שינוי (גם בסקירה כל שנייה)
+   v2.25: «תפילת הדרך» ו«פרשת השבוע» עברו לתוך התיקייה «יהדות» (id: judaism). מיגרציה: מזהים לא מוכרים (כולל tefila/parsha הישנים) נמחקים מהאחסון
+   פעם אחת; אם שניהם היו מוסתרים — התיקייה «יהדות» מוסתרת (הסתרת התיקייה מסתירה את כל הריבועים שבתוכה).
    מסך הרכב ומסך הטלפון חולקים אחסון; הסנכרון כמו ב-speedlock (BroadcastChannel + storage). */
 (function () {
   'use strict';
@@ -29,17 +31,18 @@
     { id: 'memory', ic: '🃏', name: 'זיכרון' },
     { id: '2048', ic: '🔢', name: '2048' },
     { id: 'sushi', ic: '🍣', name: 'סושי על השולחן' },
-    { id: 'tefila', ic: '🤲', name: 'תפילת הדרך' },
-    { id: 'parsha', ic: '📖', name: 'פרשת השבוע' },
+    { id: 'judaism', ic: '🕍', name: 'יהדות' },
     { id: 'settings', ic: '⚙️', name: 'הגדרות', locked: true }
   ];
+  var KNOWN = {}; CATALOG.forEach(function (c) { KNOWN[c.id] = 1; });
+  var RETIRED_GROUP = { judaism: ['tefila', 'parsha'] };   // ריבועים שעברו לתיקייה
   var listeners = [], last = '', mem = null, bc = null;
 
   function norm(arr) {
     var out = [], seen = {};
     (Array.isArray(arr) ? arr : []).forEach(function (id) {
       id = String(id == null ? '' : id);
-      if (!id || id === SETTINGS_ID || seen[id]) return;
+      if (!id || id === SETTINGS_ID || seen[id] || !KNOWN[id]) return;
       seen[id] = 1;
       out.push(id);
     });
@@ -68,6 +71,21 @@
     var h = read(), k = keyOf(h);
     if (k !== last) { last = k; fire(h); }
   }
+  // מיגרציה חד־פעמית של v2.24 -> v2.25 (תפילת הדרך + פרשת השבוע -> יהדות)
+  function migrate() {
+    try {
+      var v = localStorage.getItem(KEY); if (!v) return;
+      var j = JSON.parse(v), raw = Array.isArray(j) ? j : (j && Array.isArray(j.h) ? j.h : null);
+      if (!raw) return;
+      var out = norm(raw);
+      Object.keys(RETIRED_GROUP).forEach(function (g) {
+        var all = RETIRED_GROUP[g].every(function (id) { return raw.indexOf(id) >= 0; });
+        if (all && out.indexOf(g) < 0) out.push(g);
+      });
+      if (JSON.stringify(out) !== JSON.stringify(raw)) { mem = out; localStorage.setItem(KEY, JSON.stringify(out)); }
+    } catch (e) {}
+  }
+  migrate();
   last = keyOf(read());
   try { if (window.BroadcastChannel) { bc = new BroadcastChannel(CH); bc.onmessage = check; } } catch (e) {}
   window.addEventListener('storage', function (e) { if (!e || e.key === KEY || e.key === null) check(); });

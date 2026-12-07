@@ -127,7 +127,7 @@
   $('prevBtn').addEventListener('click', function () { go(offset - 1); });
   $('nextBtn').addEventListener('click', function () { go(offset + 1); });
   $('nowBtn').addEventListener('click', function () { go(0); });
-  $('homeBtn').addEventListener('click', function () { CarHubSpeech.stop(); location.href = '/'; });
+  $('homeBtn').addEventListener('click', function () { CarHubSpeech.stop(); location.href = '/yahadut/'; });
   CarHubSpeech.onChange(paintPlay);
   window.addEventListener('pagehide', function () { CarHubSpeech.stop(); });
   var prev = window.__aaTtsEvent;

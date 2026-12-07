@@ -34,7 +34,7 @@
     return String(t == null ? '' : t)
       .replace(/<[^>]*>/g, ' ')
       .replace(/[\u0591-\u05BD\u05BF-\u05C7]/g, '')   // nikud + taamim (keeps maqaf)
-      .replace(/ה׳|ה'/g, 'השם')
+      .replace(/ה׳|ה'|יהוה/g, 'השם')
       .replace(/־/g, ' ')
       .replace(/[()\[\]]/g, ' ')
       .replace(/\s+/g, ' ').trim();

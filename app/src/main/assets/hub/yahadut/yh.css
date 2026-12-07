@@ -1,0 +1,41 @@
+/* עיצוב משותף לריבועי «יהדות» (גלילה אחת, כפתורים גדולים; קלט ברכב: click בלבד) */
+html.yh,body.yh{overflow-x:hidden;overflow-y:auto;height:auto;min-height:100%;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none}
+body.yh::-webkit-scrollbar,html.yh::-webkit-scrollbar{display:none}
+body.yh .top{position:sticky;top:0;z-index:5;background:linear-gradient(#0b0f17 80%,rgba(11,15,23,0))}
+.hidden{display:none!important}
+.wrap{max-width:min(94vw,1100px);margin:0 auto;padding:1vh 3vw 9vh}
+.card{background:#141b2a;border:.3vh solid #1f2a40;border-radius:3vh;padding:3vh 4vh;box-shadow:0 1vh 4vh rgba(0,0,0,.4);margin-bottom:2.4vh}
+.card h2{font-size:3.4vh;font-weight:800;color:#f5c04a;margin-bottom:1.2vh}
+.card p,.card .tx{font-size:4.2vh;line-height:1.6;font-weight:600;text-wrap:pretty}
+.card .ver{font-size:4.5vh;line-height:1.7;font-weight:600;margin:0 0 .8vh}
+.card .ver sup,.card .vn{font-size:2.4vh;color:#9fd0ff;font-weight:800;margin-inline-end:.8vh;vertical-align:baseline}
+.sub{font-size:3vh;opacity:.78;margin-bottom:1.6vh;line-height:1.4}
+.src{margin-top:1.6vh;font-size:2.6vh;line-height:1.45;opacity:.66}
+.note{margin-top:1.2vh;font-size:2.6vh;line-height:1.45;opacity:.66}
+.src a{color:#9fd0ff}
+.btn.play{background:#3a7bfd;font-size:3.8vh;min-height:9vh;white-space:nowrap}
+.btn.play.on{background:#e53950}
+.btn.tog{background:#1c2433;font-size:3.4vh;min-height:9vh;white-space:nowrap}
+.btn.tog.on{background:#17402b;color:#8df0b3}
+.row{display:flex;flex-wrap:wrap;gap:1.6vh;margin:0 0 2.4vh;align-items:center}
+.row .btn{font-size:3.4vh;min-height:8.5vh;padding:1.2vh 2.6vh;white-space:nowrap}
+.row .btn.sel{background:#3a7bfd}
+.row .lbl{font-size:3.2vh;font-weight:800;opacity:.85}
+.toast{position:fixed;top:15vh;left:50%;transform:translateX(-50%);background:#1c2433;padding:2vh 4vh;border-radius:3vh;font-size:3.4vh;font-weight:700;z-index:20;max-width:90vw;text-align:center;box-shadow:0 1vh 3vh rgba(0,0,0,.5)}
+.kick{font-size:3vh;font-weight:800;color:#f5c04a}
+.big{font-size:6.4vh;font-weight:800;line-height:1.15;margin:.4vh 0}
+.zrow{display:flex;justify-content:space-between;align-items:baseline;gap:2vh;padding:1.2vh 0;border-bottom:.2vh solid #1f2a40;font-size:3.8vh;font-weight:700}
+.zrow:last-child{border-bottom:0}
+.zrow .zt{font-variant-numeric:tabular-nums;color:#fff;direction:ltr;unicode-bidi:isolate}
+.zrow.hl{color:#ffd98a}.zrow.hl .zt{color:#ffd98a}
+.zrow.past{opacity:.5}
+.tag{display:inline-block;font-size:2.6vh;font-weight:800;border-radius:2vh;padding:.4vh 1.6vh;background:#26324a;margin-inline-start:1vh}
+.tag.warn{background:#5a3d1f;color:#ffd98a}
+.seg{display:flex;flex-wrap:wrap;gap:1.2vh}
+.seg .opt{background:#1c2433;color:#fff;border:0;border-radius:2vh;font:800 3.4vh system-ui,Arial,sans-serif;padding:1.2vh 2.8vh;min-height:8.5vh}
+.seg .opt.on{background:#3a7bfd}
+bdi{unicode-bidi:isolate}
+@media (max-width:900px){.top{gap:1.2vw}.top .btn{white-space:nowrap;padding:1.2vh 2.4vw}.top h1{white-space:nowrap;font-size:min(5vh,6vw)}.btn.play{font-size:3.2vh;padding:1.2vh 2.2vh}.btn.tog{font-size:2.8vh;padding:1.2vh 2vh}.card p,.card .tx{font-size:min(4.2vh,5vw)}.card .ver{font-size:min(4.5vh,5.4vw)}.big{font-size:min(6.4vh,8vw)}.zrow{font-size:min(3.8vh,4.8vw)}.row .btn{font-size:min(3.4vh,4.2vw);padding:1.2vh 2.2vw}}
+/* מסך צר (אנכי): הכותרת יורדת שורה במקום לגלוש */
+@media (max-width:760px){body.yh .top{flex-wrap:wrap;height:auto;min-height:13vh;padding:1vh 3vw;gap:1vh 2vw}body.yh .top h1{font-size:min(4vh,5.6vw);min-width:0;flex:1 1 auto}body.yh .top .sp{display:none}body.yh .top .btn{font-size:min(3.2vh,4.4vw);padding:1vh 2.4vw;min-height:7vh}}
+.src,.src a,.note,.card{overflow-wrap:anywhere;min-width:0}.wrap,.card{max-width:100%}

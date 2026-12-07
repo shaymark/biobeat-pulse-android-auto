@@ -23,3 +23,4 @@ body.ps .top{position:sticky;top:0;z-index:5;background:linear-gradient(#0b0f17 
 .src a{color:#9fd0ff}
 .toast{position:fixed;top:15vh;left:50%;transform:translateX(-50%);background:#1c2433;padding:2vh 4vh;border-radius:3vh;font-size:3.4vh;font-weight:700;z-index:20;max-width:90vw;text-align:center;box-shadow:0 1vh 3vh rgba(0,0,0,.5)}
 @media (max-width:900px){.top{gap:1.2vw}.top .btn{white-space:nowrap;padding:1.2vh 2.4vw}.top h1{white-space:nowrap}.btn.play{font-size:3.2vh;padding:1.2vh 2.2vh}.top h1{font-size:min(5vh,6vw)}.ttl{font-size:min(9vh,11vw)}.card p{font-size:min(4.2vh,5.2vw)}.wk .btn{font-size:min(3.2vh,4vw);padding:1.2vh 1.4vh}}
+@media (max-width:760px){body.ps .top{flex-wrap:wrap;height:auto;min-height:13vh;padding:1vh 3vw;gap:1vh 2vw}body.ps .top h1{font-size:min(4vh,5.6vw);min-width:0;flex:1 1 auto}body.ps .top .sp{display:none}body.ps .top .btn{font-size:min(3.2vh,4.4vw);padding:1vh 2.4vw;min-height:7vh}}

@@ -1,0 +1,6 @@
+.chip{background:#1c2433;color:#fff;border:0;border-radius:2vh;font:800 3.4vh system-ui,Arial,sans-serif;padding:1.1vh 2.4vh;min-height:8vh;min-width:8vh}
+.chip.sel{background:#3a7bfd}
+.chip.small{font-size:3vh;min-width:7.4vh;min-height:7.4vh;padding:.8vh 1.4vh}
+#chTitle{font-size:4vh}
+#verses .ver{font-family:"Frank Ruehl CLM","David","Times New Roman",serif,system-ui}
+.nav{margin-top:2vh;margin-bottom:0}

@@ -40,7 +40,7 @@
     setRet(!getRet()); paintRet();
     if (CarHubSpeech.playing() === 'tefila') CarHubSpeech.stop();
   });
-  $('homeBtn').addEventListener('click', function () { CarHubSpeech.stop(); location.href = '/'; });
+  $('homeBtn').addEventListener('click', function () { CarHubSpeech.stop(); location.href = '/yahadut/'; });
   CarHubSpeech.onChange(paintPlay);
   window.addEventListener('pagehide', function () { CarHubSpeech.stop(); });
   // 'nolang' = אין קול עברי ב-TTS של הטלפון

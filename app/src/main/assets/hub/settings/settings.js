@@ -110,5 +110,19 @@
   if (DP) DP.onChange(paintDp);
   paintDp();
 
+  // ---------- תזכורת שבת ----------
+  var SR = window.CarHubShabbatRem, SR_LBL = { off: 'כבויה', '30': '30 דק׳ לפני', '60': '60 דק׳ לפני', '90': '90 דק׳ לפני' };
+  function paintSr() {
+    var m = SR ? SR.mode() : 'off';
+    $('srState').textContent = SR_LBL[m]; $('srState').classList.toggle('off', m === 'off');
+    Array.prototype.forEach.call($('srSeg').querySelectorAll('.opt'), function (b) { b.setAttribute('aria-checked', b.getAttribute('data-m') === m ? 'true' : 'false'); });
+  }
+  $('srSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('.opt'); if (!b || !SR) return;
+    SR.setMode(b.getAttribute('data-m')); paintSr();
+  });
+  if (SR) SR.onChange(paintSr);
+  paintSr();
+
   window.__st = { on: function () { return SL.enabled(); }, dlg: function () { return !$('dlg').classList.contains('hidden'); }, hidden: function () { return HT.hidden(); } };
 })();

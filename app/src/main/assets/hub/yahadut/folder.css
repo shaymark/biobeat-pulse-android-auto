@@ -1,0 +1,8 @@
+/* תיקיית «יהדות»: אותו סגנון ריבועים של מסך הבית */
+.j1{background:linear-gradient(135deg,#2e9e6b,#0d3b2e)}
+.j2{background:linear-gradient(135deg,#8e6bbf,#2a1850)}
+.j3{background:linear-gradient(135deg,#d9822b,#5a2a0a)}
+.j4{background:linear-gradient(135deg,#e8b84a,#7a3b00)}
+.j5{background:linear-gradient(135deg,#3a8fd9,#12306a)}
+.j6{background:linear-gradient(135deg,#d96fa8,#4a1a70)}
+.j2.long b,.j4.long b,.j6.long b{font-size:calc(var(--tile)*.112)}

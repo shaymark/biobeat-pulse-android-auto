@@ -1,0 +1,38 @@
+<!doctype html><html lang="he" dir="rtl" class="yh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>זמנים</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/yahadut/yh.css">
+</head><body class="yh">
+<div class="top">
+  <button class="btn" type="button" id="homeBtn">יהדות ▶</button>
+  <h1>🕰️ זמנים</h1>
+  <div class="sp"></div>
+  <button class="btn play" type="button" id="readBtn">🔊 הקרא</button>
+</div>
+<main class="wrap">
+  <section class="card" id="hero">
+    <div class="kick" id="kick">זמני היום</div>
+    <div class="big" id="ttl">…</div>
+    <div class="sub" id="sub"></div>
+    <div class="row">
+      <button class="btn" type="button" id="prevBtn">▶ יום קודם</button>
+      <button class="btn" type="button" id="todayBtn">היום</button>
+      <button class="btn" type="button" id="nextBtn">יום הבא ◀</button>
+    </div>
+  </section>
+  <section class="card" id="shab">
+    <h2 id="shTitle">🕯️ הדלקת נרות והבדלה</h2>
+    <div id="shRows"></div>
+  </section>
+  <section class="card" id="zl"><div id="rows"></div></section>
+  <p class="note" id="note"></p>
+  <p class="src" id="src"></p>
+</main>
+<div id="toast" class="toast hidden"></div>
+<script src="/common/fullscreen.js"></script>
+<script src="/common/speech.js"></script>
+<script src="/parsha/hcal.js"></script>
+<script src="/common/zcalc.js"></script>
+<script src="/yahadut/yh.js"></script>
+<script src="/common/shabbatreminder.js"></script>
+<script src="/zmanim/zmanim.js"></script>
+</body></html>

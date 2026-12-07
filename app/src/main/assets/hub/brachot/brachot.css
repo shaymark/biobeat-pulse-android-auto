@@ -1,0 +1,8 @@
+.chip{background:#1c2433;color:#fff;border:0;border-radius:2vh;font:800 3.2vh system-ui,Arial,sans-serif;padding:1.1vh 2.4vh;min-height:8vh}
+.chip.sel{background:#3a7bfd}
+.bcard h2{font-size:3.6vh}
+.bcard .when{font-size:3vh;line-height:1.5;opacity:.82;margin-bottom:1.4vh}
+.bcard .bl{font-size:4.8vh;line-height:1.75;font-weight:700;color:#fff;margin:.6vh 0}
+.bcard .ans{font-size:3.8vh;line-height:1.6;color:#ffd98a;margin-top:1vh}
+.bcard .ref{font-size:2.6vh;opacity:.66;margin-top:1.2vh}
+@media (max-width:900px){.bcard .bl{font-size:min(4.8vh,5.6vw)}.bcard .ans{font-size:min(3.8vh,4.6vw)}}

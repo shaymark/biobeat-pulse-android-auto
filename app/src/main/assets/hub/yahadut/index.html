@@ -1,0 +1,29 @@
+<!doctype html><html lang="he" dir="rtl" class="home yh-folder"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>יהדות</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/yahadut/yh.css"><link rel="stylesheet" href="/yahadut/folder.css">
+</head><body class="home">
+<div class="top">
+  <button class="btn" type="button" id="homeBtn">בית ▶</button>
+  <h1>🕍 יהדות</h1>
+  <div class="sp"></div>
+  <div id="clock"></div>
+</div>
+<main class="grid" id="grid">
+  <a class="tile t19" data-sub="tefila" href="/tefila/"><div class="ic">🤲</div><b>תפילת הדרך</b><span>נוסח והקראה בקול</span></a>
+  <a class="tile t20" data-sub="parsha" href="/parsha/"><div class="ic">📖</div><b>פרשת השבוע</b><span id="psSub">תקציר והקראה</span></a>
+  <a class="tile j1" data-sub="tehilim" href="/tehilim/"><div class="ic">📜</div><b>תהילים</b><span id="thSub">פרק יומי · פרק לדרך</span></a>
+  <a class="tile j2 long" data-sub="halacha" href="/halacha/"><div class="ic">⚖️</div><b>הלכה יומית</b><span id="hlSub">כולל הלכות דרך</span></a>
+  <a class="tile j3" data-sub="zmanim" href="/zmanim/"><div class="ic">🕰️</div><b>זמנים</b><span id="zmSub">הדלקת נרות והבדלה</span></a>
+  <a class="tile j4 long" data-sub="shabbat" href="/shabbat/"><div class="ic">🕯️</div><b>תזכורת שבת</b><span id="shSub">הדלקת נרות</span></a>
+  <a class="tile j5" data-sub="limud" href="/limud/"><div class="ic">📚</div><b>לימוד יומי</b><span id="ldSub">דף יומי · רמב״ם</span></a>
+  <a class="tile j6 long" data-sub="brachot" href="/brachot/"><div class="ic">🌈</div><b>ברכות לדרך</b><span>הגומל, ברק, קשת ועוד</span></a>
+</main>
+<script src="/common/fullscreen.js"></script>
+<script>function c(){var d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}c();setInterval(c,10000);document.getElementById('homeBtn').addEventListener('click',function(){location.href='/'})</script>
+<script src="/parsha/hcal.js"></script><script src="/parsha/parsha-data.js"></script><script src="/parsha/calc.js"></script>
+<script src="/common/zcalc.js"></script><script src="/tehilim/plan.js"></script><script src="/limud/dafyomi.js"></script>
+<script src="/yahadut/yh.js"></script>
+<script src="/yahadut/folder.js"></script>
+<script src="/common/driveprayer.js"></script>
+<script src="/common/shabbatreminder.js"></script>
+</body></html>
