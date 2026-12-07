@@ -87,7 +87,10 @@ class CarWebRenderer(
         presentation = null
         vd?.release()
         width = w; height = h; dpi = d
-        visibleArea = null; stableArea = null
+        // Areas the host reported for the old size are stale; keep them only if they still fit the new surface (the host
+        // may report them before this call), and let relayout() clamp. A fresh report follows any real change.
+        if (visibleArea?.let { it.right > w || it.bottom > h } == true) visibleArea = null
+        if (stableArea?.let { it.right > w || it.bottom > h } == true) stableArea = null
         content.set(0, 0, w, h)
         val dm = carContext.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
         val created = dm.createVirtualDisplay(
@@ -96,6 +99,7 @@ class CarWebRenderer(
         )
         virtualDisplay = created
         showPresentation(created.display, saved)
+        relayout(force = true)   // apply the reported visible/stable area (split view) to the new display
     }
 
     private fun showPresentation(display: Display, saved: Bundle?) {
@@ -133,7 +137,7 @@ class CarWebRenderer(
         fun arr(r: Rect?) = r?.let { intArrayOf(it.left, it.top, it.right, it.bottom) }
         val tg = LayoutMath.target(width, height, arr(visibleArea), arr(stableArea), fullscreen)
         val cur = intArrayOf(content.left, content.top, content.right, content.bottom)
-        if (!LayoutMath.shouldRelayout(cur, tg, width, height, force, RELAYOUT_MIN_FRACTION)) return
+        if (!LayoutMath.shouldRelayout(cur, tg, width, height, force, if (fullscreen) FS_RELAYOUT_MIN_FRACTION else RELAYOUT_MIN_FRACTION)) return
         val target = Rect(tg[0], tg[1], tg[2], tg[3])
         Log.i(TAG, "relayout content $content -> $target (fullscreen=$fullscreen)")
         finishDrag()
@@ -543,6 +547,7 @@ class CarWebRenderer(
         private const val KEY_URL = "aawebview.url"
         private const val STICK_RADIUS_DP = 52f   // City Pulse knob travel (kk = 52 CSS px)
         private const val WALK_IDLE_MS = 900L
+        private const val FS_RELAYOUT_MIN_FRACTION = 0.10f   // fullscreen target only changes by split cuts (>= 15%)
         private const val RELAYOUT_MIN_FRACTION = 0.20f   // split view removes ~30-50%; action strip ~10-15%
         private const val LOOK_IDLE_MS = 180L
         private const val INPUT_IDLE_MS = 150L

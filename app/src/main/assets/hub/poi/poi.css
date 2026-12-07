@@ -64,3 +64,6 @@ body{direction:rtl}
 @media (max-width:900px){.top{gap:1.4vw;padding:0 2vw}.top h1{font-size:4.6vh}.top .btn{font-size:3.2vh;padding:1.4vh 2.2vh}.chip{font-size:2.9vh;padding:1vh 1.8vh}}
 @media (max-width:620px){.top h1{display:none}}
 @media (max-width:700px){#simBtn{display:none}}
+/* 2.22: חצי מסך (שטח צר) – שורת הכפתורים עוברת לשורה שנייה במקום לצאת מהמסך */
+.top{flex-wrap:wrap;height:auto;min-height:13vh;row-gap:1vh;padding-top:1vh;padding-bottom:1vh}
+@media (max-width:1300px){.top .btn{font-size:3vh;padding:1.2vh 1.8vh;min-height:7vh}.chip{font-size:2.7vh}}

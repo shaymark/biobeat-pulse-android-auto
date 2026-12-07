@@ -66,3 +66,5 @@ body.mn .top{position:sticky;top:0;z-index:4;background:rgba(11,15,23,.92)}
 .pop.loss{color:#ff6b7d;text-shadow:0 .6vh 0 #6a0f1c,0 0 4vh #ff2040}
 .pop.small.loss{font-size:6vh;animation-duration:1s}
 .curve td.neg{color:#ff9aa8;font-weight:800}
+/* 2.22: חצי מסך – שורת הכפתורים עוברת לשורה שנייה במקום לצאת מהמסך */
+.top{flex-wrap:wrap;height:auto;min-height:13vh;row-gap:1vh;padding-top:1vh;padding-bottom:1vh}

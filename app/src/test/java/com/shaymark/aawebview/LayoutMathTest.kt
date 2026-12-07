@@ -15,9 +15,44 @@ class LayoutMathTest {
     @Test fun normalNoAreasIsFull() = assertArrayEquals(intArrayOf(0, 0, w, h), LayoutMath.target(w, h, null, null, false))
     @Test fun emptyVisibleIgnored() = assertArrayEquals(split, LayoutMath.target(w, h, intArrayOf(0, 0, 0, 0), split, false))
     @Test fun clampedToSurface() = assertArrayEquals(intArrayOf(0, 0, w, 700), LayoutMath.target(w, h, intArrayOf(-10, -5, 4000, 700), null, false))
-    @Test fun fullscreenAlwaysWholeSurface() {
-        assertArrayEquals(intArrayOf(0, 0, w, h), LayoutMath.target(w, h, vis, split, true))
-        assertArrayEquals(intArrayOf(0, 0, w, h), LayoutMath.target(w, h, null, null, true))
+    @Test fun fullscreenWithoutAreasIsWholeSurface() = assertArrayEquals(intArrayOf(0, 0, w, h), LayoutMath.target(w, h, null, null, true))
+    @Test fun fullscreenCoversThinActionStrip() = assertArrayEquals(intArrayOf(0, 0, w, h), LayoutMath.target(w, h, vis, null, true))
+    @Test fun fullscreenCoversThinStripOnAnySide() {
+        assertArrayEquals(intArrayOf(0, 0, w, h), LayoutMath.target(w, h, intArrayOf(150, 0, w, h), null, true))
+        assertArrayEquals(intArrayOf(0, 0, w, h), LayoutMath.target(w, h, intArrayOf(0, 60, w, h), null, true))
+        assertArrayEquals(intArrayOf(0, 0, w, h), LayoutMath.target(w, h, intArrayOf(0, 0, w, h - 90), null, true))
+    }
+    @Test fun fullscreenRespectsSplitView() {   // the other half belongs to another app: do not draw under it
+        assertArrayEquals(split, LayoutMath.target(w, h, split, null, true))
+        assertArrayEquals(split, LayoutMath.target(w, h, null, split, true))
+        assertArrayEquals(intArrayOf(0, 0, 960, h), LayoutMath.target(w, h, intArrayOf(0, 0, 960, h), null, true))
+    }
+    @Test fun fullscreenSplitPlusStripKeepsSplitCutOnly() {
+        // split cut on the left (600px) plus the strip at the right edge (220px = 11%): cover the strip, honour the cut
+        assertArrayEquals(intArrayOf(600, 0, w, h), LayoutMath.target(w, h, intArrayOf(600, 0, 1700, h), null, true))
+    }
+    @Test fun fullscreenTakesLargerInsetOfBothAreas() {
+        assertArrayEquals(split, LayoutMath.target(w, h, intArrayOf(0, 0, w, h), split, true))
+        assertArrayEquals(split, LayoutMath.target(w, h, split, intArrayOf(0, 0, w, h), true))
+    }
+    @Test fun fullscreenHalfScreenSizedSurfaces() {   // the host may also hand us a smaller surface outright
+        for ((sw, sh) in listOf(800 to 480, 640 to 720, 960 to 540)) {
+            assertArrayEquals(intArrayOf(0, 0, sw, sh), LayoutMath.target(sw, sh, null, null, true))
+            assertArrayEquals(intArrayOf(0, 0, sw, sh), LayoutMath.target(sw, sh, intArrayOf(0, 0, sw, sh), intArrayOf(0, 0, sw, sh), true))
+        }
+    }
+    @Test fun fullscreenBogusAreasFallBackToWhole() {
+        assertArrayEquals(intArrayOf(0, 0, w, h), LayoutMath.target(w, h, intArrayOf(0, 0, 0, 0), intArrayOf(500, 0, 400, h), true))
+    }
+    @Test fun fullscreenAreaOutsideSurfaceIsClamped() = assertArrayEquals(split, LayoutMath.target(w, h, intArrayOf(600, -5, 4000, 900), null, true))
+    @Test fun isSplitDetection() {
+        assertFalse(LayoutMath.isSplit(w, h, vis, null))
+        assertTrue(LayoutMath.isSplit(w, h, split, null))
+    }
+    @Test fun splitToFullAndBackRelayouts() {
+        val full = intArrayOf(0, 0, w, h)
+        assertTrue(LayoutMath.shouldRelayout(full, split, w, h, false, 0.10f))
+        assertTrue(LayoutMath.shouldRelayout(split, full, w, h, false, 0.10f))
     }
     @Test fun smallStripChangeIgnoredUnlessForced() {
         val full = intArrayOf(0, 0, w, h)
