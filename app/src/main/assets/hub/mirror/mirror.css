@@ -53,3 +53,10 @@ body.fs.truefs .top{display:none!important}
 body.fs.truefs .stage{padding:0;gap:0}
 .fs-hint{position:fixed;top:3vh;left:50%;transform:translateX(-50%);z-index:70;background:#000c;color:#fff;font-size:3.2vh;font-weight:800;padding:1.4vh 3vh;border-radius:3vh;pointer-events:none;transition:opacity .6s;white-space:nowrap}
 .fs-hint.fade{opacity:0}
+
+/* 2.23: כפתור מילוי / התאמה – בפס העליון, ובמסך מלא אמיתי ככפתור צף (מופיע בנגיעה ונעלם) */
+#fillBtn.act,#fillFab.act{background:#1f6feb}
+.fill-fab{position:fixed;top:2.2vh;inset-inline-end:2.4vw;z-index:80;font-size:3.2vh;font-weight:800;padding:1.2vh 2.4vh;min-height:max(8vh,52px);border-radius:3vh;background:#000c;color:#fff;border:.3vh solid #3a4558;transition:opacity .5s}
+body.fs.truefs .fill-fab:not(.hidden){display:block}
+.fill-fab.fade{opacity:0;pointer-events:none}
+@media (max-width:700px){body.mr .top .btn{font-size:3vh;padding:1.2vh 1.8vh;min-height:7vh}body.mr .top{flex-wrap:wrap;height:auto}}

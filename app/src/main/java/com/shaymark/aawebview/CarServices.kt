@@ -411,6 +411,9 @@ class CarJsBridge(private val webView: WebView) {
     /** up | down | mute | playpause on the phone's media stream (plays through the car while Android Auto is connected). */
     @JavascriptInterface fun smAudio(cmd: String) { main.post { if (MediaSupport.isTrusted(webView.url)) MirrorControl.audio(ctx, cmd) } }
 
+    /** 2.23: true = מילוי (cover the frame, crop overflow); false = התאמה (letterbox). Persisted on the device. */
+    @JavascriptInterface fun smFill(on: Boolean) { main.post { if (WebSetup.trusted(webView)) ScreenMirror.setFill(webView, on) } }
+
     // ---- 2.20: true fullscreen for the mirror page ----
     /** Mirror page asks for fullscreen. True when this is the car WebView (the app then hides its own buttons and
      *  gives the page the whole surface); false on the phone screen / not trusted (page keeps its own exit bar).

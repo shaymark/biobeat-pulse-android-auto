@@ -20,6 +20,21 @@ class MirrorMathTest {
     @Test fun fitExact() = assertArrayEquals(intArrayOf(1280, 720), MirrorMath.fit(1280, 720, 1920, 1080))
     @Test fun fitInvalid() = assertArrayEquals(intArrayOf(0, 0), MirrorMath.fit(0, 720, 1, 1))
 
+    // S24 landscape 1280x590 in a 1920x720 car (car is wider): fill covers the width and crops top/bottom (885 tall).
+    @Test fun fillLandscapePhoneInWideCarCropsTopBottom() = assertArrayEquals(intArrayOf(1920, 885), MirrorMath.fill(1920, 720, 1280, 590))
+    // S24 portrait 590x1280 in a wide car: fill covers the width and crops a large top/bottom band of the tall phone.
+    @Test fun fillPortraitPhoneInWideCarCropsTopBottom() = assertArrayEquals(intArrayOf(1920, 4165), MirrorMath.fill(1920, 720, 590, 1280))
+    // Box taller than a wide picture: fill covers the height and crops the sides.
+    @Test fun fillWideContentInTallBoxCropsSides() = assertArrayEquals(intArrayOf(2169, 1000), MirrorMath.fill(800, 1000, 1280, 590))
+    @Test fun fillMatchesFitWhenAspectsMatch() = assertArrayEquals(MirrorMath.fit(1280, 720, 1920, 1080), MirrorMath.fill(1280, 720, 1920, 1080))
+    @Test fun fillInvalid() = assertArrayEquals(intArrayOf(0, 0), MirrorMath.fill(0, 720, 1, 1))
+    @Test fun picturePicksFitOrFill() {
+        assertArrayEquals(MirrorMath.fit(1920, 720, 1280, 590), MirrorMath.picture(1920, 720, 1280, 590, false))
+        assertArrayEquals(MirrorMath.fill(1920, 720, 1280, 590), MirrorMath.picture(1920, 720, 1280, 590, true))
+    }
+    // Split-size frame (v2.22): fill is relative to the box the app was given, not the full car display.
+    @Test fun fillInSplitSizedBox() = assertArrayEquals(intArrayOf(1041, 480), MirrorMath.fill(800, 480, 1280, 590))
+
     @Test fun dpiScalesWithSize() = assertEquals(246, MirrorMath.dpi(450, 2340, 1280))
     @Test fun dpiClamped() { assertEquals(80, MirrorMath.dpi(100, 4000, 100)); assertEquals(160, MirrorMath.dpi(0, 1, 1)) }
 

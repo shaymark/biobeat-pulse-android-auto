@@ -21,6 +21,19 @@ object MirrorMath {
         return intArrayOf(maxOf(1, w), maxOf(1, h))
     }
 
+    /** Smallest [contentW]:[contentH] rectangle that covers [boxW]x[boxH] (may overflow; center-crop). */
+    fun fill(boxW: Int, boxH: Int, contentW: Int, contentH: Int): IntArray {
+        if (boxW <= 0 || boxH <= 0 || contentW <= 0 || contentH <= 0) return intArrayOf(0, 0)
+        val ar = contentW.toDouble() / contentH
+        var w = boxW; var h = Math.round(boxW / ar).toInt()
+        if (h < boxH) { h = boxH; w = Math.round(boxH * ar).toInt() }
+        return intArrayOf(maxOf(1, w), maxOf(1, h))
+    }
+
+    /** [fit] or [fill] according to [fillMode]. */
+    fun picture(boxW: Int, boxH: Int, contentW: Int, contentH: Int, fillMode: Boolean): IntArray =
+        if (fillMode) fill(boxW, boxH, contentW, contentH) else fit(boxW, boxH, contentW, contentH)
+
     /** Density for the capture display, scaled with the size so text keeps the phone's layout. */
     fun dpi(phoneDpi: Int, phoneLong: Int, capLong: Int): Int {
         if (phoneDpi <= 0 || phoneLong <= 0 || capLong <= 0) return 160
@@ -34,23 +47,24 @@ object MirrorMath {
 
     /**
      * A tap at fraction [fx],[fy] (0..1) of the mirror frame [boxW]x[boxH] -> fraction of the captured picture
-     * [capW]x[capH], which is letterboxed (centered, aspect kept) inside the frame. Null when the tap hit a black bar.
+     * [capW]x[capH], which is letterboxed (centered, aspect kept) inside the frame, or center-cropped when [fillMode]
+     * is true. Null when the tap hit a black bar (fit only). In fill mode every tap inside the frame hits the picture.
      */
-    fun boxToContent(boxW: Int, boxH: Int, capW: Int, capH: Int, fx: Double, fy: Double): DoubleArray? {
+    fun boxToContent(boxW: Int, boxH: Int, capW: Int, capH: Int, fx: Double, fy: Double, fillMode: Boolean = false): DoubleArray? {
         if (!fx.isFinite() || !fy.isFinite()) return null
-        val f = fit(boxW, boxH, capW, capH)
+        val f = picture(boxW, boxH, capW, capH, fillMode)
         if (boxW <= 0 || boxH <= 0 || f[0] <= 1 || f[1] <= 1) return null
         val offX = (boxW - f[0]) / 2.0; val offY = (boxH - f[1]) / 2.0
         val nx = (fx * boxW - offX) / f[0]; val ny = (fy * boxH - offY) / f[1]
         val eps = 1e-9
-        if (nx < -eps || ny < -eps || nx > 1 + eps || ny > 1 + eps) return null
+        if (!fillMode && (nx < -eps || ny < -eps || nx > 1 + eps || ny > 1 + eps)) return null
         return doubleArrayOf(nx.coerceIn(0.0, 1.0), ny.coerceIn(0.0, 1.0))
     }
 
-    /** A drag of [dfx],[dfy] (fractions of the frame) -> the same drag as fractions of the letterboxed picture. */
-    fun deltaToContent(boxW: Int, boxH: Int, capW: Int, capH: Int, dfx: Double, dfy: Double): DoubleArray? {
+    /** A drag of [dfx],[dfy] (fractions of the frame) -> the same drag as fractions of the (fit or filled) picture. */
+    fun deltaToContent(boxW: Int, boxH: Int, capW: Int, capH: Int, dfx: Double, dfy: Double, fillMode: Boolean = false): DoubleArray? {
         if (!dfx.isFinite() || !dfy.isFinite()) return null
-        val f = fit(boxW, boxH, capW, capH)
+        val f = picture(boxW, boxH, capW, capH, fillMode)
         if (boxW <= 0 || boxH <= 0 || f[0] <= 1 || f[1] <= 1) return null
         return doubleArrayOf(dfx * boxW / f[0], dfy * boxH / f[1])
     }

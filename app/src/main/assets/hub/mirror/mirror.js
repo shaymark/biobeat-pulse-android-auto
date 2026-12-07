@@ -222,8 +222,8 @@
   // 2.20+: AACar.smFullscreen(on) → האפליקציה מעלימה את הכפתורים שלה (בית/עין/רענון) ונותנת לדף את כל המשטח;
   // אז גם הפס הדק שלנו נעלם (body.truefs). יציאה: לחיצה כפולה בפינה, «יציאה» בפס של אנדרואיד אוטו, «חזרה», Escape.
   // ב-2.19 ובטלפון (smFullscreen חסר או מחזיר false) נשאר הפס הדק עם «יציאה ממסך מלא».
-  var FS_KEY = 'carhub.mirrorFs', CORNER_FRAC = 0.16, DBL_MS = 450;
-  var fs = false, prefFs = false, popIgnore = 0, fsPushed = false, truefs = false, cornerT = null, hintT = null;
+  var FS_KEY = 'carhub.mirrorFs', FILL_KEY = 'carhub.mirrorFit', CORNER_FRAC = 0.16, DBL_MS = 450;
+  var fs = false, prefFs = false, popIgnore = 0, fsPushed = false, truefs = false, cornerT = null, hintT = null, fill = false, fabT = null;
   function nativeFs(on) {   // 2.21: דרך common/fullscreen.js (משותף לכל הדפים); בלי המודול – ישירות לגשר של 2.20
     if (window.CarHubFS) return CarHubFS.request(on);
     try { if (B && typeof B.smFullscreen === 'function') return !!B.smFullscreen(!!on); } catch (e) {} return false;
@@ -240,7 +240,28 @@
     return (x <= z || x >= r.width - z) && (y <= z || y >= r.height - z);
   }
   try { prefFs = localStorage.getItem(FS_KEY) === '1'; } catch (e) {}
+  try { fill = localStorage.getItem(FILL_KEY) === 'fill'; } catch (e) {}
   function saveFs(on) { prefFs = !!on; try { localStorage.setItem(FS_KEY, on ? '1' : '0'); } catch (e) {} }
+  function saveFill(on) { fill = !!on; try { localStorage.setItem(FILL_KEY, on ? 'fill' : 'fit'); } catch (e) {} }
+  function paintFillBtn() {
+    var label = fill ? '▭ התאמה' : '↔ מילוי';
+    ;['fillBtn','fillFab'].forEach(function (id) {
+      var b = $(id); if (!b) return;
+      b.textContent = label;
+      b.classList.toggle('act', fill);
+      b.setAttribute('aria-pressed', fill ? 'true' : 'false');
+      b.setAttribute('aria-label', fill ? 'חזרה להתאמה (פסים שחורים)' : 'מילוי המסך (חיתוך קצוות)');
+    });
+  }
+  function applyFillNative() { try { if (B && typeof B.smFill === 'function') B.smFill(!!fill); } catch (e) {} }
+  function setFill(on) { saveFill(on); paintFillBtn(); applyFillNative(); }
+  function toggleFill() { setFill(!fill); }
+  function showFillFab() {
+    if (!truefs) return;
+    var b = $('fillFab'); if (!b) return;
+    b.classList.remove('hidden', 'fade'); clearTimeout(fabT);
+    fabT = setTimeout(function () { b.classList.add('fade'); fabT = setTimeout(function () { b.classList.add('hidden'); }, 500); }, 4000);
+  }
   function paintFsBtn() {
     var on = fs || (!isLive() && prefFs);
     $('fsBtn').textContent = on ? '⛶ יציאה ממסך מלא' : '⛶ מסך מלא';
@@ -251,7 +272,7 @@
     if (fs || !isLive()) return;
     fs = true; document.body.classList.add('fs'); saveFs(true); paintFsBtn();
     truefs = nativeFs(true); document.body.classList.toggle('truefs', truefs);
-    showHint();
+    showHint(); showFillFab();
     try { history.pushState({ mr: 'fs' }, ''); fsPushed = true; } catch (e) {}
     rectKey = ''; syncRect(); setTimeout(syncRect, 30);
   }
@@ -261,6 +282,7 @@
     if (truefs && !fromNative) nativeFs(false);
     truefs = false; clearTimeout(cornerT); cornerT = null;
     var h = $('fsHint'); if (h) h.classList.add('hidden');
+    var fb = $('fillFab'); if (fb) fb.classList.add('hidden'); clearTimeout(fabT);
     if (!keepPref) saveFs(false);
     paintFsBtn();
     if (fsPushed && !fromPop) { fsPushed = false; popIgnore++; try { history.back(); } catch (e) { popIgnore--; } } else fsPushed = false;
@@ -287,6 +309,9 @@
   $('homeBtn').addEventListener('click', function () { stop(); location.href = '/'; });
   $('fsBtn').addEventListener('click', toggleFs);
   $('stopBtn').addEventListener('click', stop);
+  $('fillBtn').addEventListener('click', function (e) { e.stopPropagation(); toggleFill(); });
+  $('fillFab').addEventListener('click', function (e) { e.stopPropagation(); toggleFill(); showFillFab(); });
+  applyFillNative(); paintFillBtn();
   $('fbox').addEventListener('click', function (e) {
     var t = e.target.closest('button');
     if (t && t.id === 'startBtn') { start(); return; }
@@ -298,6 +323,7 @@
       cornerT = setTimeout(function () { cornerT = null; tapPicture(pt); }, DBL_MS);
       return;
     }
+    if (truefs) showFillFab();
     tapPicture(e);
   });
   $('rc').addEventListener('click', function (e) {
@@ -319,5 +345,5 @@
   render(); paintChip(); applyLock();
   if (hasBridge()) { poll(); setInterval(poll, 400); }
   setInterval(syncRect, 250);
-  window.__mr = { state: function () { return { st: S.st, why: S.why, locked: locked, fs: fs, prefFs: prefFs, truefs: truefs, live: isLive(), status: $('status').textContent, ctl: !!S.ctl, longNext: longNext, rc: !$('rc').classList.contains('hidden'), help: helpOpen }; }, setState: function (j) { S = j; render(); paintStatus(); }, feed: function (v) { lastNative = Date.now(); feed(v); }, box: function () { var r = $('fbox').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }, frac: function (cx, cy) { var r = $('fbox').getBoundingClientRect(); return { x: (cx - r.left) / r.width, y: (cy - r.top) / r.height }; } };
+  window.__mr = { state: function () { return { st: S.st, why: S.why, locked: locked, fs: fs, prefFs: prefFs, truefs: truefs, fill: fill, live: isLive(), status: $('status').textContent, ctl: !!S.ctl, longNext: longNext, rc: !$('rc').classList.contains('hidden'), help: helpOpen }; }, setState: function (j) { S = j; render(); paintStatus(); }, feed: function (v) { lastNative = Date.now(); feed(v); }, box: function () { var r = $('fbox').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }, frac: function (cx, cy) { var r = $('fbox').getBoundingClientRect(); return { x: (cx - r.left) / r.width, y: (cy - r.top) / r.height }; } };
 })();

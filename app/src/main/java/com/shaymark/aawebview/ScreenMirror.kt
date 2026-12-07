@@ -36,7 +36,8 @@ import org.json.JSONObject
 /**
  * «🪞 שיקוף מסך» tile (hub /mirror/): mirror of the phone screen on the car display.
  * 2.19: optional control from the car (taps / drags / Back-Home-Recents) through [MirrorControl]'s accessibility
- * service; car frame fraction -> letterboxed picture -> phone pixel math lives in [MirrorMath] (unit-tested).
+ * service; car frame fraction -> fit/fill picture -> phone pixel math lives in [MirrorMath] (unit-tested).
+ * 2.23: fill (מילוי) scales the picture to cover the frame and crops the overflow; fit (התאמה) is the old letterbox.
  *
  * Route: MediaProjection -> VirtualDisplay (AUTO_MIRROR) rendering straight into the SurfaceTexture of a TextureView
  * that is laid over the tile's frame inside the car Presentation (same overlay technique as NativeVideo). Zero copies,
@@ -82,6 +83,7 @@ object ScreenMirror {
     private var contentHidden = false
     private var frames = 0L
     private var lastRect: IntArray? = null
+    @Volatile private var fillMode = false   // 2.23: true = cover the frame (crop); false = letterbox
 
     /** Snapshot + live control/sound facts: ctl (accessibility service on), ctlR (last control result), vol/volMax/muted. */
     fun stateJson(): String {
@@ -102,6 +104,7 @@ object ScreenMirror {
             .put("inCar", host?.let { it.context !is Activity } ?: false)
             .put("frames", frames)
             .put("ver", BuildConfig.VERSION_NAME).put("sdk", Build.VERSION.SDK_INT)
+            .put("fill", fillMode)
             .toString()
     }
     private fun set(s: String, w: String = "") { st = s; why = w; publish(); Diag.log(TAG, "state=$s ${if (w.isNotEmpty()) "($w)" else ""}") }
@@ -112,6 +115,7 @@ object ScreenMirror {
     fun start(web: WebView) {
         val ctx = web.context.applicationContext
         app = ctx; Diag.init(ctx)
+        if (!fillKnown) loadFill(ctx)
         lastPing = SystemClock.elapsedRealtime()
         if (host !== web) { detachView(); host = web }
         if (projection != null) { attachView(); applySurface(); set(if (paused) "paused" else "live"); return }
@@ -262,7 +266,7 @@ object ScreenMirror {
     fun tap(web: WebView, fx: Double, fy: Double, long: Boolean): String {
         ctlBlock(web)?.let { return ctlDone(it) }
         val g = geom() ?: return ctlDone("nogeom")
-        val n = MirrorMath.boxToContent(g[0], g[1], capW, capH, fx, fy) ?: return ctlDone("outside")
+        val n = MirrorMath.boxToContent(g[0], g[1], capW, capH, fx, fy, fillMode) ?: return ctlDone("outside")
         val p = MirrorMath.toScreen(n[0], n[1], g[2], g[3], capW, capH) ?: return ctlDone("rotating")
         lastTapN = n
         return ctlDone(if (MirrorControl.stroke(p, if (long) 750 else 60)) "ok" else "refused")
@@ -275,8 +279,8 @@ object ScreenMirror {
     fun swipe(web: WebView, dfx: Double, dfy: Double, fromFx: Double, fromFy: Double): String {
         ctlBlock(web)?.let { return ctlDone(it) }
         val g = geom() ?: return ctlDone("nogeom")
-        val d = MirrorMath.deltaToContent(g[0], g[1], capW, capH, dfx, dfy) ?: return ctlDone("nogeom")
-        val start = (if (fromFx >= 0 && fromFy >= 0) MirrorMath.boxToContent(g[0], g[1], capW, capH, fromFx, fromFy) else null)
+        val d = MirrorMath.deltaToContent(g[0], g[1], capW, capH, dfx, dfy, fillMode) ?: return ctlDone("nogeom")
+        val start = (if (fromFx >= 0 && fromFy >= 0) MirrorMath.boxToContent(g[0], g[1], capW, capH, fromFx, fromFy, fillMode) else null)
             ?: doubleArrayOf(0.5, 0.5)
         val end = MirrorMath.swipeEnd(start[0], start[1], d[0], d[1])
         val a = MirrorMath.toScreen(start[0], start[1], g[2], g[3], capW, capH) ?: return ctlDone("rotating")
@@ -308,7 +312,7 @@ object ScreenMirror {
         val web = host ?: return
         if (box != null) return
         val parent = web.parent as? FrameLayout ?: run { Diag.log(TAG, "no FrameLayout host"); return }
-        val b = PassThroughFrame(web.context, web).apply { setBackgroundColor(Color.BLACK); visibility = View.GONE; isClickable = false; isFocusable = false }
+        val b = PassThroughFrame(web.context, web).apply { setBackgroundColor(Color.BLACK); visibility = View.GONE; isClickable = false; isFocusable = false; clipChildren = true; clipToPadding = true }
         val t = TextureView(web.context).apply { isClickable = false; isFocusable = false }
         t.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
             override fun onSurfaceTextureAvailable(s: SurfaceTexture, width: Int, height: Int) {
@@ -330,11 +334,29 @@ object ScreenMirror {
 
     private fun layoutTexture() {
         val b = box ?: return; val t = tv ?: return
-        val f = MirrorMath.fit(b.layoutParams?.width ?: 0, b.layoutParams?.height ?: 0, capW, capH)
+        val f = MirrorMath.picture(b.layoutParams?.width ?: 0, b.layoutParams?.height ?: 0, capW, capH, fillMode)
         if (f[0] <= 1 || f[1] <= 1) return
         val lp = t.layoutParams as FrameLayout.LayoutParams
         if (lp.width != f[0] || lp.height != f[1]) { lp.width = f[0]; lp.height = f[1]; lp.gravity = Gravity.CENTER; t.layoutParams = lp }
+        b.clipChildren = true; b.clipToPadding = true
     }
+
+    private var fillKnown = false
+    private fun prefs(ctx: Context) = ctx.applicationContext.getSharedPreferences("mirror", Context.MODE_PRIVATE)
+    private fun loadFill(ctx: Context) {
+        fillMode = prefs(ctx).getBoolean("fill", false)
+        fillKnown = true
+    }
+
+    /** 2.23: fill (cover/crop) vs fit (letterbox). Persisted; applied immediately to the running picture. */
+    fun setFill(web: WebView, on: Boolean) {
+        val ctx = web.context.applicationContext
+        app = ctx
+        fillMode = on; fillKnown = true
+        prefs(ctx).edit().putBoolean("fill", on).apply()
+        layoutTexture(); publish()
+    }
+    fun isFill(): Boolean = fillMode
 
     private fun detachView() {
         runCatching { vd?.surface = null }; surfaceAttached = false
