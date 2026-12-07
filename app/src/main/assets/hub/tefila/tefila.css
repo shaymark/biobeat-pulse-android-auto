@@ -1,0 +1,23 @@
+/* תפילת הדרך – גלילה אחת, כפתורים גדולים (קלט ברכב: click בלבד) */
+html.tf,body.tf{overflow-x:hidden;overflow-y:auto;height:auto;min-height:100%;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none}
+body.tf::-webkit-scrollbar,html.tf::-webkit-scrollbar{display:none}
+body.tf .top{position:sticky;top:0;z-index:5;background:linear-gradient(#0b0f17 80%,rgba(11,15,23,0))}
+.hidden{display:none!important}
+.wrap{max-width:min(94vw,1100px);margin:0 auto;padding:1vh 3vw 9vh}
+.paper{background:#141b2a;border:.3vh solid #1f2a40;border-radius:3vh;padding:3.4vh 4vh;box-shadow:0 1vh 4vh rgba(0,0,0,.4)}
+.paper p{font-size:4.6vh;line-height:1.62;font-weight:600;margin:0 0 2.6vh;text-wrap:pretty}
+.paper p:last-child{margin-bottom:0}
+.paper p.main{font-size:4.9vh;color:#fff}
+.paper p.vs{font-size:4.3vh;color:#dfe6f5}
+.paper .opt{color:#9fd0ff;transition:opacity .15s}
+.paper.noret .opt{display:none}
+.paper .lbl{display:block;font-size:2.8vh;font-weight:800;color:#f5c04a;margin-bottom:.6vh;letter-spacing:.02em}
+.paper .ins{color:#ffd98a}
+.btn.play{background:#3a7bfd;font-size:3.8vh;min-height:9vh;white-space:nowrap}
+.btn.play.on{background:#e53950}
+.btn.tog{background:#1c2433;font-size:3.4vh;min-height:9vh;white-space:nowrap}
+.btn.tog.on{background:#17402b;color:#8df0b3}
+.note,.src{margin-top:2.2vh;font-size:2.6vh;line-height:1.45;opacity:.66}
+.src a{color:#9fd0ff}
+.toast{position:fixed;top:15vh;left:50%;transform:translateX(-50%);background:#1c2433;padding:2vh 4vh;border-radius:3vh;font-size:3.4vh;font-weight:700;z-index:20;max-width:90vw;text-align:center;box-shadow:0 1vh 3vh rgba(0,0,0,.5)}
+@media (max-width:900px){.top{gap:1.2vw}.top .btn{white-space:nowrap;padding:1.2vh 2.4vw}.top h1{white-space:nowrap}.btn.play{font-size:3.2vh;padding:1.2vh 2.2vh}.btn.tog{font-size:2.8vh;padding:1.2vh 2vh}.top h1{font-size:min(5vh,6vw)}.paper p{font-size:min(4.6vh,5.4vw)}.paper p.main{font-size:min(4.9vh,5.7vw)}.paper p.vs{font-size:min(4.3vh,5.1vw)}}

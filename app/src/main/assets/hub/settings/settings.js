@@ -96,5 +96,19 @@
   HT.onChange(paintTiles);
   buildTiles();
 
+  // ---------- תפילת הדרך אוטומטית (/common/driveprayer.js) ----------
+  var DP = window.CarHubDrivePrayer, DP_LBL = { off: 'כבויה', drive: 'בתחילת כל נסיעה', day: 'פעם ביום' };
+  function paintDp() {
+    var m = DP ? DP.mode() : 'off';
+    $('tfState').textContent = DP_LBL[m]; $('tfState').classList.toggle('off', m === 'off');
+    Array.prototype.forEach.call($('tfSeg').querySelectorAll('.opt'), function (b) { b.setAttribute('aria-checked', b.getAttribute('data-mode') === m ? 'true' : 'false'); });
+  }
+  $('tfSeg').addEventListener('click', function (e) {
+    var b = e.target.closest('.opt'); if (!b || !DP) return;
+    DP.setMode(b.getAttribute('data-mode')); paintDp();
+  });
+  if (DP) DP.onChange(paintDp);
+  paintDp();
+
   window.__st = { on: function () { return SL.enabled(); }, dlg: function () { return !$('dlg').classList.contains('hidden'); }, hidden: function () { return HT.hidden(); } };
 })();

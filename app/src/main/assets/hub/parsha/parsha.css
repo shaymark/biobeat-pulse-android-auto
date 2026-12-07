@@ -1,0 +1,25 @@
+/* פרשת השבוע – גלילה אחת, כפתורים גדולים (קלט ברכב: click בלבד) */
+html.ps,body.ps{overflow-x:hidden;overflow-y:auto;height:auto;min-height:100%;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none}
+body.ps::-webkit-scrollbar,html.ps::-webkit-scrollbar{display:none}
+body.ps .top{position:sticky;top:0;z-index:5;background:linear-gradient(#0b0f17 80%,rgba(11,15,23,0))}
+.hidden{display:none!important}
+.wrap{max-width:min(94vw,1100px);margin:0 auto;padding:1vh 3vw 9vh}
+.hero{background:linear-gradient(135deg,#1d5fd1,#0e2a66);border-radius:3.4vh;padding:3.4vh 4vh;box-shadow:0 1vh 4vh rgba(0,0,0,.4)}
+.kick{font-size:3vh;font-weight:800;opacity:.85}
+.ttl{font-size:9vh;font-weight:900;line-height:1.1;margin-top:.8vh}
+.dates{font-size:3.4vh;font-weight:700;margin-top:1.2vh;opacity:.95}
+.rng{font-size:3vh;margin-top:.8vh;opacity:.85}
+.wk{display:flex;gap:2vh;margin:2.4vh 0;flex-wrap:wrap}
+.wk .btn{flex:1;font-size:3.2vh;min-height:max(9vh,56px);white-space:nowrap}
+.wk .btn.now{background:#17402b;color:#8df0b3}
+.wk .btn:disabled{opacity:.35;pointer-events:none}
+.card{background:#141b2a;border:.3vh solid #1f2a40;border-radius:3vh;padding:3vh 3.6vh;margin-bottom:2.2vh;box-shadow:0 1vh 4vh rgba(0,0,0,.35)}
+.card h2{font-size:3.6vh;font-weight:900;color:#f5c04a;margin-bottom:1vh}
+.card p{font-size:4.2vh;line-height:1.55;font-weight:600;text-wrap:pretty}
+.card.hol{border-color:#7a5a14;background:#1c1810}
+.btn.play{background:#3a7bfd;font-size:3.8vh;min-height:9vh;white-space:nowrap}
+.btn.play.on{background:#e53950}
+.src{margin-top:2.2vh;font-size:2.6vh;line-height:1.45;opacity:.66}
+.src a{color:#9fd0ff}
+.toast{position:fixed;top:15vh;left:50%;transform:translateX(-50%);background:#1c2433;padding:2vh 4vh;border-radius:3vh;font-size:3.4vh;font-weight:700;z-index:20;max-width:90vw;text-align:center;box-shadow:0 1vh 3vh rgba(0,0,0,.5)}
+@media (max-width:900px){.top{gap:1.2vw}.top .btn{white-space:nowrap;padding:1.2vh 2.4vw}.top h1{white-space:nowrap}.btn.play{font-size:3.2vh;padding:1.2vh 2.2vh}.top h1{font-size:min(5vh,6vw)}.ttl{font-size:min(9vh,11vw)}.card p{font-size:min(4.2vh,5.2vw)}.wk .btn{font-size:min(3.2vh,4vw);padding:1.2vh 1.4vh}}

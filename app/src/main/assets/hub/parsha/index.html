@@ -1,0 +1,33 @@
+<!doctype html><html lang="he" dir="rtl" class="ps"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>פרשת השבוע</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/parsha/parsha.css">
+</head><body class="ps">
+<div class="top">
+  <button class="btn" type="button" id="homeBtn">בית ▶</button>
+  <h1>📖 פרשת השבוע</h1>
+  <div class="sp"></div>
+  <button class="btn play" type="button" id="readBtn">🔊 הקרא</button>
+</div>
+<main class="wrap">
+  <section class="hero" id="hero">
+    <div class="kick" id="kick">השבת הקרובה</div>
+    <div class="ttl" id="ttl">…</div>
+    <div class="dates" id="dates"></div>
+    <div class="rng" id="rng"></div>
+  </section>
+  <nav class="wk" aria-label="ניווט בין שבתות">
+    <button class="btn" type="button" id="prevBtn">▶ שבת קודמת</button>
+    <button class="btn now" type="button" id="nowBtn">השבת הקרובה</button>
+    <button class="btn" type="button" id="nextBtn">שבת הבאה ◀</button>
+  </nav>
+  <div id="cards"></div>
+  <p class="src" id="src"></p>
+</main>
+<div id="toast" class="toast hidden"></div>
+<script src="/common/fullscreen.js"></script>
+<script src="/common/speech.js"></script>
+<script src="/parsha/hcal.js"></script>
+<script src="/parsha/parsha-data.js"></script>
+<script src="/parsha/calc.js"></script>
+<script src="/parsha/parsha.js"></script>
+</body></html>

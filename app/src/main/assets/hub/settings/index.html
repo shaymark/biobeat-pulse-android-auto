@@ -27,6 +27,19 @@
     <div class="blk hidden" id="slBlk">אי אפשר לכבות את הנעילה בזמן נסיעה. עצור, ואז נסה שוב.</div>
   </section>
 
+  <section class="card" id="tfCard">
+    <div class="ch">
+      <div class="ct"><span class="cic">🤲</span><div><b>תפילת הדרך אוטומטית</b><span id="tfState" class="stt off">כבויה</span></div></div>
+    </div>
+    <p class="desc">אפשר לתת לאפליקציה להקריא את תפילת הדרך בקול כשהנסיעה מתחילה (מהירות מעל 10 קמ"ש אחרי עמידה). כבויה כברירת מחדל.</p>
+    <div class="seg" id="tfSeg" role="radiogroup" aria-label="הקראה אוטומטית של תפילת הדרך">
+      <button type="button" class="opt" data-mode="off" role="radio" aria-checked="true">כבויה</button>
+      <button type="button" class="opt" data-mode="drive" role="radio" aria-checked="false">בתחילת כל נסיעה</button>
+      <button type="button" class="opt" data-mode="day" role="radio" aria-checked="false">פעם ביום</button>
+    </div>
+    <p class="note">ההקראה נעשית פעם אחת בלבד לכל נסיעה (או לכל יום), רק כשהאפליקציה פתוחה בדף שמקבל מיקום, ואפשר לעצור אותה בכפתור «עצור». אם האפליקציה נפתחת כשכבר נוסעים – לא תהיה הקראה באמצע הדרך. אפשר גם להקריא ידנית מהמשבצת «תפילת הדרך».</p>
+  </section>
+
   <section class="card" id="htCard">
     <div class="ch">
       <div class="ct"><span class="cic">🏠</span><div><b>אייקונים במסך הראשי</b><span id="htState" class="stt">הכול מוצג</span></div></div>
@@ -53,5 +66,6 @@
 <script src="/common/fullscreen.js"></script>
 <script src="/common/speedlock.js"></script>
 <script src="/common/hometiles.js"></script>
+<script src="/common/driveprayer.js"></script>
 <script src="/settings/settings.js"></script>
 </body></html>

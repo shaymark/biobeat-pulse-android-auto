@@ -18,6 +18,8 @@
   <a class="tile t2" data-tile="memory" href="/games/memory.html"><div class="ic">🃏</div><b>זיכרון</b><span>מצא את הזוגות</span></a>
   <a class="tile t3" data-tile="2048" href="/games/2048.html"><div class="ic">🔢</div><b>2048</b><span>החלק ואחד</span></a>
   <a class="tile t8 long" data-tile="sushi" href="/games/sushi/"><div class="ic">🍣</div><b>סושי על השולחן</b><span>אכול וגלה את המפה</span></a>
+  <a class="tile t19" data-tile="tefila" href="/tefila/"><div class="ic">🤲</div><b>תפילת הדרך</b><span>נוסח והקראה בקול</span></a>
+  <a class="tile t20" data-tile="parsha" href="/parsha/"><div class="ic">📖</div><b>פרשת השבוע</b><span id="psSub">תקציר והקראה</span></a>
   <a class="tile t18" data-tile="settings" href="/settings/"><div class="ic">⚙️</div><b>הגדרות</b><span id="stSub">נעילת נסיעה: פעילה</span></a>
 </main>
 <script src="/common/fullscreen.js"></script>
@@ -29,5 +31,8 @@
 <script>try{var rc=JSON.parse(localStorage.getItem("bb_recog_v1")||"[]");if(rc[0]&&rc[0].title)document.getElementById("rcSub").textContent="♪ "+rc[0].title}catch(e){}</script>
 <script>try{if(localStorage.getItem("carhub.speedLock")==="0"){document.getElementById("stSub").textContent="נעילת נסיעה: כבויה 🔓"}}catch(e){}</script>
 <script src="/common/hometiles.js"></script>
+<script src="/parsha/hcal.js"></script><script src="/parsha/parsha-data.js"></script><script src="/parsha/calc.js"></script>
+<script>try{var _n=new Date(),_r=CarHubParshaCalc.forShabbat(CarHubParshaCalc.upcomingShabbat(CarHubHCal.rdFromDate(_n.getFullYear(),_n.getMonth()+1,_n.getDate())));document.getElementById("psSub").textContent=_r.holiday?_r.holiday:_r.title}catch(e){}</script>
+<script src="/common/driveprayer.js"></script>
 <script>CarHubHomeTiles.apply();CarHubHomeTiles.onChange(function(){CarHubHomeTiles.apply()});</script>
 </body></html>

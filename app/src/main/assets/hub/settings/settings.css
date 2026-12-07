@@ -48,3 +48,9 @@ body.st .top{position:sticky;top:0;z-index:5;background:linear-gradient(#0b0f17 
 .trow .sw.on i{inset-inline-start:calc(100% - max(6.8vh,38px) - max(.9vh,5px))}
 .trow.lock .sw{opacity:.45;pointer-events:none}
 .tfix{font-size:2.6vh;font-weight:800;color:#8df0b3;white-space:nowrap;padding:0 1vh}
+
+.stt.off{background:#3a4256;color:#c5cbd8}
+.seg{display:flex;gap:1.4vh;margin-top:2.4vh;flex-wrap:wrap}
+.seg .opt{flex:1;min-width:max(24vh,130px);border:.3vh solid #2a3550;background:#0f1522;color:#e8ecf3;border-radius:2.4vh;font-size:3.2vh;font-weight:800;min-height:max(10vh,62px);padding:1.2vh 2vh;cursor:pointer}
+.seg .opt:active{transform:scale(.97)}
+.seg .opt[aria-checked="true"]{background:#1fa463;border-color:#1fa463;color:#fff}

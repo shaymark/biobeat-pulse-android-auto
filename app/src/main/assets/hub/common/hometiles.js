@@ -29,6 +29,8 @@
     { id: 'memory', ic: '🃏', name: 'זיכרון' },
     { id: '2048', ic: '🔢', name: '2048' },
     { id: 'sushi', ic: '🍣', name: 'סושי על השולחן' },
+    { id: 'tefila', ic: '🤲', name: 'תפילת הדרך' },
+    { id: 'parsha', ic: '📖', name: 'פרשת השבוע' },
     { id: 'settings', ic: '⚙️', name: 'הגדרות', locked: true }
   ];
   var listeners = [], last = '', mem = null, bc = null;
