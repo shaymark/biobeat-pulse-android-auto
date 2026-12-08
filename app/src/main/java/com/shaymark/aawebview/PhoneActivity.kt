@@ -88,8 +88,9 @@ class PhoneActivity : Activity() {
         }
     }
 
-    override fun onResume() { super.onResume(); visible = true; webView.onResume(); armCarChat() }
+    override fun onResume() { super.onResume(); visible = true; webView.onResume(); armCarChat(); Analytics.sessionStart(this, "phone") }
     override fun onPause() {
+        Analytics.sessionEnd(this, "phone")
         visible = false
         webView.onPause()
         WebSetup.flushCookies()

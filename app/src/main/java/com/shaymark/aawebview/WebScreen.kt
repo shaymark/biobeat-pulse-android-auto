@@ -36,9 +36,11 @@ class WebScreen(carContext: CarContext) : Screen(carContext) {
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onCreate(owner: LifecycleOwner) {
                 carContext.getCarService(AppManager::class.java).setSurfaceCallback(renderer)
+                Analytics.sessionStart(carContext, "car")   // car connected (anonymous, only with consent + token)
             }
             override fun onDestroy(owner: LifecycleOwner) {
                 renderer.release()
+                Analytics.sessionEnd(carContext, "car")
             }
         })
     }

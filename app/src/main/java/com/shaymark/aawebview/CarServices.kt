@@ -353,6 +353,23 @@ class CarJsBridge(private val webView: WebView) {
     }
     @JavascriptInterface fun stop() { Speech.stop() }
 
+    // ---- anonymous usage analytics (hub /common/analytics.js) ----
+    /** Random install UUID (the only identifier sent). */
+    @JavascriptInterface fun anId(): String = if (WebSetup.trusted(webView)) Analytics.installId(webView.context) else ""
+    /** "car" (Android Auto screen) or "phone" (PhoneActivity). */
+    @JavascriptInterface fun anSurface(): String {
+        var c: android.content.Context? = webView.context
+        while (c is android.content.ContextWrapper && c !is android.app.Activity) c = c.baseContext
+        return if (c is PhoneActivity) "phone" else "car"
+    }
+    /** "1" agreed, "0" declined, "" not asked yet. */
+    @JavascriptInterface fun anConsent(): String = if (WebSetup.trusted(webView)) Analytics.consent(webView.context) else ""
+    @JavascriptInterface fun anSetConsent(on: Boolean) { if (WebSetup.trusted(webView)) Analytics.setConsent(webView.context, on) }
+    /** Mixpanel project token from the hub config ("" = off). */
+    @JavascriptInterface fun anConfig(token: String) { if (WebSetup.trusted(webView)) Analytics.setToken(webView.context, token) }
+    /** Page event (allow-listed names / keys only; sanitized again natively). */
+    @JavascriptInterface fun anTrack(event: String, propsJson: String) { if (WebSetup.trusted(webView)) Analytics.trackJson(webView.context, event, propsJson) }
+
     /** 2.27: «🔊 קול הקראה» – Hebrew voices of the phone's TTS engine, engines, saved voice and speed. */
     @JavascriptInterface fun ttsVoices(): String {
         if (!WebSetup.trusted(webView)) return "{}"
