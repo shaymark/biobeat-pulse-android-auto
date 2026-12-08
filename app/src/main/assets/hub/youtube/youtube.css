@@ -150,3 +150,7 @@ body.fs .loginbox{display:none}
 
 /* 2.21: מסך מלא אמיתי (html.aafs) – בלי ✕ משלנו; יוצאים בלחיצה כפולה בפינה, «יציאה» של הרכב או «חזרה» */
 html.aafs .fs-exit{display:none!important}
+
+/* 2.26: כפתור כתוביות (ליד «מסך מלא», גם בפס שנעלם במסך מלא) */
+.ctl2 .btn.ccb{flex:1;font-size:3.4vh;min-height:max(8.5vh,56px);font-weight:800;background:#243044}
+.ctl2 .btn.ccb.on{background:#1f6feb}

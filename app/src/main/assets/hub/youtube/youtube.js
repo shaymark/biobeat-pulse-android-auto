@@ -276,15 +276,54 @@
       player = new YT.Player('ytp', {
         videoId: v.id, host: 'https://www.youtube.com',
         playerVars: { autoplay: 1, controls: 0, playsinline: 1, rel: 0, fs: 0, disablekb: 1, iv_load_policy: 3, modestbranding: 1, hl: 'he', origin: origin },
-        events: { onReady: onReady, onStateChange: onState, onError: onError }
+        events: { onReady: onReady, onStateChange: onState, onError: onError, onApiChange: onApiChange }
       });
     });
     renderMain();
   }
-  function onReady() { ready = true; try { if (wantPlay) player.playVideo(); } catch (e) {} }
+  // ---------- 2.26: כפתור כתוביות – הבחירה האחרונה נשמרת (carhub.ytCaptions = '1' פועל / '0' כבוי); בלי בחירה שמורה – ההתנהגות של יוטיוב ----------
+  var CC_KEY = 'carhub.ytCaptions', cc = null, ccTimers = [];
+  try { var ccv = localStorage.getItem(CC_KEY); cc = ccv === '1' ? true : (ccv === '0' ? false : null); } catch (e) {}
+  function paintCc() {
+    var b = $('ccBtn'); if (!b) return;
+    b.textContent = cc === null ? 'CC כתוביות' : (cc ? 'CC כתוביות: פועל' : 'CC כתוביות: כבוי');
+    b.classList.toggle('on', cc === true);
+    b.setAttribute('aria-pressed', cc === null ? 'mixed' : (cc ? 'true' : 'false'));
+  }
+  function ccModules() {   // YouTube uses "captions" (HTML5) – older embeds used "cc"
+    var out = [];
+    try { var o = player.getOptions && player.getOptions(); if (o && o.length) out = o.filter(function (m) { return m === 'captions' || m === 'cc'; }); } catch (e) {}
+    return out.length ? out : ['captions', 'cc'];
+  }
+  function applyCc() {
+    if (!player || !ready || cc === null) return;
+    ccModules().forEach(function (m) {
+      try {
+        if (cc === false) { try { player.setOption(m, 'track', {}); } catch (e) {} player.unloadModule(m); return; }
+        player.loadModule(m);
+        var list = []; try { list = player.getOption(m, 'tracklist') || []; } catch (e) {}
+        var he = null;
+        for (var i = 0; i < list.length; i++) { var lc = String(list[i].languageCode || ''); if (/^(iw|he)(-|$)/.test(lc)) { if (!he || list[i].kind !== 'asr') he = list[i]; } }
+        if (he) player.setOption(m, 'track', { languageCode: he.languageCode });
+      } catch (e) {}
+    });
+  }
+  function scheduleCc() {   // YouTube may (re)load captions a moment after the video starts: re-apply a few times
+    ccTimers.forEach(clearTimeout); ccTimers = [];
+    applyCc();
+    [400, 1200, 3000].forEach(function (ms) { ccTimers.push(setTimeout(applyCc, ms)); });
+  }
+  function setCc(on) {
+    cc = !!on; try { localStorage.setItem(CC_KEY, cc ? '1' : '0'); } catch (e) {}
+    paintCc(); scheduleCc();
+  }
+  function onApiChange() { scheduleCc(); }
+
+  function onReady() { ready = true; try { if (wantPlay) player.playVideo(); } catch (e) {} scheduleCc(); }
   function onState(e) {
     pstate = e.data;
     if (pstate === 1 || pstate === 3) { showLoad(pstate === 3 && !lastTick); if (pstate === 1) { hideErr(); showLoad(false); } }
+    if (pstate === 1 || pstate === 3) scheduleCc();
     if (pstate === 1) { try { var d = player.getVideoData(); if (cur && d && d.title && (!cur.t || cur.t === cur.id)) { cur.t = d.title; $('wTitle').textContent = d.title; paintMini(); } } catch (x) {} }
     if (pstate === 0) { wantPlay = false; step(1, true); }
     paintPlayBtn();
@@ -632,9 +671,11 @@
     });
     $('cover').addEventListener('click', function () { if (fs) setFsChrome(!fsChrome); });
     $('fsBtn').addEventListener('click', function (e) { e.stopPropagation(); toggleFs(); });
+    $('ccBtn').addEventListener('click', function (e) { e.stopPropagation(); setCc(cc === false); if (fs) setFsChrome(true); });
+    paintCc();
     $('fsExit').addEventListener('click', function (e) { e.stopPropagation(); exitFs(false); });
     $('watch').addEventListener('click', function (e) {
-      if (!fs || e.target.closest('#pbox') || e.target.closest('#fsExit') || e.target.closest('#fsBtn')) return;
+      if (!fs || e.target.closest('#pbox') || e.target.closest('#fsExit') || e.target.closest('#fsBtn') || e.target.closest('#ccBtn')) return;
       setFsChrome(true);
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && fs) { exitFs(false); e.preventDefault(); } }, true);
@@ -681,6 +722,6 @@
     if (perrNet && cur && !$('perr').classList.contains('hidden')) { perrNet = false; hideErr(); playItem(cur, queue, qi); }
     if (view === 'acct' && A.status === 'err' && A.err === 'net') openSection(A.sec, { pid: A.pid, title: A.ptitle, fresh: true });
   });
-  window.__yt = { state: function () { return { locked: locked, kmh: kmh, view: view, cur: cur && cur.id, pstate: pstate, status: status, n: items.length, err: lastErr, acct: { enabled: acc.enabled, signedIn: acc.signedIn, name: acc.name, sec: A.sec, n: A.items.length, login: login.st, code: login.code }, fs: fs, fsChrome: fsChrome, wantPlay: wantPlay }; }, feed: function (v) { feed(v, 'test'); }, lock: function () { return locked; } };
+  window.__yt = { state: function () { return { locked: locked, kmh: kmh, view: view, cur: cur && cur.id, pstate: pstate, status: status, n: items.length, err: lastErr, acct: { enabled: acc.enabled, signedIn: acc.signedIn, name: acc.name, sec: A.sec, n: A.items.length, login: login.st, code: login.code }, fs: fs, fsChrome: fsChrome, wantPlay: wantPlay, cc: cc }; }, feed: function (v) { feed(v, 'test'); }, lock: function () { return locked; } };
   init();
 })();

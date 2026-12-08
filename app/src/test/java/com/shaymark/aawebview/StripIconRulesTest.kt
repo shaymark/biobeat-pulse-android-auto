@@ -28,4 +28,11 @@ class StripIconRulesTest {
         assertTrue("4 max, got $n", n in 1..4)
         assertTrue(line.contains("addAction(full)"))
     }
+
+    @Test fun fullscreenExitIsIconOnly() {   // 2.26: no «יציאה» title on the fullscreen exit action
+        val block = src.substring(src.indexOf("if (renderer.isFullscreen())"), src.indexOf("val reload"))
+        assertTrue("exit icon kept", block.contains("icon(R.drawable.ic_fullscreen_exit)"))
+        assertTrue("no title on the exit action", !block.contains("setTitle"))
+        assertTrue("exit still exits", block.contains("renderer.exitFullscreen()"))
+    }
 }

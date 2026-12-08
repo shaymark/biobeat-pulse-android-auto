@@ -62,9 +62,9 @@ class WebScreen(carContext: CarContext) : Screen(carContext) {
         backExitsFs.isEnabled = renderer.isFullscreen()
         if (renderer.isFullscreen()) {
             // Mirror fullscreen: the page covers the whole surface; one action only (the strip is mandatory).
+            // 2.26: icon only (no «יציאה» title) so the floating button is smaller in true fullscreen.
             val exit = Action.Builder()
                 .setIcon(icon(R.drawable.ic_fullscreen_exit))
-                .setTitle(CarText.create("יציאה"))
                 .setOnClickListener { renderer.exitFullscreen() }
                 .build()
             return NavigationTemplate.Builder()
