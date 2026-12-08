@@ -367,6 +367,8 @@ class CarJsBridge(private val webView: WebView) {
     @JavascriptInterface fun anSetConsent(on: Boolean) { if (WebSetup.trusted(webView)) Analytics.setConsent(webView.context, on) }
     /** Mixpanel project token from the hub config ("" = off). */
     @JavascriptInterface fun anConfig(token: String) { if (WebSetup.trusted(webView)) Analytics.setToken(webView.context, token) }
+    /** Mixpanel ingestion host from the hub config (https://api-eu.mixpanel.com). */
+    @JavascriptInterface fun anHost(host: String) { if (WebSetup.trusted(webView)) Analytics.setHost(webView.context, host) }
     /** Page event (allow-listed names / keys only; sanitized again natively). */
     @JavascriptInterface fun anTrack(event: String, propsJson: String) { if (WebSetup.trusted(webView)) Analytics.trackJson(webView.context, event, propsJson) }
 

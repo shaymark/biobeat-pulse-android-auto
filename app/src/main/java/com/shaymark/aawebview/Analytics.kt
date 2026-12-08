@@ -19,11 +19,12 @@ import java.util.UUID
  * cut by a killed process is closed on the next start). Page events (page_view, tile_click, button_click) arrive via
  * AACar.anTrack and share this queue, so they survive offline periods (queue in SharedPreferences, ≤ 500 events,
  * flushed in batches of 50 on a background thread; failures never reach the UI).
- * GA4 runs only inside the WebView (gtag) – native has no GA path (Measurement Protocol needs an api_secret).
+ * Mixpanel only (Shay, 8 Dec 2026): no Google Analytics / Firebase.
  */
 object Analytics {
     private const val P = "analytics"
-    private const val MP_URL = "https://api.mixpanel.com/track?ip=0"
+    private const val MP_EU = "https://api-eu.mixpanel.com"
+    private val MP_HOSTS = setOf(MP_EU, "https://api.mixpanel.com")
     private val thread by lazy { HandlerThread("analytics").apply { start() } }
     private val bg by lazy { Handler(thread.looper) }
     private lateinit var app: Context
@@ -63,6 +64,14 @@ object Analytics {
         val t = if (AnalyticsCore.safeString(token)) token else ""
         if (t != prefs().getString("token", "")) prefs().edit().putString("token", t).apply()
     }
+
+    /** Ingestion host from the hub config (EU-residency project by default); only known Mixpanel hosts are accepted. */
+    fun setHost(c: Context, host: String) {
+        init(c)
+        val h = host.trim().trimEnd('/')
+        if (h in MP_HOSTS && h != prefs().getString("host", "")) prefs().edit().putString("host", h).apply()
+    }
+    private fun mpHost(): String = prefs().getString("host", MP_EU)?.takeIf { it in MP_HOSTS } ?: MP_EU
 
     private fun active(): Boolean = ::app.isInitialized && prefs().getString("consent", "") == "1" && !prefs().getString("token", "").isNullOrEmpty()
 
@@ -157,7 +166,7 @@ object Analytics {
         flushing = true
         val ok = runCatching {
             val body = "data=" + URLEncoder.encode(batch.joinToString(",", "[", "]"), "UTF-8")
-            val c = (URL(MP_URL).openConnection() as HttpURLConnection).apply {
+            val c = (URL(mpHost() + "/track?ip=0").openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"; doOutput = true; connectTimeout = 8000; readTimeout = 8000
                 setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
                 setRequestProperty("Accept", "text/plain")
