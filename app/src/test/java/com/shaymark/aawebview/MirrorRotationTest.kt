@@ -1,0 +1,35 @@
+package com.shaymark.aawebview
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class MirrorRotationTest {
+    @Test fun decideApplyAndRestore() {
+        assertEquals(MirrorRotation.Op.APPLY, MirrorRotation.decide(want = true, permitted = true, saved = false))
+        assertEquals(MirrorRotation.Op.NONE, MirrorRotation.decide(want = true, permitted = true, saved = true))      // already landscape
+        assertEquals(MirrorRotation.Op.RESTORE, MirrorRotation.decide(want = false, permitted = true, saved = true))   // stop / toggle off / disconnect
+        assertEquals(MirrorRotation.Op.NONE, MirrorRotation.decide(want = false, permitted = true, saved = false))
+        assertEquals(MirrorRotation.Op.NONE, MirrorRotation.decide(want = true, permitted = false, saved = false))     // no permission: don't touch
+        assertEquals(MirrorRotation.Op.RESTORE, MirrorRotation.decide(want = true, permitted = false, saved = true))
+    }
+
+    @Test fun landscapeTouchMappingUsesCurrentOrientation() {
+        // phone rotated to landscape: screen 2340x1080, capture keeps aspect (1280x590)
+        val cap = MirrorMath.capture(2340, 1080)
+        val n = MirrorMath.boxToContent(1280, 720, cap[0], cap[1], 0.5, 0.5, false)!!
+        val p = MirrorMath.toScreen(n[0], n[1], 2340, 1080, cap[0], cap[1])!!
+        assertEquals(1170f, p[0], 2f); assertEquals(540f, p[1], 2f)
+        // during the rotation, capture still portrait while screen is landscape -> no tap (never lands wrong)
+        val capP = MirrorMath.capture(1080, 2340)
+        assertEquals(null, MirrorMath.toScreen(0.5, 0.5, 2340, 1080, capP[0], capP[1]))
+    }
+
+    @Test fun landscapeFillPictureCoversFrame() {
+        val cap = MirrorMath.capture(2340, 1080)
+        val fit = MirrorMath.picture(640, 720, cap[0], cap[1], false)
+        val fill = MirrorMath.picture(640, 720, cap[0], cap[1], true)
+        assertTrue(fill[0] >= fit[0] && fill[1] >= fit[1])
+    }
+
+    private fun assertTrue(b: Boolean) = org.junit.Assert.assertTrue(b)
+}

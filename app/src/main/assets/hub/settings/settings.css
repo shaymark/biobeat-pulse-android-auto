@@ -54,3 +54,18 @@ body.st .top{position:sticky;top:0;z-index:5;background:linear-gradient(#0b0f17 
 .seg .opt{flex:1;min-width:max(24vh,130px);border:.3vh solid #2a3550;background:#0f1522;color:#e8ecf3;border-radius:2.4vh;font-size:3.2vh;font-weight:800;min-height:max(10vh,62px);padding:1.2vh 2vh;cursor:pointer}
 .seg .opt:active{transform:scale(.97)}
 .seg .opt[aria-checked="true"]{background:#1fa463;border-color:#1fa463;color:#fff}
+
+/* 2.27: «🔊 קול הקראה» */
+.vlist{margin-top:2vh;display:flex;flex-direction:column;gap:1.2vh}
+.vopt{display:flex;align-items:center;justify-content:space-between;gap:2vw;text-align:start;border:.3vh solid #2a3550;background:#0f1522;color:#e8ecf3;border-radius:2.2vh;font-size:3.2vh;font-weight:800;min-height:max(9.5vh,60px);padding:1.2vh 2.4vh;cursor:pointer}
+.vopt[aria-checked="true"]{background:#1fa463;border-color:#1fa463;color:#fff}
+.vopt .vt{display:flex;flex-direction:column;gap:.4vh;min-width:0}
+.vopt .vs{font-size:2.4vh;font-weight:700;opacity:.75}
+.vopt .vb{font-size:2.4vh;font-weight:800;white-space:nowrap;padding:.4vh 1.4vh;border-radius:2vh;background:#2a303d;color:#c5cbd8}
+.vopt[aria-checked="true"] .vb{background:#167a48;color:#fff}
+.rrow{display:flex;align-items:center;gap:1.6vh;margin-top:2.6vh;flex-wrap:wrap}
+.rrow b{font-size:3.2vh;font-weight:900}
+.rbtn{font-size:5vh;font-weight:900;min-width:max(10vh,64px);min-height:max(9vh,58px);background:#2a303d;border-radius:2vh;line-height:1}
+#tvRate{flex:1 1 30vw;height:max(6vh,40px);accent-color:#1fa463}
+.rval{font-size:3.4vh;font-weight:900;min-width:9vh;text-align:center;direction:ltr}
+.btn.try{background:#1f6feb}

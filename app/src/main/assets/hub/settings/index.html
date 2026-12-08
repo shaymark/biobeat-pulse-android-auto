@@ -54,6 +54,25 @@
     <p class="note">פעם אחת ביום, ולא בדפי YouTube, מוזיקה וקריוקי. הזמנים מ-Hebcal לפי מיקום הרכב (אחרת אשקלון), ובלי אינטרנט — חישוב מקומי משוער. פרטים בריבוע «יהדות» ← «תזכורת שבת».</p>
   </section>
 
+  <section class="card" id="tvCard">
+    <div class="ch">
+      <div class="ct"><span class="cic">🔊</span><div><b>קול הקראה</b><span id="tvState" class="stt">ברירת מחדל של הטלפון</span></div></div>
+    </div>
+    <p class="desc">בוחרים את הקול העברי שבו האפליקציה מקריאה ברכב (תפילת הדרך, תהילים, פרשת השבוע ועוד) ואת מהירות ההקראה.</p>
+    <div class="vlist" id="tvList" role="radiogroup" aria-label="קול הקראה"></div>
+    <p class="warn hidden" id="tvNone">לא נמצאו קולות בעברית בטלפון. בטלפון: הגדרות ← ניהול כללי ← המרת טקסט לדיבור ← התקנת נתוני קול ← עברית.</p>
+    <p class="note hidden" id="tvNoApp">בחירת קול זמינה רק מתוך אפליקציית Car Hub במסך הרכב.</p>
+    <div class="rrow">
+      <b>מהירות</b>
+      <button class="btn rbtn" type="button" id="tvMinus" aria-label="לאט יותר">−</button>
+      <input type="range" id="tvRate" min="0.7" max="1.5" step="0.1" value="1" aria-label="מהירות הקראה">
+      <button class="btn rbtn" type="button" id="tvPlus" aria-label="מהר יותר">+</button>
+      <output class="rval" id="tvRateVal">×1.0</output>
+      <button class="btn big try" type="button" id="tvTry">▶ נסה</button>
+    </div>
+    <p class="note" id="tvEngine"></p>
+  </section>
+
   <section class="card" id="htCard">
     <div class="ch">
       <div class="ct"><span class="cic">🏠</span><div><b>אייקונים במסך הראשי</b><span id="htState" class="stt">הכול מוצג</span></div></div>
@@ -81,5 +100,6 @@
 <script src="/common/speedlock.js"></script>
 <script src="/common/hometiles.js"></script>
 <script src="/common/driveprayer.js"></script><script src="/common/shabbatreminder.js"></script>
+<script src="/common/speech.js"></script>
 <script src="/settings/settings.js"></script>
 </body></html>

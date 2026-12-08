@@ -124,5 +124,64 @@
   if (SR) SR.onChange(paintSr);
   paintSr();
 
+  // ---------- 2.27: «🔊 קול הקראה» ----------
+  (function () {
+    var V_KEY = 'carhub.ttsVoice', R_KEY = 'carhub.ttsRate';
+    var SAMPLE = 'שלום, זו דוגמה של קול ההקראה ברכב. נסיעה טובה!';
+    var B = window.AACar;
+    var native = !!(B && typeof B.ttsVoices === 'function');
+    var info = null, voice = '', rate = 1;
+    function clampRate(r) { r = parseFloat(r); if (!isFinite(r)) r = 1; r = Math.max(0.7, Math.min(1.5, r)); return Math.round(r * 10) / 10; }
+    try { voice = localStorage.getItem(V_KEY) || ''; } catch (e) {}
+    try { var r0 = localStorage.getItem(R_KEY); if (r0 != null) rate = clampRate(r0); } catch (e) {}
+    function save() { try { localStorage.setItem(V_KEY, voice); localStorage.setItem(R_KEY, String(rate)); } catch (e) {} }
+    function load() { if (!native) return null; try { return JSON.parse(B.ttsVoices() || '{}'); } catch (e) { return null; } }
+    function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function engineLabel() { return info && (info.engineLabel || info.engine) || ''; }
+    function render() {
+      info = load();
+      var list = $('tvList'); list.innerHTML = '';
+      var voices = info && info.voices ? info.voices.filter(function (v) { return v.installed !== false; }) : [];
+      // saved voice disappeared -> phone default
+      if (voice && info && info.ready && !voices.some(function (v) { return v.name === voice; })) { voice = ''; save(); if (native) try { B.ttsSetVoice(''); } catch (e) {} }
+      var eng = engineLabel();
+      function opt(name, title, sub, badge) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'vopt'; b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', voice === name ? 'true' : 'false'); b.dataset.voice = name;
+        b.innerHTML = '<span class="vt"><span>' + esc(title) + '</span>' + (sub ? '<span class="vs">' + esc(sub) + '</span>' : '') + '</span>' + (badge ? '<span class="vb">' + esc(badge) + '</span>' : '');
+        b.addEventListener('click', function () { voice = name; save(); if (native) try { B.ttsSetVoice(voice); } catch (e) {} render(); });
+        list.appendChild(b);
+      }
+      opt('', 'ברירת מחדל של הטלפון', eng ? 'מנוע: ' + eng : '', '');
+      voices.forEach(function (v, i) {
+        opt(v.name, 'קול ' + (i + 1), eng ? 'מנוע: ' + eng : '', v.network ? 'אונליין' : 'אופליין');
+      });
+      $('tvNone').classList.toggle('hidden', !(native && info && info.ready && voices.length === 0));
+      $('tvNoApp').classList.toggle('hidden', native);
+      var st = $('tvState');
+      var idx = -1; voices.forEach(function (v, i) { if (v.name === voice) idx = i; });
+      st.textContent = idx >= 0 ? 'קול ' + (idx + 1) : 'ברירת מחדל של הטלפון';
+      $('tvRate').value = rate; $('tvRateVal').textContent = '×' + rate.toFixed(1);
+      var engs = info && info.engines ? info.engines.map(function (e) { return e.label || e.name; }) : [];
+      $('tvEngine').textContent = eng ? 'מנוע ההקראה בטלפון: ' + eng + (engs.length > 1 ? ' (מותקנים: ' + engs.join(', ') + ')' : '') + '. את המנוע המועדף מחליפים בהגדרות הטלפון.' : '';
+    }
+    function setRate(r) {
+      rate = clampRate(r); save();
+      if (native) try { B.ttsSetRate(rate); } catch (e) {}
+      $('tvRate').value = rate; $('tvRateVal').textContent = '×' + rate.toFixed(1);
+    }
+    $('tvMinus').addEventListener('click', function () { setRate(rate - 0.1); });
+    $('tvPlus').addEventListener('click', function () { setRate(rate + 0.1); });
+    $('tvRate').addEventListener('input', function () { setRate(this.value); });
+    $('tvTry').addEventListener('click', function () {
+      if (native) { try { B.ttsSetVoice(voice); B.ttsSetRate(rate); } catch (e) {} }
+      var SP = window.CarHubSpeech;
+      if (SP && SP.speak) SP.speak(SAMPLE, 'tts-try');
+      else if (native) try { B.speak(SAMPLE, 'tts-try'); } catch (e) {}
+    });
+    render();
+    var tries = 0, t = setInterval(function () { tries++; if ((info && info.ready) || tries > 10) clearInterval(t); else render(); }, 700);   // engine may still be starting
+  })();
+
   window.__st = { on: function () { return SL.enabled(); }, dlg: function () { return !$('dlg').classList.contains('hidden'); }, hidden: function () { return HT.hidden(); } };
 })();

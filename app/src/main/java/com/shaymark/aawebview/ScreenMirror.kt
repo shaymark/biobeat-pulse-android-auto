@@ -90,7 +90,7 @@ object ScreenMirror {
         lastPing = SystemClock.elapsedRealtime()
         val s = snap
         return s.substring(0, s.length - 1) + ",\"ctl\":${MirrorControl.enabled()},\"ctlR\":\"$ctlResult\",\"ctlN\":$ctlSeq" +
-            MirrorControl.audioJson(app) + "}"
+            "}"
     }
     @Volatile private var ctlResult = ""
     @Volatile private var ctlSeq = 0
@@ -105,6 +105,10 @@ object ScreenMirror {
             .put("frames", frames)
             .put("ver", BuildConfig.VERSION_NAME).put("sdk", Build.VERSION.SDK_INT)
             .put("fill", fillMode)
+            .put("land", app?.let { MirrorRotation.pref(it) } ?: false)
+            .put("landPerm", app?.let { MirrorRotation.canWrite(it) } ?: false)
+            .put("landOn", app?.let { MirrorRotation.isSaved(it) } ?: false)
+            .put("av", avDelayMs)
             .toString()
     }
     private fun set(s: String, w: String = "") { st = s; why = w; publish(); Diag.log(TAG, "state=$s ${if (w.isNotEmpty()) "($w)" else ""}") }
@@ -116,6 +120,7 @@ object ScreenMirror {
         val ctx = web.context.applicationContext
         app = ctx; Diag.init(ctx)
         if (!fillKnown) loadFill(ctx)
+        if (!avKnown) loadAv(ctx)
         lastPing = SystemClock.elapsedRealtime()
         if (host !== web) { detachView(); host = web }
         if (projection != null) { attachView(); applySurface(); set(if (paused) "paused" else "live"); return }
@@ -160,6 +165,7 @@ object ScreenMirror {
             Diag.log(TAG, "projection up ${capW}x$capH dpi=$capDpi")
             attachView(); applySurface()
             set(if (paused) "paused" else "live")
+            MirrorRotation.onMirror(ctx, true)   // 2.27: «אופקי» – force landscape if the toggle is on
             lastPing = SystemClock.elapsedRealtime()
             main.removeCallbacks(watch); main.postDelayed(watch, 2000)
         } catch (e: Throwable) {
@@ -207,6 +213,7 @@ object ScreenMirror {
         if (ow == capW && oh == capH) return
         Diag.log(TAG, "resize ${ow}x$oh -> ${capW}x$capH")
         tv?.surfaceTexture?.setDefaultBufferSize(capW, capH)
+        delayRenderer?.setCaptureSize(capW, capH)
         runCatching { d.resize(capW, capH, capDpi) }
         layoutTexture(); publish()
     }
@@ -296,14 +303,49 @@ object ScreenMirror {
         return ctlDone(if (MirrorControl.key(k)) "ok" else "refused")
     }
 
-    /** Render into our surface only while wanted: projection up, not paused (speed lock), frame on screen. */
+    /** Render into our surface only while wanted: projection up, not paused (speed lock), frame on screen.
+     *  2.27: with «סנכרון קול» > 0 the VirtualDisplay renders into the GL delay stage, which draws delayed frames
+     *  onto the TextureView; at 0 it renders straight into the TextureView, exactly as before. */
     private fun applySurface() {
         val d = vd ?: return
         val want = !paused && shown && surface != null
-        if (want == surfaceAttached) return
-        runCatching { d.surface = if (want) surface else null }
-        surfaceAttached = want
-        Diag.log(TAG, if (want) "rendering" else "paused rendering")
+        var target: Surface? = null
+        if (want) {
+            target = surface
+            if (avDelayMs > 0 && !delayBroken) {
+                val r = delayRenderer ?: MirrorDelayRenderer(
+                    onInputReady = { s -> main.post { delayInput = s; applySurface() } },
+                    onBroken = { main.post { delayBroken = true; applySurface() } },
+                ).also { delayRenderer = it; it.start(); it.setDelay(avDelayMs); it.setCaptureSize(capW, capH) }
+                r.setOutput(surface, tv?.width ?: 0, tv?.height ?: 0)
+                target = delayInput ?: surface   // until the GL input is ready, stay direct
+            }
+        }
+        if (target === vdTarget && (target != null) == surfaceAttached) return
+        runCatching { d.surface = target }
+        vdTarget = target
+        surfaceAttached = target != null
+        Diag.log(TAG, (if (target != null) "rendering" else "paused rendering") + if (target != null && target === delayInput) " (delayed ${avDelayMs}ms)" else "")
+    }
+
+    private var vdTarget: Surface? = null
+    private var delayRenderer: MirrorDelayRenderer? = null
+    private var delayInput: Surface? = null
+    private var delayBroken = false
+    @Volatile private var avDelayMs = 0
+    private var avKnown = false
+
+    private fun loadAv(ctx: Context) { avDelayMs = MirrorDelayPlan.clamp(prefs(ctx).getInt("avDelay", 0)); avKnown = true }
+
+    /** 2.27: picture delay in ms (0..500, step 20), persisted on the device. */
+    fun setAvDelay(web: WebView, ms: Int) {
+        val ctx = web.context.applicationContext
+        app = ctx
+        avDelayMs = MirrorDelayPlan.clamp(ms); avKnown = true
+        prefs(ctx).edit().putInt("avDelay", avDelayMs).apply()
+        if (avDelayMs == 0) { delayRenderer?.release(); delayRenderer = null; delayInput = null }
+        else delayRenderer?.setDelay(avDelayMs)
+        applySurface(); publish()
     }
 
     // ---------------- overlay view ----------------
@@ -319,9 +361,13 @@ object ScreenMirror {
                 s.setDefaultBufferSize(capW.coerceAtLeast(2), capH.coerceAtLeast(2))
                 surface?.release(); surface = Surface(s); surfaceAttached = false; applySurface()
             }
-            override fun onSurfaceTextureSizeChanged(s: SurfaceTexture, width: Int, height: Int) { s.setDefaultBufferSize(capW.coerceAtLeast(2), capH.coerceAtLeast(2)) }
+            override fun onSurfaceTextureSizeChanged(s: SurfaceTexture, width: Int, height: Int) {
+                s.setDefaultBufferSize(capW.coerceAtLeast(2), capH.coerceAtLeast(2))
+                if (delayInput != null) delayRenderer?.setOutput(surface, width, height)
+            }
             override fun onSurfaceTextureDestroyed(s: SurfaceTexture): Boolean {
-                runCatching { vd?.surface = null }; surfaceAttached = false
+                runCatching { vd?.surface = null }; surfaceAttached = false; vdTarget = null
+                delayRenderer?.setOutput(null, 0, 0)
                 surface?.release(); surface = null
                 return true
             }
@@ -362,12 +408,15 @@ object ScreenMirror {
         runCatching { vd?.surface = null }; surfaceAttached = false
         box?.let { b -> b.web = null; (b.parent as? FrameLayout)?.removeView(b) }
         box = null; tv = null; surface?.release(); surface = null; lastRect = null; shown = false
+        vdTarget = null
+        delayRenderer?.release(); delayRenderer = null; delayInput = null
     }
 
     // ---------------- stop / release ----------------
 
     /** Release everything. [reason]: page | notification | system | detach | nopage | ... */
     fun stop(reason: String) {
+        app?.let { MirrorRotation.onMirror(it, false) }   // 2.27: give the user his rotation back
         val had = projection != null || st == "asking" || st == "starting"
         releaseCapture()
         detachView()

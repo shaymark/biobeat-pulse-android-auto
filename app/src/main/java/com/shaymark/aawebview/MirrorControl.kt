@@ -89,14 +89,11 @@ object MirrorControl {
 
     // ---------------- sound (phone media stream) ----------------
 
-    /** up | down | mute | playpause. Works without the accessibility service. */
+    /** playpause (2.27: the volume up / down / mute buttons were removed – they did not change the sound heard in the car). */
     fun audio(c: Context, cmd: String) {
         val am = c.applicationContext.getSystemService(AudioManager::class.java) ?: return
         runCatching {
             when (cmd) {
-                "up" -> am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
-                "down" -> am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)
-                "mute" -> am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0)
                 "playpause" -> {
                     val t = SystemClock.uptimeMillis()
                     am.dispatchMediaKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 0))
@@ -104,16 +101,6 @@ object MirrorControl {
                 }
             }
         }.onFailure { Diag.log(TAG, "audio $cmd failed: ${it.message}") }
-    }
-
-    /** ,"vol":n,"volMax":n,"muted":b for the state JSON. */
-    fun audioJson(c: Context?): String {
-        val am = c?.getSystemService(AudioManager::class.java) ?: return ""
-        return runCatching {
-            val v = am.getStreamVolume(AudioManager.STREAM_MUSIC); val m = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-            val muted = am.isStreamMute(AudioManager.STREAM_MUSIC)
-            ",\"vol\":$v,\"volMax\":$m,\"muted\":$muted"
-        }.getOrDefault("")
     }
 
     /** The accessibility service itself: holds no state, reads nothing, only performs gestures for [MirrorControl]. */

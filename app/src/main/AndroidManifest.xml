@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 2.27: mirror «אופקי» – force landscape via Settings.System rotation (special permission, granted on the phone) -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Required for a Car App Library navigation app that draws on the car surface -->
     <uses-permission android:name="androidx.car.app.NAVIGATION_TEMPLATES" />

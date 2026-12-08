@@ -41,7 +41,6 @@ body.fs .fbox{border-radius:0;box-shadow:none}
 .rc .btn.on{background:#1f6feb}
 .rc .btn.a.act{background:#5a1a1a}
 .rc .sep{flex:0 0 2vw}
-.rc .vol{font-size:2.8vh;font-weight:800;min-width:6vh;text-align:center;opacity:.85}
 body.noctl .rc .btn.k{display:none}
 .help{width:min(96vw,1300px);background:#141c2b;border-radius:2vh;padding:1.6vh 3vw;font-size:2.8vh;line-height:1.4}
 .help b{font-size:3.2vh}
@@ -60,3 +59,18 @@ body.fs.truefs .stage{padding:0;gap:0}
 body.fs.truefs .fill-fab:not(.hidden){display:block}
 .fill-fab.fade{opacity:0;pointer-events:none}
 @media (max-width:700px){body.mr .top .btn{font-size:3vh;padding:1.2vh 1.8vh;min-height:7vh}body.mr .top{flex-wrap:wrap;height:auto}}
+
+/* 2.27: «סנכרון קול» – delay the displayed picture (0..500 ms) so it lines up with the late car audio */
+.avp{flex:0 0 auto;width:min(96vw,1300px);margin:0 auto;background:#141c2b;border-radius:2vh;padding:1vh 2vw 1.2vh;color:#fff}
+.avr{display:flex;align-items:center;gap:1.4vw;justify-content:center}
+.avl{font-size:3.2vh;font-weight:900;white-space:nowrap}
+.avb{font-size:5vh;font-weight:900;min-width:max(10vh,64px);min-height:max(9vh,58px);padding:0 2vh;background:#2a303d;border-radius:2vh;line-height:1}
+#avRange{flex:1 1 auto;min-width:20vw;height:max(6vh,40px);accent-color:#1f6feb}
+.avv{font-size:3.4vh;font-weight:900;min-width:12vh;text-align:center;direction:ltr}
+.avhint{font-size:2.3vh;opacity:.75;text-align:center;margin-top:.6vh;line-height:1.3}
+body.fs .avp{display:none}
+/* true fullscreen: the panel floats at the bottom and appears / fades with the «מילוי» fab (tap on the picture) */
+body.fs.truefs .avp.fab-show{display:block;position:fixed;left:50%;transform:translateX(-50%);bottom:2.2vh;z-index:80;width:min(92vw,1100px);background:#000d;transition:opacity .5s}
+body.fs.truefs .avp.fab-show.fade{opacity:0;pointer-events:none}
+.land-fab{inset-inline-end:auto;inset-inline-start:2.4vw}
+#landBtn.act,#landFab.act{background:#1f6feb}

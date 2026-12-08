@@ -31,6 +31,8 @@ import androidx.car.app.hardware.info.CarHardwareLocation
 import androidx.car.app.hardware.info.CarSensors
 import androidx.core.app.ServiceCompat
 import org.json.JSONObject
+import org.json.JSONArray
+import android.speech.tts.Voice
 import java.util.Locale
 import java.util.concurrent.Executor
 
@@ -232,6 +234,7 @@ object Speech {
                         override fun onError(id: String) { release(); emit(id.removeSuffix("#more"), "error") }
                         override fun onStop(id: String, interrupted: Boolean) { release(); emit(id.removeSuffix("#more"), "done") }
                     })
+                    applyVoicePrefs()   // 2.27: saved Hebrew voice + speed
                     Log.i(TAG, "TTS ready, hebrew=$hebrewOk")
                     pending?.let { speak(it.first, it.second) }; pending = null
                 } else Log.w(TAG, "TTS init failed $st")
@@ -257,6 +260,7 @@ object Speech {
             am.requestAudioFocus(focus!!)
         }
         t.stop()
+        applyVoicePrefs()   // 2.27: re-check the saved voice (falls back to the phone default if it disappeared)
         // TextToSpeech has a per-call length limit; split long stories at sentence ends.
         val parts = text.split(Regex("(?<=[.!?])\\s+")).fold(mutableListOf<StringBuilder>()) { acc, s ->
             if (acc.isEmpty() || acc.last().length + s.length > 350) acc.add(StringBuilder(s)) else acc.last().append(' ').append(s); acc
@@ -268,6 +272,77 @@ object Speech {
     }
 
     fun stop() = main.post { tts?.stop(); release() }
+
+    // ---------------- 2.27: «🔊 קול הקראה» ----------------
+    private fun prefs() = app.getSharedPreferences("tts", Context.MODE_PRIVATE)
+    private fun voiceList(): List<TtsVoicePlan.V> {
+        val t = tts ?: return emptyList()
+        if (!ready) return emptyList()
+        return runCatching {
+            (t.voices ?: emptySet()).map { v ->
+                TtsVoicePlan.V(v.name, v.locale?.language ?: "", v.quality, v.isNetworkConnectionRequired,
+                    !(v.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) ?: false))
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    /** Apply the saved voice (if still installed) and speed. Otherwise the engine's default Hebrew voice. */
+    private fun applyVoicePrefs() {
+        val t = tts ?: return
+        if (!ready || !::app.isInitialized) return
+        val p = prefs()
+        val saved = p.getString("voice", "") ?: ""
+        val he = TtsVoicePlan.hebrew(voiceList())
+        val use = TtsVoicePlan.resolve(saved, he)
+        runCatching {
+            if (use != null) {
+                val v = t.voices?.firstOrNull { it.name == use }
+                if (v != null) t.voice = v
+            } else if (saved.isNotEmpty()) {
+                // saved voice disappeared: back to the default Hebrew voice
+                t.setLanguage(Locale("he", "IL"))
+            }
+            t.setSpeechRate(TtsVoicePlan.clampRate(p.getFloat("rate", 1f)))
+        }
+    }
+
+    fun setVoice(name: String) = main.post {
+        if (!::app.isInitialized) return@post
+        prefs().edit().putString("voice", name).apply()
+        if (name.isEmpty()) runCatching { tts?.setLanguage(Locale("he", "IL")) }
+        applyVoicePrefs()
+    }
+
+    fun setRate(r: Float) = main.post {
+        if (!::app.isInitialized) return@post
+        prefs().edit().putFloat("rate", TtsVoicePlan.clampRate(r)).apply()
+        applyVoicePrefs()
+    }
+
+    /** {"ready":b,"hebrew":b,"engine":pkg,"engineLabel":s,"engines":[{name,label}],"voices":[{name,lang,quality,network,installed}],"voice":saved,"rate":r} */
+    fun voicesJson(): String {
+        val o = JSONObject()
+        val t = tts
+        o.put("ready", ready && t != null)
+        o.put("hebrew", hebrewOk)
+        if (t != null && ready) {
+            val eng = runCatching { t.defaultEngine ?: "" }.getOrDefault("")
+            val engines = runCatching { t.engines ?: emptyList() }.getOrDefault(emptyList())
+            o.put("engine", eng)
+            o.put("engineLabel", engines.firstOrNull { it.name == eng }?.label ?: eng)
+            o.put("engines", JSONArray().also { a -> engines.forEach { e -> a.put(JSONObject().put("name", e.name).put("label", e.label)) } })
+            val he = TtsVoicePlan.hebrew(voiceList())
+            o.put("voices", JSONArray().also { a ->
+                he.forEach { v -> a.put(JSONObject().put("name", v.name).put("lang", v.lang).put("quality", v.quality).put("network", v.network).put("installed", v.installed)) }
+            })
+        } else { o.put("voices", JSONArray()); o.put("engines", JSONArray()) }
+        if (::app.isInitialized) {
+            val p = prefs()
+            o.put("voice", p.getString("voice", "") ?: "")
+            o.put("rate", TtsVoicePlan.clampRate(p.getFloat("rate", 1f)).toDouble())
+        }
+        return o.toString()
+    }
 }
 
 /** window.AACar for the hub's own pages: speech only (location is pushed, never pulled). */
@@ -277,6 +352,20 @@ class CarJsBridge(private val webView: WebView) {
         main.post { if (MediaSupport.isTrusted(webView.url)) Speech.speak(text.take(4000), id) }
     }
     @JavascriptInterface fun stop() { Speech.stop() }
+
+    /** 2.27: «🔊 קול הקראה» – Hebrew voices of the phone's TTS engine, engines, saved voice and speed. */
+    @JavascriptInterface fun ttsVoices(): String {
+        if (!WebSetup.trusted(webView)) return "{}"
+        Speech.init(webView.context)
+        return Speech.voicesJson()
+    }
+    /** "" = phone default voice. */
+    @JavascriptInterface fun ttsSetVoice(name: String) {
+        main.post { if (WebSetup.trusted(webView)) { Speech.init(webView.context); Speech.setVoice(name) } }
+    }
+    @JavascriptInterface fun ttsSetRate(r: Float) {
+        main.post { if (WebSetup.trusted(webView)) { Speech.init(webView.context); Speech.setRate(r) } }
+    }
 
     /** Karaoke: is notification access (needed to read the playing song) granted? */
     @JavascriptInterface fun nowPlayingAccess(): Boolean = NowPlaying.granted(webView.context)
@@ -408,8 +497,22 @@ class CarJsBridge(private val webView: WebView) {
     @JavascriptInterface fun smControlSettings(appInfo: Boolean) {
         main.post { if (MediaSupport.isTrusted(webView.url)) { if (appInfo) MirrorControl.openAppInfo(ctx) else MirrorControl.openSettings(ctx) } }
     }
-    /** up | down | mute | playpause on the phone's media stream (plays through the car while Android Auto is connected). */
+    /** playpause on the phone's media session. */
     @JavascriptInterface fun smAudio(cmd: String) { main.post { if (MediaSupport.isTrusted(webView.url)) MirrorControl.audio(ctx, cmd) } }
+
+    /** 2.27: «סנכרון קול» – delay the displayed mirror picture by [ms] (0..500, step 20). Persisted on the device. */
+    @JavascriptInterface fun smAvDelay(ms: Int) {
+        main.post { if (WebSetup.trusted(webView)) ScreenMirror.setAvDelay(webView, ms) }
+    }
+
+    /** 2.27: «🔄 אופקי / אנכי» – force the phone into landscape while mirroring (WRITE_SETTINGS). Result: smState().land / landPerm / landOn. */
+    @JavascriptInterface fun smLandscape(on: Boolean) {
+        main.post { if (WebSetup.trusted(webView)) MirrorRotation.setLandscape(webView.context, on) }
+    }
+    /** Opens the phone's «Modify system settings» page for Car Hub (to grant WRITE_SETTINGS). */
+    @JavascriptInterface fun smRotationSettings() {
+        main.post { if (MediaSupport.isTrusted(webView.url)) MirrorRotation.openPermission(webView.context) }
+    }
 
     /** 2.23: true = מילוי (cover the frame, crop overflow); false = התאמה (letterbox). Persisted on the device. */
     @JavascriptInterface fun smFill(on: Boolean) { main.post { if (WebSetup.trusted(webView)) ScreenMirror.setFill(webView, on) } }

@@ -7,6 +7,7 @@
   <button class="btn" type="button" id="homeBtn">בית ▶</button>
   <button class="btn fsb" type="button" id="fsBtn" aria-pressed="false">⛶ מסך מלא</button>
   <button class="btn flb" type="button" id="fillBtn" aria-pressed="false">↔ מילוי</button>
+  <button class="btn flb" type="button" id="landBtn" aria-pressed="false">🔄 אופקי</button>
   <h1>🪞 שיקוף מסך</h1>
   <div class="sp"></div>
   <div class="chip" id="spd">מהירות לא ידועה</div>
@@ -35,10 +36,6 @@
     <button class="btn k lp" type="button" id="lpBtn">✋ ארוכה</button>
     <button class="btn on hidden" type="button" id="ctlOn">🖐 הפעלת שליטה מהרכב</button>
     <span class="sep"></span>
-    <button class="btn a" type="button" data-a="down" aria-label="הנמכה">🔉</button>
-    <span class="vol" id="vol"></span>
-    <button class="btn a" type="button" data-a="up" aria-label="הגברה">🔊</button>
-    <button class="btn a" type="button" data-a="mute" id="muteBtn" aria-label="השתקה">🔇</button>
     <button class="btn a" type="button" data-a="playpause" aria-label="נגן או השהה">⏯</button>
   </div>
   <div class="help hidden" id="help">
@@ -53,6 +50,16 @@
       <button class="btn sec" type="button" id="helpClose">סגירה</button>
     </div>
   </div>
+  <div class="avp" id="avPanel">
+    <div class="avr">
+      <b class="avl">🔊 סנכרון קול</b>
+      <button class="btn avb" type="button" id="avMinus" aria-label="הפחתת השהיה">−</button>
+      <input type="range" id="avRange" min="0" max="500" step="20" value="0" aria-label="השהיית התמונה במילישניות">
+      <button class="btn avb" type="button" id="avPlus" aria-label="הוספת השהיה">+</button>
+      <output class="avv" id="avVal">0 ms</output>
+    </div>
+    <div class="avhint">אם הקול מגיע אחרי התמונה, הגדילו את ההשהיה עד שהם מתיישבים. הנגיעות ייראו באיחור באותה מידה.</div>
+  </div>
   <div class="ctl">
     <button class="btn stop" type="button" id="stopBtn">⏹ עצור שיקוף</button>
   </div>
@@ -61,6 +68,7 @@
 
 <div class="fs-hint hidden" id="fsHint">מסך מלא · ליציאה: לחיצה כפולה באחת הפינות</div>
 <button class="btn flb fill-fab hidden" type="button" id="fillFab" aria-pressed="false">↔ מילוי</button>
+<button class="btn flb fill-fab land-fab hidden" type="button" id="landFab" aria-pressed="false">🔄 אופקי</button>
 
 <script src="/common/fullscreen.js"></script>
 <script src="/common/speedlock.js"></script>

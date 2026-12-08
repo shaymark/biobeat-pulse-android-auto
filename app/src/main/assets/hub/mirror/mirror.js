@@ -79,6 +79,8 @@
     if (!j || !j.st) return;
     var was = S.st; S = j;
     if (S.st === 'live' && was !== 'live' && was !== 'paused') liveSince = Date.now();
+    syncNativePrefs();
+    if (land && S.landPerm === false && isLive()) landPermMsg();
     if (was !== S.st) render();
     paintCtl();
     paintStatus();
@@ -135,7 +137,7 @@
       else t = 'משקף · ' + (S.w && S.h ? (S.w > S.h ? 'רוחבי' : 'אנכי') : '');
     }
     if (hasBridge() && S.inCar === false && (isLive() || S.st === 'asking')) t = 'השיקוף מיועד למסך הרכב – בטלפון תראו מסך בתוך מסך';
-    if (flash && Date.now() < flashUntil && isLive()) t = flash;
+    if (flash && Date.now() < flashUntil) t = flash;
     if ($('status').textContent !== t) $('status').textContent = t;
   }
   // ---------- control from the car + sound (2.19) ----------
@@ -151,10 +153,6 @@
     $('ctlOn').classList.toggle('hidden', !!S.ctl);
     if (S.ctl && helpOpen) closeHelp();
     $('lpBtn').classList.toggle('act', longNext);
-    var v = S.volMax ? Math.round(100 * (S.vol || 0) / S.volMax) + '%' : '';
-    if (S.muted) v = 'מושתק';
-    if ($('vol').textContent !== v) $('vol').textContent = v;
-    $('muteBtn').classList.toggle('act', !!S.muted);
     if (S.ctlN != null && S.ctlN !== ctlSeen) {
       if (ctlSeen >= 0 && S.ctlR && S.ctlR !== 'ok' && S.ctlR !== 'short' && CTLMSG[S.ctlR]) showFlash(CTLMSG[S.ctlR]);
       ctlSeen = S.ctlN;
@@ -256,11 +254,20 @@
   function applyFillNative() { try { if (B && typeof B.smFill === 'function') B.smFill(!!fill); } catch (e) {} }
   function setFill(on) { saveFill(on); paintFillBtn(); applyFillNative(); }
   function toggleFill() { setFill(!fill); }
+  function fabs() { return ['fillFab', 'landFab'].map($).filter(Boolean); }
   function showFillFab() {
     if (!truefs) return;
-    var b = $('fillFab'); if (!b) return;
-    b.classList.remove('hidden', 'fade'); clearTimeout(fabT);
-    fabT = setTimeout(function () { b.classList.add('fade'); fabT = setTimeout(function () { b.classList.add('hidden'); }, 500); }, 4000);
+    fabs().forEach(function (b) { b.classList.remove('hidden', 'fade'); });
+    var p = $('avPanel'); if (p) p.classList.add('fab-show'); if (p) p.classList.remove('fade');
+    clearTimeout(fabT);
+    fabT = setTimeout(function () {
+      fabs().forEach(function (b) { b.classList.add('fade'); }); if (p) p.classList.add('fade');
+      fabT = setTimeout(function () { fabs().forEach(function (b) { b.classList.add('hidden'); }); if (p) p.classList.remove('fab-show', 'fade'); }, 500);
+    }, 4000);
+  }
+  function hideFabs() {
+    fabs().forEach(function (b) { b.classList.add('hidden'); }); clearTimeout(fabT);
+    var p = $('avPanel'); if (p) p.classList.remove('fab-show', 'fade');
   }
   function paintFsBtn() {
     var on = fs || (!isLive() && prefFs);
@@ -282,7 +289,7 @@
     if (truefs && !fromNative) nativeFs(false);
     truefs = false; clearTimeout(cornerT); cornerT = null;
     var h = $('fsHint'); if (h) h.classList.add('hidden');
-    var fb = $('fillFab'); if (fb) fb.classList.add('hidden'); clearTimeout(fabT);
+    hideFabs();
     if (!keepPref) saveFs(false);
     paintFsBtn();
     if (fsPushed && !fromPop) { fsPushed = false; popIgnore++; try { history.back(); } catch (e) { popIgnore--; } } else fsPushed = false;
@@ -305,12 +312,76 @@
   else window.__aaFsExit = function () { if (fs) exitFs(false, false, true); };
   window.addEventListener('popstate', function () { if (popIgnore > 0) { popIgnore--; return; } if (fs) exitFs(true); });
 
+  // ---------- 2.27: «סנכרון קול» (picture delay 0..500 ms, step 20) + «🔄 אופקי / אנכי» (force phone landscape) ----------
+  var AV_KEY = 'carhub.mirrorAvDelay', LAND_KEY = 'carhub.mirrorLandscape', AV_STEP = 20, AV_MAX = 500;
+  var av = 0, land = false;
+  function clampAv(v) { v = Math.round(+v || 0); v = Math.max(0, Math.min(AV_MAX, v)); return Math.round(v / AV_STEP) * AV_STEP; }
+  try { av = clampAv(localStorage.getItem(AV_KEY)); } catch (e) {}
+  try { land = localStorage.getItem(LAND_KEY) === '1'; } catch (e) {}
+  function paintAv() {
+    var r = $('avRange'); if (r && +r.value !== av) r.value = av;
+    var o = $('avVal'); if (o) o.textContent = av + ' ms';
+  }
+  function setAv(v, fromNative) {
+    av = clampAv(v);
+    try { localStorage.setItem(AV_KEY, String(av)); } catch (e) {}
+    paintAv();
+    if (!fromNative) call('smAvDelay', av);
+  }
+  function paintLand() {
+    var label = land ? '🔄 אנכי' : '🔄 אופקי';
+    if (land && hasBridge() && S.landPerm === false) label += ' ⚠';
+    ;['landBtn', 'landFab'].forEach(function (id) {
+      var b = $(id); if (!b) return;
+      b.textContent = label;
+      b.classList.toggle('act', land);
+      b.setAttribute('aria-pressed', land ? 'true' : 'false');
+      b.setAttribute('aria-label', land ? 'חזרה למצב אנכי בטלפון' : 'הפיכת הטלפון למצב אופקי בזמן השיקוף');
+    });
+  }
+  function applyLandNative() { call('smLandscape', !!land); }
+  function setLand(on) {
+    land = !!on;
+    try { localStorage.setItem(LAND_KEY, land ? '1' : '0'); } catch (e) {}
+    paintLand(); applyLandNative();
+    if (land && hasBridge() && S.landPerm === false) landPermMsg();
+  }
+  function toggleLand() { setLand(!land); if (truefs) showFillFab(); }
+  var landMsgAt = 0;
+  function landPermMsg() {
+    if (Date.now() - landMsgAt < 15000) return;
+    landMsgAt = Date.now();
+    showFlash(locked ? 'כדי לסובב את הטלפון לרוחב צריך לאשר בטלפון «שינוי הגדרות מערכת» – כשהרכב עוצר'
+      : 'כדי לסובב את הטלפון לרוחב: אשרו בטלפון «שינוי הגדרות מערכת» עבור Car Hub (נפתח בטלפון)');
+    if (!locked) call('smRotationSettings');
+  }
+  // native is the source of truth on the device (SharedPreferences); adopt it once per page load if it differs
+  var prefsSynced = false;
+  function syncNativePrefs() {
+    if (prefsSynced || !hasBridge() || S.av == null) return;
+    prefsSynced = true;
+    var avStored = null, landStored = null;
+    try { avStored = localStorage.getItem(AV_KEY); landStored = localStorage.getItem(LAND_KEY); } catch (e) {}
+    if (avStored == null && clampAv(S.av) !== av) setAv(S.av, true);          // nothing saved in the page: adopt the device value
+    else call('smAvDelay', av);                                               // the page's saved choice wins
+    if (landStored == null && typeof S.land === 'boolean') { land = S.land; paintLand(); }
+    applyLandNative();
+  }
+  paintAv();
+  paintLand();
+
   // ---------- events ----------
   $('homeBtn').addEventListener('click', function () { stop(); location.href = '/'; });
   $('fsBtn').addEventListener('click', toggleFs);
   $('stopBtn').addEventListener('click', stop);
   $('fillBtn').addEventListener('click', function (e) { e.stopPropagation(); toggleFill(); });
   $('fillFab').addEventListener('click', function (e) { e.stopPropagation(); toggleFill(); showFillFab(); });
+  $('landBtn').addEventListener('click', function (e) { e.stopPropagation(); toggleLand(); });
+  $('landFab').addEventListener('click', function (e) { e.stopPropagation(); toggleLand(); });
+  $('avMinus').addEventListener('click', function (e) { e.stopPropagation(); setAv(av - AV_STEP); if (truefs) showFillFab(); });
+  $('avPlus').addEventListener('click', function (e) { e.stopPropagation(); setAv(av + AV_STEP); if (truefs) showFillFab(); });
+  $('avRange').addEventListener('input', function () { setAv(this.value); if (truefs) showFillFab(); });
+  ['avPanel'].forEach(function (id) { $(id).addEventListener('click', function (e) { e.stopPropagation(); }); });
   applyFillNative(); paintFillBtn();
   $('fbox').addEventListener('click', function (e) {
     var t = e.target.closest('button');
