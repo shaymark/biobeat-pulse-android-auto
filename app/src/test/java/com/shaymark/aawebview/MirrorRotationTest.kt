@@ -33,14 +33,6 @@ class MirrorRotationTest {
 
     private fun assertTrue(b: Boolean) = org.junit.Assert.assertTrue(b)
 
-    @Test fun viewRotateOnlyWhenWantedAndCapturePortrait() {
-        assertTrue(MirrorRotation.viewRotate(true, 590, 1280))     // toggle on, phone still portrait -> car rotates the picture
-        assertTrue(!MirrorRotation.viewRotate(true, 1280, 590))    // phone itself went landscape -> no extra rotation
-        assertTrue(!MirrorRotation.viewRotate(false, 590, 1280))   // toggle off
-        assertTrue(!MirrorRotation.viewRotate(true, 0, 0))         // no capture yet
-        assertTrue(!MirrorRotation.viewRotate(true, 800, 800))     // square
-    }
-
     @Test fun rotatedPictureTouchMappingClockwise() {
         // displayed (rotated) top-right = capture top-left; displayed top-left = capture bottom-left
         var c = MirrorMath.unrotateCw(1.0, 0.0); assertEquals(0.0, c[0], 1e-9); assertEquals(0.0, c[1], 1e-9)

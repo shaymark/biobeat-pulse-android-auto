@@ -3,14 +3,21 @@ package com.shaymark.aawebview
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
+import android.widget.Toast
 
 /**
- * 2.27: «🔄 אופקי / אנכי» on the mirror page. Forces the PHONE into landscape while mirroring by writing
- * Settings.System ACCELEROMETER_ROTATION=0 + USER_ROTATION=ROTATION_90 (needs the WRITE_SETTINGS special permission).
- * The user's previous values are saved in SharedPreferences *before* the change and restored when mirroring stops
- * (page / notification / system / no page heartbeat), the toggle goes off, the car session or phone screen is destroyed,
- * or – if the process was killed meanwhile – on the next process start ([recover]).
+ * «🔄 אופקי / אנכי» on the mirror page – turns the PHONE to landscape while mirroring ([RotationPlan] fallback order):
+ *  2.28 1) invisible overlay window with screenOrientation ([RotationLock], needs «הצגה מעל אפליקציות אחרות»);
+ *  2.27 2) Settings.System ACCELEROMETER_ROTATION=0 + USER_ROTATION=ROTATION_90 (needs WRITE_SETTINGS; only a default);
+ *  2.28 3) the car rotates the picture itself (ScreenMirror) while the captured frame is still portrait.
+ * The user's previous system values (path 2) are saved in SharedPreferences *before* the change and restored when mirroring
+ * stops (page / notification / system / no page heartbeat), the toggle goes off, or – if the process was killed meanwhile –
+ * on the next process start ([recover]). The overlay (path 1) is removed in all of those cases and dies with the process.
  */
 object MirrorRotation {
     private const val P = "mirror"
@@ -41,62 +48,94 @@ object MirrorRotation {
     fun isSaved(c: Context) = prefs(c).getBoolean(K_SAVED, false)
 
     @Volatile private var mirroring = false
+    private val main by lazy { Handler(Looper.getMainLooper()) }   // lazy: keeps the pure logic JVM-testable
+
+    /** Method currently applied, when it was applied (elapsedRealtime) and the result string for the page. */
+    @Volatile var method = RotationPlan.Method.NONE
+        private set
+    @Volatile private var appliedAt = 0L
+    /** smState.landRes: overlay | settings | noperm | nomirror | writefail | overlayfail | none | "" */
+    @Volatile var writeResult = ""
+        private set
+    /** Called after anything changed, so the mirror view re-lays out and re-checks the capture size (ScreenMirror). */
+    @Volatile var onPrefChanged: (() -> Unit)? = null
+    private var lastRecheck = 0L
+
+    fun msSinceApply(): Long = if (method == RotationPlan.Method.NONE) Long.MAX_VALUE else SystemClock.elapsedRealtime() - appliedAt
+
+    /** Car-side 90° rotation of the picture (fallback 3): only while the captured frame is still portrait. */
+    fun viewRotate(c: Context, capW: Int, capH: Int): Boolean =
+        RotationPlan.viewRotate(pref(c), capW, capH, method, msSinceApply())
 
     /** Called by ScreenMirror when a projection starts / stops. */
     fun onMirror(c: Context, running: Boolean) {
         mirroring = running
-        if (running && pref(c) && !canWrite(c)) writeResult = "noperm"
-        if (!running && writeResult == "nomirror") writeResult = ""
         sync(c)
     }
-
-    /**
-     * 2.28: «rotate the mirrored picture in the car» – the page-side fallback. USER_ROTATION is only honoured "when no
-     * on-screen Activity expresses a preference", and Samsung keeps the home screen portrait by default, so the phone
-     * often stays portrait even after a successful write. The car then rotates the picture itself (90°), unless the
-     * captured phone screen is already landscape.
-     */
-    fun viewRotate(wantLandscape: Boolean, capW: Int, capH: Int): Boolean =
-        wantLandscape && capW > 0 && capH > 0 && capH > capW
-
-    /** Result of the last system-rotation write: "" (none) | ok | noperm | nomirror | writefail. */
-    @Volatile var writeResult = ""
-        private set
-    /** Called after the toggle changes, so the mirror view can re-layout (ScreenMirror). */
-    @Volatile var onPrefChanged: (() -> Unit)? = null
 
     /** Toggle from the page. */
     fun setLandscape(c: Context, on: Boolean) {
         setPref(c, on)
-        if (!on) writeResult = ""
-        else if (!canWrite(c)) writeResult = "noperm"
-        else if (!mirroring) writeResult = "nomirror"
         sync(c)
-        onPrefChanged?.invoke()
+    }
+
+    /** Page heartbeat: pick up a permission the user granted meanwhile (throttled to 1 s). */
+    fun recheck(c: Context) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastRecheck < 1000) return
+        lastRecheck = now
+        if (!mirroring || !pref(c)) return
+        val ctx = c.applicationContext
+        val plan = RotationPlan.method(true, RotationLock.canDraw(ctx), canWrite(ctx), Build.VERSION.SDK_INT)
+        if (plan != method || (plan == RotationPlan.Method.OVERLAY && !RotationLock.active)) sync(ctx)
+    }
+
+    /** All rotation work runs on the main thread (the overlay window needs it). */
+    fun sync(c: Context) {
+        if (Looper.myLooper() != Looper.getMainLooper()) { main.post { sync(c) }; return }
+        doSync(c.applicationContext)
     }
 
     @Synchronized
-    fun sync(c: Context) {
-        val ctx = c.applicationContext
+    private fun doSync(ctx: Context) {
         val p = prefs(ctx)
-        when (decide(mirroring && p.getBoolean(K_PREF, false), canWrite(ctx), p.getBoolean(K_SAVED, false))) {
-            Op.APPLY -> runCatching {
-                val accel = Settings.System.getInt(ctx.contentResolver, Settings.System.ACCELEROMETER_ROTATION, 1)
-                val user = Settings.System.getInt(ctx.contentResolver, Settings.System.USER_ROTATION, 0)
-                // persist the backup first (commit), so a crash right after the write can still restore
-                p.edit().putInt(K_ACCEL, accel).putInt(K_USER, user).putBoolean(K_SAVED, true).commit()
-                val w1 = Settings.System.putInt(ctx.contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0)
-                val w2 = Settings.System.putInt(ctx.contentResolver, Settings.System.USER_ROTATION, ROTATION_90)
-                // read back: a write can "succeed" without the value sticking
-                val rbA = Settings.System.getInt(ctx.contentResolver, Settings.System.ACCELEROMETER_ROTATION, -1)
-                val rbU = Settings.System.getInt(ctx.contentResolver, Settings.System.USER_ROTATION, -1)
-                writeResult = if (w1 && w2 && rbA == 0 && rbU == ROTATION_90) "ok" else "writefail"
-                Diag.log("mirror", "rotation: landscape write=$writeResult (saved accel=$accel user=$user, read accel=$rbA user=$rbU)")
-            }.onFailure { writeResult = "writefail"; Diag.log("mirror", "rotation apply failed: ${it.message}") }
-            Op.RESTORE -> restore(ctx, "sync")
+        val pref = p.getBoolean(K_PREF, false)
+        val want = mirroring && pref
+        val canOverlay = RotationLock.canDraw(ctx)
+        val canW = canWrite(ctx)
+        var m = RotationPlan.method(want, canOverlay, canW, Build.VERSION.SDK_INT)
+        var overlayFailed = false
+        // 1) overlay window: add / update while wanted, remove otherwise
+        if (m == RotationPlan.Method.OVERLAY) {
+            if (!RotationLock.apply(ctx, true)) { m = RotationPlan.afterOverlayFailure(canW); overlayFailed = true }
+        } else RotationLock.remove(ctx)
+        // 2) system settings: only when the overlay is not in charge
+        var applied = isSaved(ctx)
+        when (decide(m == RotationPlan.Method.SETTINGS, canW, p.getBoolean(K_SAVED, false))) {
+            Op.APPLY -> applied = applySettings(ctx, p)
+            Op.RESTORE -> { restore(ctx, "sync"); applied = false }
             Op.NONE -> {}
         }
+        val before = method
+        if (m != before) { method = m; appliedAt = SystemClock.elapsedRealtime() }
+        writeResult = RotationPlan.result(pref, mirroring, m, applied, overlayFailed, canOverlay || canW)
+        Diag.log("mirror", "rotation: want=$want method=$m result=$writeResult overlay=$canOverlay write=$canW")
+        onPrefChanged?.invoke()
     }
+
+    private fun applySettings(ctx: Context, p: android.content.SharedPreferences): Boolean = runCatching {
+        val accel = Settings.System.getInt(ctx.contentResolver, Settings.System.ACCELEROMETER_ROTATION, 1)
+        val user = Settings.System.getInt(ctx.contentResolver, Settings.System.USER_ROTATION, 0)
+        // persist the backup first (commit), so a crash right after the write can still restore
+        p.edit().putInt(K_ACCEL, accel).putInt(K_USER, user).putBoolean(K_SAVED, true).commit()
+        val w1 = Settings.System.putInt(ctx.contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0)
+        val w2 = Settings.System.putInt(ctx.contentResolver, Settings.System.USER_ROTATION, ROTATION_90)
+        // read back: a write can "succeed" without the value sticking
+        val rbA = Settings.System.getInt(ctx.contentResolver, Settings.System.ACCELEROMETER_ROTATION, -1)
+        val rbU = Settings.System.getInt(ctx.contentResolver, Settings.System.USER_ROTATION, -1)
+        Diag.log("mirror", "rotation settings write (saved accel=$accel user=$user, read accel=$rbA user=$rbU)")
+        w1 && w2 && rbA == 0 && rbU == ROTATION_90
+    }.getOrElse { Diag.log("mirror", "rotation apply failed: ${it.message}"); false }
 
     @Synchronized
     fun restore(c: Context, why: String) {
@@ -117,14 +156,23 @@ object MirrorRotation {
         if (!mirroring && isSaved(c)) restore(c, "recover")
     }
 
-    /** Opens the phone's «Modify system settings» page for Car Hub. */
+    /**
+     * Opens the phone's permission page for Car Hub: «הצגה מעל אפליקציות אחרות» first (Android 12+), else «שינוי הגדרות מערכת»,
+     * plus a Hebrew toast on the phone. The car shows its own message (page).
+     */
     fun openPermission(c: Context) {
         val ctx = c.applicationContext
+        val overlay = Build.VERSION.SDK_INT >= RotationPlan.OVERLAY_MIN_SDK && !RotationLock.canDraw(ctx)
+        val action = if (overlay || canWrite(ctx)) Settings.ACTION_MANAGE_OVERLAY_PERMISSION else Settings.ACTION_MANAGE_WRITE_SETTINGS
         runCatching {
-            ctx.startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${ctx.packageName}"))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            Toast.makeText(ctx, if (action == Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+                "כדי לסובב את הטלפון לרוחב: אשרו «הצגה מעל אפליקציות אחרות» עבור Car Hub"
+            else "כדי לסובב את הטלפון לרוחב: אשרו «שינוי הגדרות מערכת» עבור Car Hub", Toast.LENGTH_LONG).show()
+        }
+        runCatching {
+            ctx.startActivity(Intent(action, Uri.parse("package:${ctx.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }.onFailure {
-            runCatching { ctx.startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            runCatching { ctx.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         }
     }
 }

@@ -344,28 +344,31 @@
   function setLand(on) {
     land = !!on;
     try { localStorage.setItem(LAND_KEY, land ? '1' : '0'); } catch (e) {}
+    landPermAsked = false;
     paintLand(); applyLandNative();
     if (land && hasBridge() && S.landPerm === false) landPermMsg();
   }
   function toggleLand() { setLand(!land); if (truefs) showFillFab(); }
-  var landMsgAt = 0;
-  // 2.28: the phone did not turn landscape (home screen / portrait-only app / no permission) -> the car rotates the
-  // picture itself (smState.landView). Tell the user once per toggle, so a «nothing happened on the phone» is explained.
+  var landMsgAt = 0, landPermAsked = false;
+  // 2.28: the phone is turned with an invisible overlay window (needs «הצגה מעל אפליקציות אחרות»; fallback: system rotation
+  // setting, then the car rotates the picture itself). smState: landPerm (any permission), landOvl, landMethod, landRes, landView.
+  // The car rotates the picture itself only while the phone's frame is still portrait (smState.landView).
   var landViewMsgDone = false;
   function landViewMsg() {
     if (!land || !hasBridge() || !isLive()) { landViewMsgDone = false; return; }
     if (S.landView !== true || landViewMsgDone) { if (S.landView !== true) landViewMsgDone = false; return; }
     landViewMsgDone = true;
     showFlash(S.landRes === 'noperm'
-      ? 'התמונה ברכב סובבה לרוחב. כדי שהטלפון עצמו יסתובב צריך לאשר בטלפון «שינוי הגדרות מערכת»'
-      : 'התמונה ברכב סובבה לרוחב. הטלפון עצמו נשאר אנכי – מסך הבית או האפליקציה הפתוחה נעולים לאורך');
+      ? 'התמונה ברכב סובבה לרוחב. כדי שהטלפון עצמו יסתובב אשרו בטלפון «הצגה מעל אפליקציות אחרות»'
+      : 'התמונה ברכב סובבה לרוחב. הטלפון עצמו עדיין אנכי – אולי המסך הפתוח נעול לאורך');
   }
   function landPermMsg() {
-    if (Date.now() - landMsgAt < 15000) return;
+    if (landPermAsked || Date.now() - landMsgAt < 15000) return;   // the phone's permission page opens only once per toggle
     landMsgAt = Date.now();
-    showFlash(locked ? 'כדי לסובב את הטלפון לרוחב צריך לאשר בטלפון «שינוי הגדרות מערכת» – כשהרכב עוצר'
-      : 'כדי לסובב את הטלפון לרוחב: אשרו בטלפון «שינוי הגדרות מערכת» עבור Car Hub (נפתח בטלפון)');
-    if (!locked) call('smRotationSettings');
+    if (locked) { showFlash('כדי לסובב את הטלפון לרוחב צריך לאשר בטלפון «הצגה מעל אפליקציות אחרות» – כשהרכב עוצר'); return; }
+    landPermAsked = true;
+    showFlash('כדי לסובב את הטלפון לרוחב: אשרו בטלפון «הצגה מעל אפליקציות אחרות» עבור Car Hub (נפתח בטלפון)');
+    call('smRotationSettings');
   }
   // native is the source of truth on the device (SharedPreferences); adopt it once per page load if it differs
   var prefsSynced = false;

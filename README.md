@@ -143,3 +143,11 @@ The APK backup copy of the hub (`app/src/main/assets/hub`) is synced to the live
 
 ## 2.18 – new hub address
 The app now loads `https://car-hub-il.vercel.app`. The previous address `https://biobeat-car-hub.vercel.app` stays live and is still a trusted origin (bridges, cache intercept, geolocation, media). Because cookies and localStorage are per origin, YouTube sign-in and saved settings reset once after this update. Package name and signing cert are unchanged.
+
+## 2.28 – «🔄 אופקי / אנכי» turns the phone for real
+The mirror page's «🔄 אופקי» button now rotates the **phone** (not only the picture in the car). Order of methods (`RotationPlan`, JVM-tested):
+1. **Overlay** (`RotationLock`): an invisible 0×0 `TYPE_APPLICATION_OVERLAY` window (`FLAG_NOT_FOCUSABLE|NOT_TOUCHABLE|LAYOUT_NO_LIMITS`) with `screenOrientation = SENSOR_LANDSCAPE`; Android 12+, needs the **«הצגה מעל אפליקציות אחרות»** permission (`SYSTEM_ALERT_WINDOW`). The top-most visible window with a fixed orientation decides, so it also turns the home screen and portrait-locked apps. Removed when mirroring stops, the toggle goes off or the mirror service is destroyed.
+2. **System settings** (2.27 path, `WRITE_SETTINGS`): `ACCELEROMETER_ROTATION=0` + `USER_ROTATION=90` (only a default – a screen that asks for an orientation overrides it); read back and restored as before.
+3. **Car-side 90° rotation of the picture** – only while the captured frame is still portrait (waits 1.5 s after a phone rotation, never double-rotates).
+
+After a rotation the capture is re-checked (`ScreenMirror.settle`: display change / `onCapturedContentResize` / re-checks at 0.3, 0.9, 1.7 s → `VirtualDisplay.resize`, texture re-layout, touch mapping). `smState` gains `landPerm` (any rotation permission), `landOvl`, `landMethod`, `landRes` (`overlay|settings|noperm|nomirror|writefail|overlayfail|none`), `landView`. `smRotationSettings` opens the overlay permission page (Android 12+) with a Hebrew toast on the phone.

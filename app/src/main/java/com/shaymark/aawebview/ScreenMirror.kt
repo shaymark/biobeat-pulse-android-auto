@@ -57,7 +57,7 @@ import org.json.JSONObject
 object ScreenMirror {
     init {
         // 2.28: «🔄 אופקי» toggled -> re-layout the picture (car-side 90° fallback) and publish landView
-        MirrorRotation.onPrefChanged = { main.post { layoutTexture(); publish() } }
+        MirrorRotation.onPrefChanged = { main.post { settle() } }
     }
 
     private const val TAG = "mirror"
@@ -93,6 +93,7 @@ object ScreenMirror {
     /** Snapshot + live control/sound facts: ctl (accessibility service on), ctlR (last control result), vol/volMax/muted. */
     fun stateJson(): String {
         lastPing = SystemClock.elapsedRealtime()
+        app?.let { a -> main.post { MirrorRotation.recheck(a) } }   // 2.28: a rotation permission granted meanwhile
         val s = snap
         return s.substring(0, s.length - 1) + ",\"ctl\":${MirrorControl.enabled()},\"ctlR\":\"$ctlResult\",\"ctlN\":$ctlSeq" +
             "}"
@@ -111,10 +112,12 @@ object ScreenMirror {
             .put("ver", BuildConfig.VERSION_NAME).put("sdk", Build.VERSION.SDK_INT)
             .put("fill", fillMode)
             .put("land", app?.let { MirrorRotation.pref(it) } ?: false)
-            .put("landPerm", app?.let { MirrorRotation.canWrite(it) } ?: false)
+            .put("landPerm", app?.let { MirrorRotation.canWrite(it) || RotationLock.canDraw(it) } ?: false)   // any rotation permission
+            .put("landOvl", app?.let { RotationLock.canDraw(it) } ?: false)
+            .put("landMethod", MirrorRotation.method.name.lowercase())   // none | overlay | settings
             .put("landOn", app?.let { MirrorRotation.isSaved(it) } ?: false)
             .put("landView", viewRotated)                       // 2.28: the car rotates the picture itself
-            .put("landRes", MirrorRotation.writeResult)         // ok | noperm | nomirror | writefail | ""
+            .put("landRes", MirrorRotation.writeResult)         // overlay | settings | noperm | nomirror | writefail | overlayfail | none | ""
             .put("av", avDelayMs)
             .toString()
     }
@@ -194,7 +197,11 @@ object ScreenMirror {
     private val displayListener = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(displayId: Int) {}
         override fun onDisplayRemoved(displayId: Int) {}
-        override fun onDisplayChanged(displayId: Int) { if (displayId == Display.DEFAULT_DISPLAY && contentW == 0) resize() }
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId != Display.DEFAULT_DISPLAY) return
+            if (contentW == 0) resize()      // whole-screen capture follows the phone's size (single-app capture: onCapturedContentResize)
+            else { layoutTexture(); publish() }
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -211,6 +218,18 @@ object ScreenMirror {
         val c = MirrorMath.capture(sw, sh)
         capW = c[0].coerceAtLeast(2); capH = c[1].coerceAtLeast(2)
         capDpi = MirrorMath.dpi(m.densityDpi, maxOf(m.widthPixels, m.heightPixels), maxOf(capW, capH))
+    }
+
+    /**
+     * 2.28: after a (requested) phone rotation the real size arrives a moment later and not always as a callback
+     * (whole-screen capture: display change; single-app: onCapturedContentResize). Re-check the capture size and the
+     * layout a few times, the last one after the car-side-rotation grace time.
+     */
+    private val settleRun = Runnable { resize(); layoutTexture(); publish() }
+    private fun settle() {
+        layoutTexture(); publish()
+        main.removeCallbacks(settleRun)
+        if (vd != null) for (d in longArrayOf(300, 900, RotationPlan.GRACE_MS + 200)) main.postDelayed(settleRun, d)
     }
 
     private fun resize() {
@@ -396,7 +415,7 @@ object ScreenMirror {
     @Volatile private var viewRotated = false
 
     private fun wantViewRotate(): Boolean =
-        MirrorRotation.viewRotate(app?.let { MirrorRotation.pref(it) } ?: false, capW, capH)
+        app?.let { MirrorRotation.viewRotate(it, capW, capH) } ?: false
 
     private fun layoutTexture() {
         val b = box ?: return; val t = tv ?: return
