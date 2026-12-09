@@ -30,13 +30,14 @@
 
 <article id="he">
 <h1>מדיניות פרטיות — <span dir="ltr" style="white-space:nowrap">Car Hub</span></h1>
-<p class="updated">עדכון אחרון: 5 בדצמבר 2026</p>
+<p class="updated">עדכון אחרון: 8 בדצמבר 2026</p>
 <p class="lead">מדיניות זו מתארת איזה מידע אפליקציית Car Hub והאתר שלה מעבדים, למה, ומה לא נעשה איתו. היא מבוססת על הקוד והשירותים שבשימוש היום. אם משהו כאן לא ברור, אפשר לכתוב אליי.</p>
 
 <nav class="toc" aria-label="תוכן עניינים">
   <b>בדף זה</b>
   <a href="#who">מי מפעיל</a>
   <a href="#data">איזה מידע</a>
+  <a href="#analytics">סטטיסטיקות שימוש</a>
   <a href="#google">התחברות לגוגל</a>
   <a href="#third">שירותי צד שלישי</a>
   <a href="#retention">שמירה ומחיקה</a>
@@ -97,10 +98,40 @@
 <ul>
   <li>לא מוכרים מידע אישי.</li>
   <li>לא מציגים פרסומות, ולא משלבים כלי פרסום או מעקב של מפרסמים.</li>
-  <li>לא משלבים כלי אנליטיקה חיצוניים (כמו Google Analytics) בקוד האתר או האפליקציה.</li>
+  <li>לא אוספים סטטיסטיקות שימוש בלי הסכמה, ולא משתמשים בהן לפרסום (ראו «סטטיסטיקות שימוש אנונימיות» למטה).</li>
   <li>לא בונים פרופיל פרסומי מנתוני גוגל או יוטיוב.</li>
 </ul>
 <p>האתר מתארח אצל Vercel, וספק האחסון עשוי לרשום בקשות רגילות (למשל כתובת IP, מועד, כתובת העמוד וסוג הדפדפן) לפי מדיניות שלו. בקוד שלנו אין מסד נתונים של משתמשים.</p>
+
+<h2 id="analytics">סטטיסטיקות שימוש אנונימיות (רק בהסכמה)</h2>
+<p>כדי לדעת כמה אנשים משתמשים ב-Car Hub ואילו חלקים בה שימושיים, האפליקציה והאתר יכולים לשלוח סטטיסטיקות שימוש — <b>רק אחרי שאישרתם</b> בהודעה שמופיעה פעם אחת בפתיחה הראשונה — בטלפון, או במסך הרכב כשהרכב חונה — או במתג «📊 שליחת נתוני שימוש אנונימיים» בהגדרות. עד שבוחרים, לא נשלח דבר. מסירת המידע תלויה ברצונכם בלבד, ואם לא תסכימו — האפליקציה תעבוד בדיוק אותו דבר.</p>
+<h3>מה נשלח</h3>
+<ul>
+  <li>מזהה התקנה אקראי (מספר שנוצר באפליקציה ואינו קשור לשם, לטלפון או לחשבון גוגל).</li>
+  <li>אילו מסכים נפתחו (כתובת הדף בלבד, בלי חיפושים ובלי פרמטרים), אילו משבצות וכפתורים נלחצו (לפי שם קבוע של הכפתור, לא הטקסט שעליו), ומשך השימוש (פתיחה וסגירה של האפליקציה במסך הרכב או בטלפון, וזמן בכל מסך).</li>
+  <li>גרסת האפליקציה, גרסת אנדרואיד וסוג המסך (רכב / טלפון / דפדפן).</li>
+</ul>
+<h3>מה לא נשלח, אף פעם</h3>
+<ul>
+  <li>שם, אימייל (כולל חשבון יוטיוב), מספר טלפון, אנשי קשר.</li>
+  <li>מיקום GPS, כתובות, יעדי ניווט, מילות חיפוש, שמות שירים או סרטונים, מקשים שהוקלדו.</li>
+  <li>מזהה הפרסום של אנדרואיד. גם מיקום משוער לפי כתובת IP מבוטל אצלנו (Mixpanel מתבקשת לא לגזור מיקום מה-IP).</li>
+</ul>
+<h3>מי מעבד את המידע</h3>
+<ul>
+  <li><b>Mixpanel, Inc.</b> — שירות ניתוח השימוש, כ«מעבד» מטעמנו. זו החברה היחידה שמעבדת את סטטיסטיקות השימוש, והמידע נשמר אצלה בפרויקט שמאוחסן בשרתים באירופה. <a href="https://mixpanel.com/legal/privacy-policy/" rel="noopener" target="_blank">מדיניות הפרטיות של Mixpanel</a> · <a href="https://mixpanel.com/legal/dpa/" rel="noopener" target="_blank">הסכם עיבוד הנתונים (DPA)</a>.</li>
+</ul>
+<h3>כמה זמן נשמר</h3>
+<ul>
+  <li>Mixpanel: אירועים נמחקים אוטומטית שנתיים אחרי תאריך האירוע (<a href="https://docs.mixpanel.com/docs/privacy/gdpr-compliance" rel="noopener" target="_blank">מדיניות השמירה של Mixpanel</a>).</li>
+  <li>אירועים שעוד לא נשלחו (למשל בלי אינטרנט) נשמרים בטלפון עד השליחה, ונמחקים מיד כשמכבים את המתג.</li>
+</ul>
+<h3>איך מפסיקים</h3>
+<p>בהגדרות ← «📊 שליחת נתוני שימוש אנונימיים» ← כיבוי. אפשר גם למחוק את נתוני האפליקציה או להסיר אותה (נוצר אז מזהה חדש). כדי שנמחק את מה שכבר נשלח, או כדי לעיין במידע או לבקש לתקן אותו, כתבו אלינו (למטה) — עדיף לצרף את מזהה ההתקנה, שמופיע בהגדרות.</p>
+
+<h3 id="downloads">ספירת הורדות</h3>
+<p>כשלוחצים על קישור להורדת האפליקציה בדף ההורדה, נשלח ל-Mixpanel אירוע אנונימי אחד («apk_download») עם גרסת האפליקציה, כתובת הדף והדומיין שממנו הגעתם בלבד — בלי עוגיות, בלי מזהה שנשמר ובלי מיקום, כך שאי אפשר לקשר אותו לאדם או להורדות אחרות. הוא נספר בנפרד מהסטטיסטיקות שבאפליקציה ואינו תלוי בהסכמה להן.</p>
+<p>בנוסף, בדף ההורדה מוצג מונה הורדות קטן שכל המבקרים רואים. המונה נשמר בשירות החינמי <a href="https://abacus.jasoncameron.dev/" rel="noopener" target="_blank">Abacus</a>, שמקבל את כתובת ה-IP של המבקר כמו כל בקשת אינטרנט, ושומר רק מספר כולל אחד — בלי פרטים על מי הוריד.</p>
 
 <h2 id="google">שימוש בנתוני Google / YouTube</h2>
 <p>השימוש במידע שמתקבל מממשקי Google API, והעברתו ליישום אחר אם תהיה כזו, ייעשו בהתאם ל<a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener" target="_blank">מדיניות נתוני המשתמש של שירותי Google API</a>, כולל דרישות ה-Limited Use. אנחנו משתמשים בנתוני היוטיוב רק כדי להציג לכם במסך האפליקציה את המנויים, רשימות ההשמעה והסרטונים שאהבתם, ולא למטרות פרסום, ולא מוסרים אותם למפתחים אחרים.</p>
@@ -114,6 +145,7 @@
   <li>Open-Meteo — תחזית מזג אוויר לפי קואורדינטות. <a href="https://open-meteo.com/en/terms" rel="noopener" target="_blank">תנאי Open-Meteo</a>.</li>
   <li>OpenStreetMap ו-Nominatim — אריחי מפה ושם יישוב. <a href="https://wiki.osmfoundation.org/wiki/Privacy_Policy" rel="noopener" target="_blank">מדיניות הפרטיות של קרן OSM</a>.</li>
   <li>LRCLIB — מילות שירים לפי שם השיר והאמן. האתר: <a href="https://lrclib.net/" rel="noopener" target="_blank" dir="ltr">lrclib.net</a>.</li>
+  <li>Mixpanel — סטטיסטיקות שימוש אנונימיות, רק בהסכמה. פרטים ב<a href="#analytics">סעיף הסטטיסטיקות</a>.</li>
   <li>Vercel — אירוח האתר וה-API. <a href="https://vercel.com/legal/privacy-policy" rel="noopener" target="_blank">מדיניות הפרטיות של Vercel</a>.</li>
   <li>שרתי גיבוי לחיפוש (Invidious / Piped) — עלולים לקבל את מילות החיפוש אם החיפוש הישיר ביוטיוב נכשל. אלו שרתים עצמאיים, לכל אחד מדיניות משלו.</li>
   <li>Waze או Google Maps — רק אם לוחצים «נוווט», ואז היעד נפתח באפליקציה שבמכשיר.</li>
@@ -137,7 +169,7 @@
 
 <article class="en" id="en" lang="en" dir="ltr">
 <h1>Privacy Policy — Car Hub</h1>
-<p class="updated">Last updated: December 5, 2026</p>
+<p class="updated">Last updated: December 8, 2026</p>
 <p class="lead">This is an English summary of the same policy. The Hebrew text above is the full version. Car Hub is operated by Shay Markovich, a private individual developer, not a company.</p>
 
 <div class="note-box">Car Hub’s use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener" target="_blank">Google API Services User Data Policy</a>, including the Limited Use requirements. YouTube data is used only to show you your subscriptions, playlists and liked videos in the app. It is not used for advertising and is not sold or provided to other developers.</div>
@@ -153,10 +185,17 @@
   <li><b>Camera.</b> The app still declares a camera permission from an older in-app video-chat feature that is no longer offered on the home screen. Current site pages do not capture or upload camera video to our server.</li>
   <li><b>Bluetooth</b> is used to route audio to the car’s hands-free link, not to access contacts or files.</li>
 </ul>
-<p>There is no Car Hub user account. Settings, game scores, offline copies of the website and similar data are stored only on the device. We do not sell personal information, we do not show ads, and the app and site do not include third-party analytics SDKs. Vercel, which hosts the site, may process standard request logs (such as IP address and the page requested) under its own policy. We do not operate a user database.</p>
+<p>There is no Car Hub user account. Settings, game scores, offline copies of the website and similar data are stored only on the device. We do not sell personal information, we do not show ads, and anonymous usage statistics are collected only if you opt in (see below). Vercel, which hosts the site, may process standard request logs (such as IP address and the page requested) under its own policy. We do not operate a user database.</p>
+
+<h2 id="en-analytics">Anonymous usage statistics (opt-in only)</h2>
+<p>Only if you agree (a one-time first-run notice — on the phone, or on the car screen while the car is parked — or Settings → “📊 שליחת נתוני שימוש אנונימיים”), the app and site send usage statistics: a random install ID, which screens were opened (path only, no search terms or query strings), which tiles and buttons were pressed (by a fixed button name, never on-screen text or typed keys), how long the app was used (car / phone sessions, time per screen), app and Android version and screen type. Never sent: names, emails, phone numbers, GPS location, addresses, navigation destinations, searches, song or video titles, or the advertising ID; IP-based geolocation is disabled. Processor: Mixpanel, Inc. only, in a project hosted on its EU servers (<a href="https://mixpanel.com/legal/dpa/" rel="noopener" target="_blank">DPA</a>). Retention: Mixpanel deletes events 2 years after the event date. Turn it off any time in Settings (unsent events are deleted). To access, correct or delete what was sent, contact us with the install ID shown in Settings.</p>
+
+<h3 id="en-downloads">Download count</h3>
+<p>When someone clicks an app-download link on the download page, one anonymous event (“apk_download”) is sent to Mixpanel with only the app version, the page path and the referring domain — no cookies, no stored identifier and no location, so it cannot be linked to a person or to other downloads. It is counted separately from the in-app statistics and does not depend on consent to them.</p>
+<p>The download page also shows a small public download counter, kept by the free <a href="https://abacus.jasoncameron.dev/" rel="noopener" target="_blank">Abacus</a> service. Like any web request, Abacus receives the visitor’s IP address; it stores only one total number, with no details about who downloaded.</p>
 
 <h2>Third parties</h2>
-<p>Google / YouTube, AudD, Open-Meteo, OpenStreetMap / Nominatim, LRCLIB, Vercel, optional Invidious/Piped search fallbacks, and Waze or Google Maps if you choose to navigate. Their privacy policies are linked in the Hebrew section above.</p>
+<p>Google / YouTube, Mixpanel (opt-in usage statistics, EU servers), AudD, Open-Meteo, OpenStreetMap / Nominatim, LRCLIB, Vercel, optional Invidious/Piped search fallbacks, and Waze or Google Maps if you choose to navigate. Their privacy policies are linked in the Hebrew section above.</p>
 
 <h2>Retention, revocation and deletion</h2>
 <p>You can sign out in the app and revoke access at <a href="https://myaccount.google.com/permissions" rel="noopener" target="_blank">myaccount.google.com/permissions</a>. To delete data stored on the device, clear the app’s data or uninstall it. We have no server-side account to delete because we do not keep a user database.</p>

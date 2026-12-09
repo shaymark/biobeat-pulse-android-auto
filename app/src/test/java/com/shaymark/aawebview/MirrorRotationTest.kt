@@ -32,4 +32,30 @@ class MirrorRotationTest {
     }
 
     private fun assertTrue(b: Boolean) = org.junit.Assert.assertTrue(b)
+
+    @Test fun viewRotateOnlyWhenWantedAndCapturePortrait() {
+        assertTrue(MirrorRotation.viewRotate(true, 590, 1280))     // toggle on, phone still portrait -> car rotates the picture
+        assertTrue(!MirrorRotation.viewRotate(true, 1280, 590))    // phone itself went landscape -> no extra rotation
+        assertTrue(!MirrorRotation.viewRotate(false, 590, 1280))   // toggle off
+        assertTrue(!MirrorRotation.viewRotate(true, 0, 0))         // no capture yet
+        assertTrue(!MirrorRotation.viewRotate(true, 800, 800))     // square
+    }
+
+    @Test fun rotatedPictureTouchMappingClockwise() {
+        // displayed (rotated) top-right = capture top-left; displayed top-left = capture bottom-left
+        var c = MirrorMath.unrotateCw(1.0, 0.0); assertEquals(0.0, c[0], 1e-9); assertEquals(0.0, c[1], 1e-9)
+        c = MirrorMath.unrotateCw(0.0, 0.0); assertEquals(0.0, c[0], 1e-9); assertEquals(1.0, c[1], 1e-9)
+        c = MirrorMath.unrotateCw(0.5, 0.5); assertEquals(0.5, c[0], 1e-9); assertEquals(0.5, c[1], 1e-9)
+        // drag to the displayed right -> drag up on the phone; displayed down -> phone right
+        val d = MirrorMath.unrotateCwDelta(0.2, 0.0); assertEquals(0.0, d[0], 1e-9); assertEquals(-0.2, d[1], 1e-9)
+        val e = MirrorMath.unrotateCwDelta(0.0, 0.3); assertEquals(0.3, e[0], 1e-9); assertEquals(0.0, e[1], 1e-9)
+    }
+
+    @Test fun rotatedPortraitPictureFitsLandscapeFrame() {
+        // car frame 1280x600, portrait capture 590x1280: rotated -> visual 1280x590, fills the width
+        val f = MirrorMath.picture(1280, 600, 1280, 590, false)
+        assertTrue(f[0] > f[1])
+        val plain = MirrorMath.picture(1280, 600, 590, 1280, false)
+        assertTrue(f[0] > plain[0])
+    }
 }

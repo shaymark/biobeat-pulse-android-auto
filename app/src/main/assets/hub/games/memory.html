@@ -21,4 +21,5 @@ function flip(c){if(lock||c.classList.contains('up')||c.classList.contains('done
 if(open.length===2){moves++;var a=open[0],b=open[1];if(a.dataset.e===b.dataset.e){a.classList.add('done');b.classList.add('done');done++;open=[];info()}
 else{lock=true;info();setTimeout(function(){a.classList.remove('up');b.classList.remove('up');open=[];lock=false},800)}}}
 start();
-</script></body></html>
+</script><script src="/common/analytics-config.js"></script><script src="/common/analytics.js"></script>
+</body></html>

@@ -81,6 +81,7 @@
     if (S.st === 'live' && was !== 'live' && was !== 'paused') liveSince = Date.now();
     syncNativePrefs();
     if (land && S.landPerm === false && isLive()) landPermMsg();
+    landViewMsg();
     if (was !== S.st) render();
     paintCtl();
     paintStatus();
@@ -330,7 +331,7 @@
   }
   function paintLand() {
     var label = land ? '🔄 אנכי' : '🔄 אופקי';
-    if (land && hasBridge() && S.landPerm === false) label += ' ⚠';
+    if (land && hasBridge() && S.landPerm === false && S.landView !== true) label += ' ⚠';
     ;['landBtn', 'landFab'].forEach(function (id) {
       var b = $(id); if (!b) return;
       b.textContent = label;
@@ -348,6 +349,17 @@
   }
   function toggleLand() { setLand(!land); if (truefs) showFillFab(); }
   var landMsgAt = 0;
+  // 2.28: the phone did not turn landscape (home screen / portrait-only app / no permission) -> the car rotates the
+  // picture itself (smState.landView). Tell the user once per toggle, so a «nothing happened on the phone» is explained.
+  var landViewMsgDone = false;
+  function landViewMsg() {
+    if (!land || !hasBridge() || !isLive()) { landViewMsgDone = false; return; }
+    if (S.landView !== true || landViewMsgDone) { if (S.landView !== true) landViewMsgDone = false; return; }
+    landViewMsgDone = true;
+    showFlash(S.landRes === 'noperm'
+      ? 'התמונה ברכב סובבה לרוחב. כדי שהטלפון עצמו יסתובב צריך לאשר בטלפון «שינוי הגדרות מערכת»'
+      : 'התמונה ברכב סובבה לרוחב. הטלפון עצמו נשאר אנכי – מסך הבית או האפליקציה הפתוחה נעולים לאורך');
+  }
   function landPermMsg() {
     if (Date.now() - landMsgAt < 15000) return;
     landMsgAt = Date.now();

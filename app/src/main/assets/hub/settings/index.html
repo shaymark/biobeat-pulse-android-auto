@@ -82,6 +82,17 @@
     <p class="note">משבצת «הגדרות» תמיד מוצגת במסך הראשי, כדי שאפשר יהיה להחזיר משבצות שהוסתרו.</p>
     <div class="tlist" id="htList"></div>
   </section>
+
+  <section class="card" id="anCard">
+    <div class="ch">
+      <div class="ct"><span class="cic">📊</span><div><b>שליחת נתוני שימוש אנונימיים</b><span id="anState" class="stt">כבוי</span></div></div>
+      <button type="button" class="sw" id="anSw" role="switch" aria-checked="false" aria-label="שליחת נתוני שימוש אנונימיים"><i></i></button>
+    </div>
+    <p class="desc">עוזר לנו לדעת אילו משבצות וכפתורים בשימוש, כמה זמן נמשך השימוש וכמה משתמשים יש — כדי לשפר את האפליקציה.</p>
+    <p class="note">נשלח רק מזהה אקראי של ההתקנה, שם המסך/הכפתור, משך השימוש, גרסה וסוג מסך (רכב/טלפון). <b>לא</b> נשלחים שם, אימייל, מיקום, יעדי ניווט, חיפושים או מספר טלפון. כיבוי מוחק את מה שעוד לא נשלח. <a href="/privacy/#analytics" style="color:#8ab4ff">מדיניות הפרטיות</a></p>
+    <p class="note hidden" id="anIdRow">מזהה ההתקנה (לבקשות עיון או מחיקה): <code dir="ltr" id="anId"></code></p>
+    <p class="note hidden" id="anOff">איסוף הנתונים עדיין לא הופעל בגרסה הזו — כרגע לא נשלח שום מידע.</p>
+  </section>
 </main>
 
 <div class="dlg hidden" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
@@ -102,4 +113,10 @@
 <script src="/common/driveprayer.js"></script><script src="/common/shabbatreminder.js"></script>
 <script src="/common/speech.js"></script>
 <script src="/settings/settings.js"></script>
+<script src="/common/analytics-config.js"></script><script src="/common/analytics.js"></script>
+<script>(function(){var A=window.CarHubAnalytics,sw=document.getElementById('anSw'),st=document.getElementById('anState');if(!A||!sw)return;
+function r(){var on=A.consent()==='1';sw.classList.toggle('on',on);sw.setAttribute('aria-checked',on?'true':'false');st.textContent=!A.configured()?'לא פעיל':on?'פועל':'כבוי';var ir=document.getElementById('anIdRow');ir.classList.toggle('hidden',!on);if(on)document.getElementById('anId').textContent=A.installId();}
+if(!A.configured()){sw.disabled=true;document.getElementById('anOff').classList.remove('hidden');}
+sw.addEventListener('click',function(){if(!A.configured())return;A.setConsent(A.consent()!=='1');var n=document.getElementById('anNotice');if(n)n.remove();r();});
+document.addEventListener('click',function(e){if(e.target&&(e.target.id==='anYes'||e.target.id==='anNo'))setTimeout(r,0);},true);r();})();</script>
 </body></html>

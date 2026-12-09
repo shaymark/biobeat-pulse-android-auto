@@ -210,7 +210,7 @@
     var h = '', i, g;
     for (i = 0; i < G.length; i++) {
       g = G[i];
-      h += '<button type="button" class="gbtn ' + g.cls + '" data-id="' + g.id + '" aria-label="' + g.full + '"><span class="ic">' + g.ic + '</span><b>' + g.name + '</b></button>';
+      h += '<button type="button" class="gbtn ' + g.cls + '" data-id="' + g.id + '" data-an="spy_' + g.id + '" aria-label="' + g.full + '"><span class="ic">' + g.ic + '</span><b>' + g.name + '</b></button>';
     }
     grid.innerHTML = h;
     grid.addEventListener('click', function (e) {

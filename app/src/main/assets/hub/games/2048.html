@@ -33,4 +33,5 @@ g.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;sy=e.touches
 g.addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))<25)return;
 mv(Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0))});
 start();
-</script></body></html>
+</script><script src="/common/analytics-config.js"></script><script src="/common/analytics.js"></script>
+</body></html>

@@ -45,13 +45,34 @@ object MirrorRotation {
     /** Called by ScreenMirror when a projection starts / stops. */
     fun onMirror(c: Context, running: Boolean) {
         mirroring = running
+        if (running && pref(c) && !canWrite(c)) writeResult = "noperm"
+        if (!running && writeResult == "nomirror") writeResult = ""
         sync(c)
     }
+
+    /**
+     * 2.28: «rotate the mirrored picture in the car» – the page-side fallback. USER_ROTATION is only honoured "when no
+     * on-screen Activity expresses a preference", and Samsung keeps the home screen portrait by default, so the phone
+     * often stays portrait even after a successful write. The car then rotates the picture itself (90°), unless the
+     * captured phone screen is already landscape.
+     */
+    fun viewRotate(wantLandscape: Boolean, capW: Int, capH: Int): Boolean =
+        wantLandscape && capW > 0 && capH > 0 && capH > capW
+
+    /** Result of the last system-rotation write: "" (none) | ok | noperm | nomirror | writefail. */
+    @Volatile var writeResult = ""
+        private set
+    /** Called after the toggle changes, so the mirror view can re-layout (ScreenMirror). */
+    @Volatile var onPrefChanged: (() -> Unit)? = null
 
     /** Toggle from the page. */
     fun setLandscape(c: Context, on: Boolean) {
         setPref(c, on)
+        if (!on) writeResult = ""
+        else if (!canWrite(c)) writeResult = "noperm"
+        else if (!mirroring) writeResult = "nomirror"
         sync(c)
+        onPrefChanged?.invoke()
     }
 
     @Synchronized
@@ -64,10 +85,14 @@ object MirrorRotation {
                 val user = Settings.System.getInt(ctx.contentResolver, Settings.System.USER_ROTATION, 0)
                 // persist the backup first (commit), so a crash right after the write can still restore
                 p.edit().putInt(K_ACCEL, accel).putInt(K_USER, user).putBoolean(K_SAVED, true).commit()
-                Settings.System.putInt(ctx.contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0)
-                Settings.System.putInt(ctx.contentResolver, Settings.System.USER_ROTATION, ROTATION_90)
-                Diag.log("mirror", "rotation: landscape (saved accel=$accel user=$user)")
-            }.onFailure { Diag.log("mirror", "rotation apply failed: ${it.message}") }
+                val w1 = Settings.System.putInt(ctx.contentResolver, Settings.System.ACCELEROMETER_ROTATION, 0)
+                val w2 = Settings.System.putInt(ctx.contentResolver, Settings.System.USER_ROTATION, ROTATION_90)
+                // read back: a write can "succeed" without the value sticking
+                val rbA = Settings.System.getInt(ctx.contentResolver, Settings.System.ACCELEROMETER_ROTATION, -1)
+                val rbU = Settings.System.getInt(ctx.contentResolver, Settings.System.USER_ROTATION, -1)
+                writeResult = if (w1 && w2 && rbA == 0 && rbU == ROTATION_90) "ok" else "writefail"
+                Diag.log("mirror", "rotation: landscape write=$writeResult (saved accel=$accel user=$user, read accel=$rbA user=$rbU)")
+            }.onFailure { writeResult = "writefail"; Diag.log("mirror", "rotation apply failed: ${it.message}") }
             Op.RESTORE -> restore(ctx, "sync")
             Op.NONE -> {}
         }
