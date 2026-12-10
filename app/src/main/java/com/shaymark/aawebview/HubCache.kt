@@ -165,6 +165,13 @@ object HubCache {
         } catch (e: Exception) { null } finally { runCatching { c?.disconnect() } }
     }
 
+    /** 2.30: one hub file for native use (prayer clips): cache -> network -> bundled copy, like a page request. Not on the main thread. */
+    fun hubFile(ctx: Context, path: String): ByteArray? {
+        if (!inited) init(ctx)
+        val r = try { core.handle(path, "https://${HubRules.HOST}$path", null, false) } catch (e: Throwable) { null } ?: return null
+        return if (r.status == 200) r.bytes else null
+    }
+
     // ---------------- WebView hook ----------------
 
     /** From shouldInterceptRequest (IO thread). Null = let the WebView load it normally. */

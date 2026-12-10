@@ -35,6 +35,8 @@
     var p = Promise.resolve();
     if (!window.CarHubSpeech) p = p.then(function () { return loadScript('/common/speech.js'); });
     if (!window.CarHubTefila) p = p.then(function () { return loadScript('/tefila/text.js'); });
+    // 2.30: the prayer recordings (ElevenLabs); if they fail to load, the phone voice reads as before
+    if (!window.CarHubTtsClips) p = p.then(function () { return loadScript('/tts/v1/clips.js').catch(function () {}); });
     return p;
   }
 

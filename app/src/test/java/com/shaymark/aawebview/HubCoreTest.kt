@@ -16,6 +16,19 @@ class HubRulesTest {
         assertNull(HubRules.normalize("x"))
         assertNull(HubRules.normalize(null))
     }
+    @Test fun ttsClipPaths() {
+        val h = "1ba81d501b" + "0".repeat(30)
+        assertTrue(HubRules.isTtsClip("/tts/v1/$h.mp3"))
+        assertTrue(HubRules.isTtsClip("/tts/v12/$h.mp3"))
+        assertFalse(HubRules.isTtsClip("/tts/v1/${h.uppercase()}.mp3"))
+        assertFalse(HubRules.isTtsClip("/tts/v1/../$h.mp3"))
+        assertFalse(HubRules.isTtsClip("https://x.com/tts/v1/$h.mp3"))
+        assertFalse(HubRules.isTtsClip("/tts/v1/$h.mp3?x=1"))
+        assertFalse(HubRules.isTtsClip("/tts/v1/abc.mp3"))
+        assertFalse(HubRules.isTtsClip("/index.html"))
+        assertFalse(HubRules.isTtsClip(""))
+        assertFalse(HubRules.isTtsClip(null))
+    }
     @Test fun candidates() {
         assertEquals(listOf("index.html"), HubRules.candidates("/"))
         assertEquals(listOf("youtube/index.html"), HubRules.candidates("/youtube/"))

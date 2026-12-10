@@ -13,6 +13,7 @@ import android.location.LocationManager
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.media.MediaPlayer
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -33,6 +34,7 @@ import androidx.core.app.ServiceCompat
 import org.json.JSONObject
 import org.json.JSONArray
 import android.speech.tts.Voice
+import java.io.File
 import java.util.Locale
 import java.util.concurrent.Executor
 
@@ -298,11 +300,8 @@ object Speech {
         val t = tts
         if (t == null || !ready) { pending = text to id; return@post }
         if (!hebrewOk) { emit(id, "nolang"); return@post }
-        val am = app.getSystemService(AudioManager::class.java)
-        if (Build.VERSION.SDK_INT >= 26 && am != null && focus == null) {
-            focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attrs).build()
-            am.requestAudioFocus(focus!!)
-        }
+        clipGen++; stopPlayer()   // 2.30: a spoken text replaces a playing prayer recording
+        requestFocus()
         t.stop()
         applyVoicePrefs()   // 2.27: re-check the saved voice (falls back to the phone default if it disappeared)
         // TextToSpeech has a per-call length limit; split long stories at sentence ends.
@@ -315,7 +314,84 @@ object Speech {
         }
     }
 
-    fun stop() = main.post { tts?.stop(); release() }
+    fun stop() = main.post { clipGen++; stopPlayer(); tts?.stop(); release() }
+
+    private fun requestFocus() {
+        val am = app.getSystemService(AudioManager::class.java)
+        if (Build.VERSION.SDK_INT >= 26 && am != null && focus == null) {
+            focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attrs).build()
+            am.requestAudioFocus(focus!!)
+        }
+    }
+
+    // ---------------- 2.30: pre-recorded prayer clips ----------------
+    // The hub ships ElevenLabs recordings of the fixed prayer texts (/tts/v1/<sha1 of the spoken text>.mp3). They play here with the
+    // SAME audio attributes and focus as the TTS (navigation guidance, transient + may duck), so music ducks and comes back exactly
+    // as it does for spoken text. Files come through HubCache (disk cache -> network -> copy bundled in the APK), so they work offline.
+    // Any problem (unknown path, missing file, player error) reports 'cliperr' and the page falls back to the TTS for the same text.
+    private var player: MediaPlayer? = null
+    private var clipGen = 0
+
+    fun playClips(paths: List<String>, id: String) = main.post {
+        if (!::app.isInitialized) { emit(id, "cliperr"); return@post }
+        val g = ++clipGen
+        stopPlayer(); tts?.stop()
+        if (paths.isEmpty() || paths.any { !HubRules.isTtsClip(it) }) { emit(id, "cliperr"); return@post }
+        requestFocus()
+        Thread {
+            val files = paths.map { p -> runCatching { clipFile(p) }.getOrNull() }
+            main.post {
+                if (g != clipGen) return@post
+                if (files.any { it == null }) { Diag.log(TAG, "clip missing"); release(); emit(id, "cliperr"); return@post }
+                emit(id, "start")
+                playAt(g, files.filterNotNull(), 0, id)
+            }
+        }.start()
+    }
+
+    private fun playAt(g: Int, files: List<File>, i: Int, id: String) {
+        if (g != clipGen) return
+        if (i >= files.size) { stopPlayer(); release(); emit(id, "done"); return }
+        val mp = MediaPlayer()
+        player = mp
+        try {
+            mp.setAudioAttributes(attrs)
+            mp.setDataSource(files[i].path)
+            mp.setOnPreparedListener { if (g == clipGen && player === it) it.start() }
+            mp.setOnCompletionListener { m ->
+                if (g != clipGen) return@setOnCompletionListener
+                if (player === m) player = null
+                runCatching { m.release() }
+                playAt(g, files, i + 1, id)
+            }
+            mp.setOnErrorListener { _, what, extra ->
+                if (g == clipGen) { Diag.log(TAG, "clip error $what/$extra"); stopPlayer(); release(); emit(id, "cliperr") }
+                true
+            }
+            mp.prepareAsync()
+        } catch (e: Exception) {
+            Diag.log(TAG, "clip start failed ${e.javaClass.simpleName}"); stopPlayer(); release(); emit(id, "cliperr")
+        }
+    }
+
+    private fun stopPlayer() {
+        val p = player ?: return
+        player = null
+        runCatching { p.stop() }; runCatching { p.release() }
+    }
+
+    /** Bytes via the offline hub cache, stored under cacheDir/ttsclips/<sha1 of the bytes>.mp3 for MediaPlayer. */
+    private fun clipFile(path: String): File? {
+        val bytes = HubCache.hubFile(app, path) ?: return null
+        if (bytes.size < 1024) return null
+        val dir = File(app.cacheDir, "ttsclips").apply { mkdirs() }
+        val f = File(dir, HubRules.sha1(bytes) + ".mp3")
+        if (f.isFile && f.length() == bytes.size.toLong()) return f
+        val tmp = File(dir, f.name + ".tmp" + System.nanoTime())
+        tmp.writeBytes(bytes)
+        if (!tmp.renameTo(f)) { f.delete(); if (!tmp.renameTo(f)) { tmp.delete(); return null } }
+        return f
+    }
 
     // ---------------- 2.27: «🔊 קול הקראה» ----------------
     private fun prefs() = app.getSharedPreferences("tts", Context.MODE_PRIVATE)
@@ -396,6 +472,14 @@ class CarJsBridge(private val webView: WebView) {
         main.post { if (MediaSupport.isTrusted(webView.url)) Speech.speak(text.take(4000), id) }
     }
     @JavascriptInterface fun stop() { Speech.stop() }
+    /** 2.30: play pre-recorded hub clips in order (JSON array of "/tts/v1/<sha1>.mp3"); events like speak, plus 'cliperr'. */
+    @JavascriptInterface fun playClips(json: String, id: String) {
+        main.post {
+            if (!MediaSupport.isTrusted(webView.url)) return@post
+            val a = runCatching { JSONArray(json) }.getOrNull() ?: return@post
+            Speech.playClips((0 until minOf(a.length(), 40)).map { a.optString(it) }, id)
+        }
+    }
 
     // ---- anonymous usage analytics (hub /common/analytics.js) ----
     /** Random install UUID (the only identifier sent). */

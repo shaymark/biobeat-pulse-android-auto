@@ -28,6 +28,10 @@ object HubRules {
 
     fun isApi(path: String) = path == "/api" || path.startsWith("/api/")
 
+    private val TTS_CLIP = Regex("^/tts/v[0-9]{1,3}/[0-9a-f]{40}\\.mp3$")
+    /** 2.30: a pre-recorded prayer clip path the native player may load ("/tts/v1/<40 hex>.mp3"). */
+    fun isTtsClip(path: String?) = path != null && TTS_CLIP.matches(path)
+
     /** Files to try for a request path, mimicking Vercel cleanUrls (/a/ -> a/index.html, /a/b -> a/b.html). */
     fun candidates(path: String): List<String> {
         if (path == "/") return listOf("index.html")
