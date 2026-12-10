@@ -69,3 +69,7 @@ body.st .top{position:sticky;top:0;z-index:5;background:linear-gradient(#0b0f17 
 #tvRate{flex:1 1 30vw;height:max(6vh,40px);accent-color:#1fa463}
 .rval{font-size:3.4vh;font-weight:900;min-width:9vh;text-align:center;direction:ltr}
 .btn.try{background:#1f6feb}
+.hint{margin-top:2.4vh;border-radius:2vh;padding:1.8vh 2.4vh;background:#1b2740;color:#dbe6ff;font-size:2.9vh;line-height:1.4}
+.hint p{margin:.6vh 0}
+.hint .path{font-size:2.8vh}
+.hint .hbtns{display:flex;flex-wrap:wrap;gap:1.6vh;margin-top:1.6vh}

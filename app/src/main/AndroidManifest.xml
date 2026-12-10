@@ -2,11 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- 2.27: mirror «אופקי» – force landscape via Settings.System rotation (special permission, granted on the phone) -->
-    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
-    <!-- 2.28: mirror «אופקי» – turn the phone for real: invisible 0x0 overlay window with a fixed screenOrientation
-         («הצגה מעל אפליקציות אחרות», granted on the phone). Fallback: WRITE_SETTINGS above, then the car rotates the picture. -->
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Required for a Car App Library navigation app that draws on the car surface -->
     <uses-permission android:name="androidx.car.app.NAVIGATION_TEMPLATES" />
@@ -35,6 +30,11 @@
     <queries>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <!-- 2.29: Google speech services (preferred Hebrew engine) + its voice-data installer -->
+        <package android:name="com.google.android.tts" />
+        <intent>
+            <action android:name="android.speech.tts.engine.INSTALL_TTS_DATA" />
         </intent>
     </queries>
 

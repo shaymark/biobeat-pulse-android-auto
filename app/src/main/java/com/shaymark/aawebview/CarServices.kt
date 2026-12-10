@@ -215,31 +215,75 @@ object Speech {
         .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
 
+    /** 2.29: engine actually in use (null = the phone's default engine). */
+    private var engineUsed: String? = null
+    private var gen = 0
+
     fun init(ctx: Context) {
         if (tts != null) return
         app = ctx.applicationContext
-        tts = TextToSpeech(app) { st ->
-            main.post {
-                ready = st == TextToSpeech.SUCCESS
-                if (ready) {
-                    val t = tts!!
-                    t.setAudioAttributes(attrs)
-                    val r = t.setLanguage(Locale("he", "IL"))
-                    hebrewOk = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED
-                    if (!hebrewOk) hebrewOk = t.setLanguage(Locale("iw", "IL")).let { it >= 0 }
-                    t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                        override fun onStart(id: String) { emit(id, "start") }
-                        override fun onDone(id: String) { if (!id.endsWith("#more")) { release(); emit(id, "done") } }
-                        @Deprecated("Deprecated in Java")
-                        override fun onError(id: String) { release(); emit(id.removeSuffix("#more"), "error") }
-                        override fun onStop(id: String, interrupted: Boolean) { release(); emit(id.removeSuffix("#more"), "done") }
-                    })
-                    applyVoicePrefs()   // 2.27: saved Hebrew voice + speed
-                    Log.i(TAG, "TTS ready, hebrew=$hebrewOk")
-                    pending?.let { speak(it.first, it.second) }; pending = null
-                } else Log.w(TAG, "TTS init failed $st")
-            }
+        // 2.29: prefer Google's engine (much better Hebrew than most OEM engines); fall back to the default.
+        create(if (googleInstalled()) TtsVoicePlan.GOOGLE_ENGINE else null, true)
+    }
+
+    fun googleInstalled(): Boolean = runCatching {
+        app.packageManager.getApplicationInfo(TtsVoicePlan.GOOGLE_ENGINE, 0).enabled
+    }.getOrDefault(false)
+
+    private fun create(engine: String?, canFallback: Boolean) {
+        val g = ++gen
+        ready = false; hebrewOk = false; engineUsed = engine
+        val listener = TextToSpeech.OnInitListener { st -> main.post { onInit(g, engine, canFallback, st) } }
+        tts = runCatching {
+            if (engine != null) TextToSpeech(app, listener, engine) else TextToSpeech(app, listener)
+        }.getOrNull()
+        if (tts == null) main.post { onInit(g, engine, canFallback, TextToSpeech.ERROR) }
+    }
+
+    private fun fallbackToDefault(why: String) {
+        Log.w(TAG, "TTS: Google engine unusable ($why) – using the phone default")
+        runCatching { tts?.shutdown() }
+        tts = null
+        create(null, false)
+    }
+
+    private fun onInit(g: Int, engine: String?, canFallback: Boolean, st: Int) {
+        if (g != gen) return   // superseded
+        if (st != TextToSpeech.SUCCESS || tts == null) {
+            if (engine != null && canFallback) fallbackToDefault("init $st") else Log.w(TAG, "TTS init failed $st")
+            return
         }
+        val t = tts!!
+        t.setAudioAttributes(attrs)
+        val r = t.setLanguage(Locale("he", "IL"))
+        hebrewOk = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED
+        if (!hebrewOk) hebrewOk = t.setLanguage(Locale("iw", "IL")).let { it >= 0 }
+        if (!hebrewOk && engine != null && canFallback) { fallbackToDefault("no Hebrew"); return }
+        ready = true
+        t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(id: String) { emit(id, "start") }
+            override fun onDone(id: String) { if (!id.endsWith("#more")) { release(); emit(id, "done") } }
+            @Deprecated("Deprecated in Java")
+            override fun onError(id: String) { release(); emit(id.removeSuffix("#more"), "error") }
+            override fun onStop(id: String, interrupted: Boolean) { release(); emit(id.removeSuffix("#more"), "done") }
+        })
+        applyVoicePrefs()   // 2.27: saved Hebrew voice + speed (2.29: else the best Hebrew voice)
+        Log.i(TAG, "TTS ready, engine=${engineUsed ?: "default"}, hebrew=$hebrewOk")
+        pending?.let { speak(it.first, it.second) }; pending = null
+    }
+
+    /** 2.29: open the phone's text-to-speech settings screen (Samsung/AOSP), else general settings. */
+    fun openSettings(ctx: Context) {
+        val c = ctx.applicationContext
+        val tries = listOf(Intent("com.android.settings.TTS_SETTINGS"), Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS), Intent(android.provider.Settings.ACTION_SETTINGS))
+        for (i in tries) { if (runCatching { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) return }
+    }
+
+    /** 2.29: Google's "install voice data" screen; falls back to the TTS settings. */
+    fun installVoiceData(ctx: Context) {
+        val c = ctx.applicationContext
+        val i = Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).setPackage(TtsVoicePlan.GOOGLE_ENGINE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (runCatching { c.startActivity(i) }.isFailure) openSettings(c)
     }
 
     private fun emit(id: String, ev: String) = main.post { listeners.toList().forEach { it(id, ev) } }
@@ -262,7 +306,7 @@ object Speech {
         t.stop()
         applyVoicePrefs()   // 2.27: re-check the saved voice (falls back to the phone default if it disappeared)
         // TextToSpeech has a per-call length limit; split long stories at sentence ends.
-        val parts = text.split(Regex("(?<=[.!?])\\s+")).fold(mutableListOf<StringBuilder>()) { acc, s ->
+        val parts = HebrewSpeech.normalize(text).split(Regex("(?<=[.!?])\\s+")).fold(mutableListOf<StringBuilder>()) { acc, s ->
             if (acc.isEmpty() || acc.last().length + s.length > 350) acc.add(StringBuilder(s)) else acc.last().append(' ').append(s); acc
         }
         parts.forEachIndexed { i, p ->
@@ -292,16 +336,11 @@ object Speech {
         if (!ready || !::app.isInitialized) return
         val p = prefs()
         val saved = p.getString("voice", "") ?: ""
-        val he = TtsVoicePlan.hebrew(voiceList())
-        val use = TtsVoicePlan.resolve(saved, he)
+        // 2.29: saved voice if still installed, otherwise the best installed Hebrew voice (offline preferred)
+        val use = TtsVoicePlan.choose(saved, voiceList())
         runCatching {
-            if (use != null) {
-                val v = t.voices?.firstOrNull { it.name == use }
-                if (v != null) t.voice = v
-            } else if (saved.isNotEmpty()) {
-                // saved voice disappeared: back to the default Hebrew voice
-                t.setLanguage(Locale("he", "IL"))
-            }
+            val v = if (use != null) t.voices?.firstOrNull { it.name == use } else null
+            if (v != null) t.voice = v else t.setLanguage(Locale("he", "IL"))
             t.setSpeechRate(TtsVoicePlan.clampRate(p.getFloat("rate", 1f)))
         }
     }
@@ -319,24 +358,29 @@ object Speech {
         applyVoicePrefs()
     }
 
-    /** {"ready":b,"hebrew":b,"engine":pkg,"engineLabel":s,"engines":[{name,label}],"voices":[{name,lang,quality,network,installed}],"voice":saved,"rate":r} */
+    /** {"ready":b,"hebrew":b,"engine":pkg(in use),"google":b,"googleInstalled":b,"auto":bestVoice,"hq":b,"engineLabel":s,"engines":[{name,label}],"voices":[{name,lang,quality,network,installed}],"voice":saved,"rate":r} */
     fun voicesJson(): String {
         val o = JSONObject()
         val t = tts
         o.put("ready", ready && t != null)
         o.put("hebrew", hebrewOk)
         if (t != null && ready) {
-            val eng = runCatching { t.defaultEngine ?: "" }.getOrDefault("")
+            val eng = engineUsed ?: runCatching { t.defaultEngine ?: "" }.getOrDefault("")   // 2.29: the engine really in use
             val engines = runCatching { t.engines ?: emptyList() }.getOrDefault(emptyList())
             o.put("engine", eng)
+            o.put("google", TtsVoicePlan.isGoogle(eng))
             o.put("engineLabel", engines.firstOrNull { it.name == eng }?.label ?: eng)
             o.put("engines", JSONArray().also { a -> engines.forEach { e -> a.put(JSONObject().put("name", e.name).put("label", e.label)) } })
-            val he = TtsVoicePlan.hebrew(voiceList())
+            val all = voiceList()
+            val he = TtsVoicePlan.hebrew(all)
+            o.put("auto", TtsVoicePlan.best(all)?.name ?: "")
+            o.put("hq", TtsVoicePlan.hasGoodLocal(all))
             o.put("voices", JSONArray().also { a ->
                 he.forEach { v -> a.put(JSONObject().put("name", v.name).put("lang", v.lang).put("quality", v.quality).put("network", v.network).put("installed", v.installed)) }
             })
         } else { o.put("voices", JSONArray()); o.put("engines", JSONArray()) }
         if (::app.isInitialized) {
+            o.put("googleInstalled", googleInstalled())
             val p = prefs()
             o.put("voice", p.getString("voice", "") ?: "")
             o.put("rate", TtsVoicePlan.clampRate(p.getFloat("rate", 1f)).toDouble())
@@ -378,7 +422,15 @@ class CarJsBridge(private val webView: WebView) {
         Speech.init(webView.context)
         return Speech.voicesJson()
     }
-    /** "" = phone default voice. */
+    /** 2.29: open the phone's text-to-speech settings (trusted pages only). */
+    @JavascriptInterface fun ttsOpenSettings() {
+        main.post { if (WebSetup.trusted(webView)) Speech.openSettings(webView.context) }
+    }
+    /** 2.29: open Google's "install voice data" screen (falls back to the TTS settings). */
+    @JavascriptInterface fun ttsInstallData() {
+        main.post { if (WebSetup.trusted(webView)) Speech.installVoiceData(webView.context) }
+    }
+    /** "" = automatic (best Hebrew voice). */
     @JavascriptInterface fun ttsSetVoice(name: String) {
         main.post { if (WebSetup.trusted(webView)) { Speech.init(webView.context); Speech.setVoice(name) } }
     }
@@ -524,14 +576,6 @@ class CarJsBridge(private val webView: WebView) {
         main.post { if (WebSetup.trusted(webView)) ScreenMirror.setAvDelay(webView, ms) }
     }
 
-    /** 2.27: «🔄 אופקי / אנכי» – force the phone into landscape while mirroring (WRITE_SETTINGS). Result: smState().land / landPerm / landOn. */
-    @JavascriptInterface fun smLandscape(on: Boolean) {
-        main.post { if (WebSetup.trusted(webView)) MirrorRotation.setLandscape(webView.context, on) }
-    }
-    /** Opens the phone's «Modify system settings» page for Car Hub (to grant WRITE_SETTINGS). */
-    @JavascriptInterface fun smRotationSettings() {
-        main.post { if (MediaSupport.isTrusted(webView.url)) MirrorRotation.openPermission(webView.context) }
-    }
 
     /** 2.23: true = מילוי (cover the frame, crop overflow); false = התאמה (letterbox). Persisted on the device. */
     @JavascriptInterface fun smFill(on: Boolean) { main.post { if (WebSetup.trusted(webView)) ScreenMirror.setFill(webView, on) } }

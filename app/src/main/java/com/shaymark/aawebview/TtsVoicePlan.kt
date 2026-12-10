@@ -26,4 +26,27 @@ object TtsVoicePlan {
         if (saved.isNullOrEmpty()) return null
         return available.firstOrNull { it.name == saved && it.installed }?.name
     }
+
+    /** Voice.QUALITY_HIGH – "good" Hebrew voice threshold. */
+    const val Q_HIGH = 400
+    const val GOOGLE_ENGINE = "com.google.android.tts"
+
+    /**
+     * 2.29: the best Hebrew voice when the user has no saved choice: installed only, highest quality;
+     * offline (local) voices win over network-only ones unless there is no local voice at all.
+     */
+    fun best(all: List<V>): V? {
+        val he = all.filter { isHebrew(it.lang) && it.installed }
+        if (he.isEmpty()) return null
+        val pool = he.filter { !it.network }.ifEmpty { he }
+        return pool.sortedWith(compareByDescending<V> { it.quality }.thenBy { it.name }).first()
+    }
+
+    /** The voice to use: the saved one if still installed, else [best]; null = engine default. */
+    fun choose(saved: String?, all: List<V>): String? = resolve(saved, hebrew(all)) ?: best(all)?.name
+
+    /** Is there an installed offline Hebrew voice of high quality? (decides if the install hint is shown) */
+    fun hasGoodLocal(all: List<V>): Boolean = all.any { isHebrew(it.lang) && it.installed && !it.network && it.quality >= Q_HIGH }
+
+    fun isGoogle(engine: String?): Boolean = engine == GOOGLE_ENGINE
 }

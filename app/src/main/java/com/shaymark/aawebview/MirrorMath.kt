@@ -89,13 +89,4 @@ object MirrorMath {
 
     /** Swipe duration from its length in screen px: short flick-like for small moves, slower for long drags. */
     fun swipeMs(lenPx: Double): Long = (120 + lenPx * 0.25).toLong().coerceIn(150, 600)
-
-    /**
-     * 2.28: the car draws the (portrait) capture rotated 90° clockwise. A point in the *displayed* (rotated) picture,
-     * fractions [vx],[vy], -> the same point in the capture: the displayed top-right is the capture's top-left.
-     */
-    fun unrotateCw(vx: Double, vy: Double): DoubleArray = doubleArrayOf(vy, 1.0 - vx)
-
-    /** Same for a drag vector (no translation): displayed right -> capture up. */
-    fun unrotateCwDelta(dvx: Double, dvy: Double): DoubleArray = doubleArrayOf(dvy, -dvx)
 }

@@ -80,8 +80,6 @@
     var was = S.st; S = j;
     if (S.st === 'live' && was !== 'live' && was !== 'paused') liveSince = Date.now();
     syncNativePrefs();
-    if (land && S.landPerm === false && isLive()) landPermMsg();
-    landViewMsg();
     if (was !== S.st) render();
     paintCtl();
     paintStatus();
@@ -255,7 +253,7 @@
   function applyFillNative() { try { if (B && typeof B.smFill === 'function') B.smFill(!!fill); } catch (e) {} }
   function setFill(on) { saveFill(on); paintFillBtn(); applyFillNative(); }
   function toggleFill() { setFill(!fill); }
-  function fabs() { return ['fillFab', 'landFab'].map($).filter(Boolean); }
+  function fabs() { return ['fillFab'].map($).filter(Boolean); }
   function showFillFab() {
     if (!truefs) return;
     fabs().forEach(function (b) { b.classList.remove('hidden', 'fade'); });
@@ -313,12 +311,11 @@
   else window.__aaFsExit = function () { if (fs) exitFs(false, false, true); };
   window.addEventListener('popstate', function () { if (popIgnore > 0) { popIgnore--; return; } if (fs) exitFs(true); });
 
-  // ---------- 2.27: «סנכרון קול» (picture delay 0..500 ms, step 20) + «🔄 אופקי / אנכי» (force phone landscape) ----------
-  var AV_KEY = 'carhub.mirrorAvDelay', LAND_KEY = 'carhub.mirrorLandscape', AV_STEP = 20, AV_MAX = 500;
-  var av = 0, land = false;
+  // ---------- 2.27: «סנכרון קול» (picture delay 0..500 ms, step 20) ----------
+  var AV_KEY = 'carhub.mirrorAvDelay', AV_STEP = 20, AV_MAX = 500;
+  var av = 0;
   function clampAv(v) { v = Math.round(+v || 0); v = Math.max(0, Math.min(AV_MAX, v)); return Math.round(v / AV_STEP) * AV_STEP; }
   try { av = clampAv(localStorage.getItem(AV_KEY)); } catch (e) {}
-  try { land = localStorage.getItem(LAND_KEY) === '1'; } catch (e) {}
   function paintAv() {
     var r = $('avRange'); if (r && +r.value !== av) r.value = av;
     var o = $('avVal'); if (o) o.textContent = av + ' ms';
@@ -329,61 +326,17 @@
     paintAv();
     if (!fromNative) call('smAvDelay', av);
   }
-  function paintLand() {
-    var label = land ? '🔄 אנכי' : '🔄 אופקי';
-    if (land && hasBridge() && S.landPerm === false && S.landView !== true) label += ' ⚠';
-    ;['landBtn', 'landFab'].forEach(function (id) {
-      var b = $(id); if (!b) return;
-      b.textContent = label;
-      b.classList.toggle('act', land);
-      b.setAttribute('aria-pressed', land ? 'true' : 'false');
-      b.setAttribute('aria-label', land ? 'חזרה למצב אנכי בטלפון' : 'הפיכת הטלפון למצב אופקי בזמן השיקוף');
-    });
-  }
-  function applyLandNative() { call('smLandscape', !!land); }
-  function setLand(on) {
-    land = !!on;
-    try { localStorage.setItem(LAND_KEY, land ? '1' : '0'); } catch (e) {}
-    landPermAsked = false;
-    paintLand(); applyLandNative();
-    if (land && hasBridge() && S.landPerm === false) landPermMsg();
-  }
-  function toggleLand() { setLand(!land); if (truefs) showFillFab(); }
-  var landMsgAt = 0, landPermAsked = false;
-  // 2.28: the phone is turned with an invisible overlay window (needs «הצגה מעל אפליקציות אחרות»; fallback: system rotation
-  // setting, then the car rotates the picture itself). smState: landPerm (any permission), landOvl, landMethod, landRes, landView.
-  // The car rotates the picture itself only while the phone's frame is still portrait (smState.landView).
-  var landViewMsgDone = false;
-  function landViewMsg() {
-    if (!land || !hasBridge() || !isLive()) { landViewMsgDone = false; return; }
-    if (S.landView !== true || landViewMsgDone) { if (S.landView !== true) landViewMsgDone = false; return; }
-    landViewMsgDone = true;
-    showFlash(S.landRes === 'noperm'
-      ? 'התמונה ברכב סובבה לרוחב. כדי שהטלפון עצמו יסתובב אשרו בטלפון «הצגה מעל אפליקציות אחרות»'
-      : 'התמונה ברכב סובבה לרוחב. הטלפון עצמו עדיין אנכי – אולי המסך הפתוח נעול לאורך');
-  }
-  function landPermMsg() {
-    if (landPermAsked || Date.now() - landMsgAt < 15000) return;   // the phone's permission page opens only once per toggle
-    landMsgAt = Date.now();
-    if (locked) { showFlash('כדי לסובב את הטלפון לרוחב צריך לאשר בטלפון «הצגה מעל אפליקציות אחרות» – כשהרכב עוצר'); return; }
-    landPermAsked = true;
-    showFlash('כדי לסובב את הטלפון לרוחב: אשרו בטלפון «הצגה מעל אפליקציות אחרות» עבור Car Hub (נפתח בטלפון)');
-    call('smRotationSettings');
-  }
   // native is the source of truth on the device (SharedPreferences); adopt it once per page load if it differs
   var prefsSynced = false;
   function syncNativePrefs() {
     if (prefsSynced || !hasBridge() || S.av == null) return;
     prefsSynced = true;
-    var avStored = null, landStored = null;
-    try { avStored = localStorage.getItem(AV_KEY); landStored = localStorage.getItem(LAND_KEY); } catch (e) {}
+    var avStored = null;
+    try { avStored = localStorage.getItem(AV_KEY); } catch (e) {}
     if (avStored == null && clampAv(S.av) !== av) setAv(S.av, true);          // nothing saved in the page: adopt the device value
     else call('smAvDelay', av);                                               // the page's saved choice wins
-    if (landStored == null && typeof S.land === 'boolean') { land = S.land; paintLand(); }
-    applyLandNative();
   }
   paintAv();
-  paintLand();
 
   // ---------- events ----------
   $('homeBtn').addEventListener('click', function () { stop(); location.href = '/'; });
@@ -391,8 +344,6 @@
   $('stopBtn').addEventListener('click', stop);
   $('fillBtn').addEventListener('click', function (e) { e.stopPropagation(); toggleFill(); });
   $('fillFab').addEventListener('click', function (e) { e.stopPropagation(); toggleFill(); showFillFab(); });
-  $('landBtn').addEventListener('click', function (e) { e.stopPropagation(); toggleLand(); });
-  $('landFab').addEventListener('click', function (e) { e.stopPropagation(); toggleLand(); });
   $('avMinus').addEventListener('click', function (e) { e.stopPropagation(); setAv(av - AV_STEP); if (truefs) showFillFab(); });
   $('avPlus').addEventListener('click', function (e) { e.stopPropagation(); setAv(av + AV_STEP); if (truefs) showFillFab(); });
   $('avRange').addEventListener('input', function () { setAv(this.value); if (truefs) showFillFab(); });

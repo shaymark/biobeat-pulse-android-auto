@@ -127,6 +127,7 @@
   // ---------- 2.27: «🔊 קול הקראה» ----------
   (function () {
     var V_KEY = 'carhub.ttsVoice', R_KEY = 'carhub.ttsRate';
+    var AUTO_LABEL = 'אוטומטי – הקול העברי הטוב ביותר';
     var SAMPLE = 'שלום, זו דוגמה של קול ההקראה ברכב. נסיעה טובה!';
     var B = window.AACar;
     var native = !!(B && typeof B.ttsVoices === 'function');
@@ -152,24 +153,36 @@
         b.addEventListener('click', function () { voice = name; save(); if (native) try { B.ttsSetVoice(voice); } catch (e) {} render(); });
         list.appendChild(b);
       }
-      opt('', 'ברירת מחדל של הטלפון', eng ? 'מנוע: ' + eng : '', '');
+      var autoIdx = -1; voices.forEach(function (v, i) { if (info && info.auto && v.name === info.auto) autoIdx = i; });
+      opt('', AUTO_LABEL, autoIdx >= 0 ? 'כרגע: קול ' + (autoIdx + 1) + (eng ? ' · מנוע: ' + eng : '') : (eng ? 'מנוע: ' + eng : ''), '');
       voices.forEach(function (v, i) {
-        opt(v.name, 'קול ' + (i + 1), eng ? 'מנוע: ' + eng : '', v.network ? 'אונליין' : 'אופליין');
+        opt(v.name, 'קול ' + (i + 1) + (i === autoIdx ? ' · מומלץ' : ''), eng ? 'מנוע: ' + eng : '', v.network ? 'אונליין' : 'אופליין');
       });
       $('tvNone').classList.toggle('hidden', !(native && info && info.ready && voices.length === 0));
       $('tvNoApp').classList.toggle('hidden', native);
       var st = $('tvState');
       var idx = -1; voices.forEach(function (v, i) { if (v.name === voice) idx = i; });
-      st.textContent = idx >= 0 ? 'קול ' + (idx + 1) : 'ברירת מחדל של הטלפון';
+      st.textContent = idx >= 0 ? 'קול ' + (idx + 1) : 'אוטומטי';
       $('tvRate').value = rate; $('tvRateVal').textContent = '×' + rate.toFixed(1);
       var engs = info && info.engines ? info.engines.map(function (e) { return e.label || e.name; }) : [];
-      $('tvEngine').textContent = eng ? 'מנוע ההקראה בטלפון: ' + eng + (engs.length > 1 ? ' (מותקנים: ' + engs.join(', ') + ')' : '') + '. את המנוע המועדף מחליפים בהגדרות הטלפון.' : '';
+      $('tvEngine').textContent = eng ? 'מנוע ההקראה: ' + eng + (info && info.google ? ' ✓' : '') + (engs.length > 1 ? ' (מותקנים: ' + engs.join(', ') + ')' : '') + '.' : '';
+      // 2.29: guidance – shown when the engine is not Google's, or no good offline Hebrew voice is installed
+      var needHint = !!(native && info && info.ready && (!info.google || !info.hq));
+      $('tvHint').classList.toggle('hidden', !needHint);
+      if (needHint) {
+        $('tvHintTxt').textContent = !info.google
+          ? 'ההקראה עכשיו במנוע «' + (eng || 'ברירת המחדל') + '». הקול העברי של Google נשמע טבעי הרבה יותר – כדאי לבחור אותו ולהתקין קול עברי.'
+          : 'לא מותקן קול עברי איכותי לשימוש בלי אינטרנט. כדאי להתקין אותו פעם אחת (קובץ קטן).';
+        $('tvOpenData').classList.toggle('hidden', !info.googleInstalled);
+      }
     }
     function setRate(r) {
       rate = clampRate(r); save();
       if (native) try { B.ttsSetRate(rate); } catch (e) {}
       $('tvRate').value = rate; $('tvRateVal').textContent = '×' + rate.toFixed(1);
     }
+    $('tvOpenSet').addEventListener('click', function () { if (native) try { B.ttsOpenSettings(); } catch (e) {} });
+    $('tvOpenData').addEventListener('click', function () { if (native) try { B.ttsInstallData(); } catch (e) {} });
     $('tvMinus').addEventListener('click', function () { setRate(rate - 0.1); });
     $('tvPlus').addEventListener('click', function () { setRate(rate + 0.1); });
     $('tvRate').addEventListener('input', function () { setRate(this.value); });

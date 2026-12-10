@@ -34,6 +34,8 @@
     return String(t == null ? '' : t)
       .replace(/<[^>]*>/g, ' ')
       .replace(/[\u0591-\u05BD\u05BF-\u05C7]/g, '')   // nikud + taamim (keeps maqaf)
+      // 2.29: kept on purpose. Numbers/units/abbreviations are normalized natively (HebrewSpeech.kt) for every caller;
+      // whether the Google engine reads niqqud/taamim cleanly could not be verified on a device, so they stay stripped.
       .replace(/ה׳|ה'|יהוה/g, 'השם')
       .replace(/־/g, ' ')
       .replace(/[()\[\]]/g, ' ')

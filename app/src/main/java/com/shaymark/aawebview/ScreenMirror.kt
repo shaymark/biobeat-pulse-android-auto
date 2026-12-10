@@ -55,11 +55,6 @@ import org.json.JSONObject
  * Threading: main thread; [stateJson] is read from the JavaBridge thread (volatile snapshot).
  */
 object ScreenMirror {
-    init {
-        // 2.28: «🔄 אופקי» toggled -> re-layout the picture (car-side 90° fallback) and publish landView
-        MirrorRotation.onPrefChanged = { main.post { settle() } }
-    }
-
     private const val TAG = "mirror"
     const val NOTIF_ID = 31
     private const val CH = "mirror"
@@ -93,7 +88,6 @@ object ScreenMirror {
     /** Snapshot + live control/sound facts: ctl (accessibility service on), ctlR (last control result), vol/volMax/muted. */
     fun stateJson(): String {
         lastPing = SystemClock.elapsedRealtime()
-        app?.let { a -> main.post { MirrorRotation.recheck(a) } }   // 2.28: a rotation permission granted meanwhile
         val s = snap
         return s.substring(0, s.length - 1) + ",\"ctl\":${MirrorControl.enabled()},\"ctlR\":\"$ctlResult\",\"ctlN\":$ctlSeq" +
             "}"
@@ -111,13 +105,6 @@ object ScreenMirror {
             .put("frames", frames)
             .put("ver", BuildConfig.VERSION_NAME).put("sdk", Build.VERSION.SDK_INT)
             .put("fill", fillMode)
-            .put("land", app?.let { MirrorRotation.pref(it) } ?: false)
-            .put("landPerm", app?.let { MirrorRotation.canWrite(it) || RotationLock.canDraw(it) } ?: false)   // any rotation permission
-            .put("landOvl", app?.let { RotationLock.canDraw(it) } ?: false)
-            .put("landMethod", MirrorRotation.method.name.lowercase())   // none | overlay | settings
-            .put("landOn", app?.let { MirrorRotation.isSaved(it) } ?: false)
-            .put("landView", viewRotated)                       // 2.28: the car rotates the picture itself
-            .put("landRes", MirrorRotation.writeResult)         // overlay | settings | noperm | nomirror | writefail | overlayfail | none | ""
             .put("av", avDelayMs)
             .toString()
     }
@@ -175,7 +162,6 @@ object ScreenMirror {
             Diag.log(TAG, "projection up ${capW}x$capH dpi=$capDpi")
             attachView(); applySurface()
             set(if (paused) "paused" else "live")
-            MirrorRotation.onMirror(ctx, true)   // 2.27: «אופקי» – force landscape if the toggle is on
             lastPing = SystemClock.elapsedRealtime()
             main.removeCallbacks(watch); main.postDelayed(watch, 2000)
         } catch (e: Throwable) {
@@ -197,11 +183,7 @@ object ScreenMirror {
     private val displayListener = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(displayId: Int) {}
         override fun onDisplayRemoved(displayId: Int) {}
-        override fun onDisplayChanged(displayId: Int) {
-            if (displayId != Display.DEFAULT_DISPLAY) return
-            if (contentW == 0) resize()      // whole-screen capture follows the phone's size (single-app capture: onCapturedContentResize)
-            else { layoutTexture(); publish() }
-        }
+        override fun onDisplayChanged(displayId: Int) { if (displayId == Display.DEFAULT_DISPLAY && contentW == 0) resize() }
     }
 
     @Suppress("DEPRECATION")
@@ -218,18 +200,6 @@ object ScreenMirror {
         val c = MirrorMath.capture(sw, sh)
         capW = c[0].coerceAtLeast(2); capH = c[1].coerceAtLeast(2)
         capDpi = MirrorMath.dpi(m.densityDpi, maxOf(m.widthPixels, m.heightPixels), maxOf(capW, capH))
-    }
-
-    /**
-     * 2.28: after a (requested) phone rotation the real size arrives a moment later and not always as a callback
-     * (whole-screen capture: display change; single-app: onCapturedContentResize). Re-check the capture size and the
-     * layout a few times, the last one after the car-side-rotation grace time.
-     */
-    private val settleRun = Runnable { resize(); layoutTexture(); publish() }
-    private fun settle() {
-        layoutTexture(); publish()
-        main.removeCallbacks(settleRun)
-        if (vd != null) for (d in longArrayOf(300, 900, RotationPlan.GRACE_MS + 200)) main.postDelayed(settleRun, d)
     }
 
     private fun resize() {
@@ -299,10 +269,7 @@ object ScreenMirror {
     fun tap(web: WebView, fx: Double, fy: Double, long: Boolean): String {
         ctlBlock(web)?.let { return ctlDone(it) }
         val g = geom() ?: return ctlDone("nogeom")
-        val rot = wantViewRotate()
-        var n = (if (rot) MirrorMath.boxToContent(g[0], g[1], capH, capW, fx, fy, fillMode)
-                 else MirrorMath.boxToContent(g[0], g[1], capW, capH, fx, fy, fillMode)) ?: return ctlDone("outside")
-        if (rot) n = MirrorMath.unrotateCw(n[0], n[1])
+        val n = MirrorMath.boxToContent(g[0], g[1], capW, capH, fx, fy, fillMode) ?: return ctlDone("outside")
         val p = MirrorMath.toScreen(n[0], n[1], g[2], g[3], capW, capH) ?: return ctlDone("rotating")
         lastTapN = n
         return ctlDone(if (MirrorControl.stroke(p, if (long) 750 else 60)) "ok" else "refused")
@@ -315,13 +282,9 @@ object ScreenMirror {
     fun swipe(web: WebView, dfx: Double, dfy: Double, fromFx: Double, fromFy: Double): String {
         ctlBlock(web)?.let { return ctlDone(it) }
         val g = geom() ?: return ctlDone("nogeom")
-        val rot = wantViewRotate()
-        val cw = if (rot) capH else capW; val ch = if (rot) capW else capH
-        var d = MirrorMath.deltaToContent(g[0], g[1], cw, ch, dfx, dfy, fillMode) ?: return ctlDone("nogeom")
-        if (rot) d = MirrorMath.unrotateCwDelta(d[0], d[1])
-        var start = (if (fromFx >= 0 && fromFy >= 0) MirrorMath.boxToContent(g[0], g[1], cw, ch, fromFx, fromFy, fillMode) else null)
+        val d = MirrorMath.deltaToContent(g[0], g[1], capW, capH, dfx, dfy, fillMode) ?: return ctlDone("nogeom")
+        val start = (if (fromFx >= 0 && fromFy >= 0) MirrorMath.boxToContent(g[0], g[1], capW, capH, fromFx, fromFy, fillMode) else null)
             ?: doubleArrayOf(0.5, 0.5)
-        if (rot && fromFx >= 0 && fromFy >= 0) start = MirrorMath.unrotateCw(start[0], start[1])
         val end = MirrorMath.swipeEnd(start[0], start[1], d[0], d[1])
         val a = MirrorMath.toScreen(start[0], start[1], g[2], g[3], capW, capH) ?: return ctlDone("rotating")
         val b = MirrorMath.toScreen(end[0], end[1], g[2], g[3], capW, capH) ?: return ctlDone("rotating")
@@ -411,26 +374,12 @@ object ScreenMirror {
         box = b; tv = t; lastRect = null; shown = false
     }
 
-    /** 2.28: true while the picture is drawn rotated 90° in the car (toggle «אופקי» on, phone screen still portrait). */
-    @Volatile private var viewRotated = false
-
-    private fun wantViewRotate(): Boolean =
-        app?.let { MirrorRotation.viewRotate(it, capW, capH) } ?: false
-
     private fun layoutTexture() {
         val b = box ?: return; val t = tv ?: return
-        val rot = wantViewRotate()
-        viewRotated = rot
-        // rotated: fit the *swapped* aspect (the picture as it looks after 90°), lay the TextureView out with swapped
-        // sides and rotate it around its centre -> its bounding box is exactly the fitted rectangle.
-        val f = if (rot) MirrorMath.picture(b.layoutParams?.width ?: 0, b.layoutParams?.height ?: 0, capH, capW, fillMode)
-                else MirrorMath.picture(b.layoutParams?.width ?: 0, b.layoutParams?.height ?: 0, capW, capH, fillMode)
+        val f = MirrorMath.picture(b.layoutParams?.width ?: 0, b.layoutParams?.height ?: 0, capW, capH, fillMode)
         if (f[0] <= 1 || f[1] <= 1) return
-        val tw = if (rot) f[1] else f[0]; val th = if (rot) f[0] else f[1]
         val lp = t.layoutParams as FrameLayout.LayoutParams
-        if (lp.width != tw || lp.height != th) { lp.width = tw; lp.height = th; lp.gravity = Gravity.CENTER; t.layoutParams = lp }
-        val deg = if (rot) 90f else 0f
-        if (t.rotation != deg) t.rotation = deg
+        if (lp.width != f[0] || lp.height != f[1]) { lp.width = f[0]; lp.height = f[1]; lp.gravity = Gravity.CENTER; t.layoutParams = lp }
         b.clipChildren = true; b.clipToPadding = true
     }
 
@@ -463,7 +412,6 @@ object ScreenMirror {
 
     /** Release everything. [reason]: page | notification | system | detach | nopage | ... */
     fun stop(reason: String) {
-        app?.let { MirrorRotation.onMirror(it, false) }   // 2.27: give the user his rotation back
         val had = projection != null || st == "asking" || st == "starting"
         releaseCapture()
         detachView()

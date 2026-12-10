@@ -56,11 +56,20 @@
 
   <section class="card" id="tvCard">
     <div class="ch">
-      <div class="ct"><span class="cic">🔊</span><div><b>קול הקראה</b><span id="tvState" class="stt">ברירת מחדל של הטלפון</span></div></div>
+      <div class="ct"><span class="cic">🔊</span><div><b>קול הקראה</b><span id="tvState" class="stt">אוטומטי</span></div></div>
     </div>
-    <p class="desc">בוחרים את הקול העברי שבו האפליקציה מקריאה ברכב (תפילת הדרך, תהילים, פרשת השבוע ועוד) ואת מהירות ההקראה.</p>
+    <p class="desc">בוחרים את הקול העברי שבו האפליקציה מקריאה ברכב (תפילת הדרך, תהילים, פרשת השבוע ועוד) ואת מהירות ההקראה. כברירת מחדל נבחר אוטומטית הקול העברי הטוב ביותר שמותקן.</p>
     <div class="vlist" id="tvList" role="radiogroup" aria-label="קול הקראה"></div>
-    <p class="warn hidden" id="tvNone">לא נמצאו קולות בעברית בטלפון. בטלפון: הגדרות ← ניהול כללי ← המרת טקסט לדיבור ← התקנת נתוני קול ← עברית.</p>
+    <p class="warn hidden" id="tvNone">לא נמצאו קולות בעברית בטלפון – ההקראה בעברית לא תעבוד עד שמתקינים קול עברי (ההוראות מתחת).</p>
+    <div class="hint hidden" id="tvHint">
+      <p id="tvHintTxt"></p>
+      <p class="path">בטלפון: <b>הגדרות ← ניהול כללי ← טקסט לדיבור ← מנוע מועדף: שירותי הדיבור של Google ← ⚙ ← התקנת נתוני קול ← עברית (ישראל)</b></p>
+      <p class="note">בחלק מהמכשירים: הגדרות ← נגישות ← טקסט לדיבור. אפשר גם לחפש «טקסט לדיבור» בחיפוש של ההגדרות. המסך ייפתח בטלפון, לא על צג הרכב.</p>
+      <div class="hbtns">
+        <button class="btn big" type="button" id="tvOpenSet">פתיחת הגדרות הקראה</button>
+        <button class="btn big" type="button" id="tvOpenData">התקנת קול עברי של Google</button>
+      </div>
+    </div>
     <p class="note hidden" id="tvNoApp">בחירת קול זמינה רק מתוך אפליקציית Car Hub במסך הרכב.</p>
     <div class="rrow">
       <b>מהירות</b>

@@ -72,5 +72,3 @@ body.fs .avp{display:none}
 /* true fullscreen: the panel floats at the bottom and appears / fades with the «מילוי» fab (tap on the picture) */
 body.fs.truefs .avp.fab-show{display:block;position:fixed;left:50%;transform:translateX(-50%);bottom:2.2vh;z-index:80;width:min(92vw,1100px);background:#000d;transition:opacity .5s}
 body.fs.truefs .avp.fab-show.fade{opacity:0;pointer-events:none}
-.land-fab{inset-inline-end:auto;inset-inline-start:2.4vw}
-#landBtn.act,#landFab.act{background:#1f6feb}
