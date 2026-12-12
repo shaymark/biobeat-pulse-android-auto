@@ -720,6 +720,10 @@ class CarJsBridge(private val webView: WebView) {
                 if (MediaSupport.isTrusted(webView.url)) webView.evaluateJavascript(Geo.js(loc, src), null)
             }
             Geo.addSink(sink)
+            val dtl: (String) -> Unit = { j ->
+                if (MediaSupport.isTrusted(webView.url)) webView.evaluateJavascript("window.__aaDt&&__aaDt($j)", null)
+            }
+            DistanceTimer.addListener(dtl)
             val tl: (String, String) -> Unit = { id, ev ->
                 if (MediaSupport.isTrusted(webView.url))
                     webView.evaluateJavascript("window.__aaTtsEvent&&__aaTtsEvent(${JSONObject.quote(id)},'$ev')", null)
@@ -737,6 +741,7 @@ class CarJsBridge(private val webView: WebView) {
             return {
                 main.post { NativeVideo.release(webView); ScreenMirror.release(webView) }
                 Geo.removeSink(sink); NowPlaying.removeSink(np); PhoneMedia.removeSink(mf)
+                DistanceTimer.removeListener(dtl)
                 main.post { Speech.listeners.remove(tl) }
             }
         }

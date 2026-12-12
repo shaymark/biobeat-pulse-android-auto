@@ -32,7 +32,10 @@
     } else if (!show && ov) { ov.remove(); ov = null; }
   }
   function refresh() {
-    try { st = parse(B.dtState()); } catch (e) { st = {}; }
+    try { st = parse(B.dtState()); } catch (e) { return; }
+    apply();
+  }
+  function apply() {
     if (!pill) return;
     var show = !onPage && st.active && !st.done;
     pill.hidden = !show;
@@ -40,6 +43,14 @@
     overlay(!!(st.done && st.doneAt && String(st.doneAt) !== ack()));
   }
   window.CarHubDist = { state: function () { return st; }, refresh: refresh };
-  function go() { mk(); refresh(); setInterval(refresh, 1000); }
+  // 2.32: native push (window.__aaDt) + a self-rescheduling backup poll that restarts on focus / visibility / touch
+  var prev = window.__aaDt;
+  window.__aaDt = function (j) { try { if (prev) prev(j); st = typeof j === 'string' ? parse(j) : (j || {}); apply(); } catch (e) {} };
+  var timer = 0;
+  function loop() { clearTimeout(timer); try { refresh(); } catch (e) {} timer = setTimeout(loop, 1000); }
+  function go() {
+    mk(); loop();
+    ['visibilitychange', 'focus', 'pageshow', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, function () { refresh(); }, true); });
+  }
   if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
 })();

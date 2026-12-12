@@ -2,7 +2,7 @@
    עם מסך כבוי וגם אחרי סגירת האפליקציה. הדף רק מציג ושולט דרך AACar.dtStart/dtPause/dtReset/dtState. */
 (function () {
   'use strict';
-  var B = window.AACar, has = !!(B && typeof B.dtState === 'function');
+  var B = window.AACar; function hasB() { B = window.AACar; return !!(B && typeof B.dtState === 'function'); } var has = hasB();
   var $ = function (id) { return document.getElementById(id); };
   var setKm = 10, st = {};
   try { var s = parseFloat(localStorage.getItem('carhub.dtLastKm')); if (s > 0) setKm = s; } catch (e) {}
@@ -43,8 +43,8 @@
     else if (run && st.notif === false) m = 'מומלץ לאשר התראות בטלפון כדי לקבל התראה בסיום';
     $('msg').textContent = m;
   }
-  function refresh() { if (has) st = parse(B.dtState()); paint(); }
-  function act(fn) { if (!has) return; st = parse(fn()); paint(); if (window.CarHubDist) CarHubDist.refresh(); }
+  function refresh() { has = hasB(); if (has) { try { st = parse(B.dtState()); } catch (e) {} } try { paint(); } catch (e) {} }
+  function act(fn) { if (!hasB()) return; st = parse(fn()); paint(); if (window.CarHubDist) CarHubDist.refresh(); }
   [].forEach.call(document.querySelectorAll('.pre'), function (b) {
     b.onclick = function () { setKm = +b.dataset.km; paintSet(); paint(); };
   });
@@ -56,5 +56,13 @@
     else { try { localStorage.setItem('carhub.dtLastKm', String(setKm)); } catch (e) {} act(function () { return B.dtStart(setKm); }); }
   };
   $('reset').onclick = function () { act(function () { return B.dtReset(); }); };
-  paintSet(); refresh(); setInterval(refresh, 1000);
+  // 2.32: the native side PUSHES every state change (window.__aaDt) to the phone and the car screen; this self-rescheduling
+  // poll is only the backup (it can never die: no setInterval, try/catch, restarted on focus / visibility / touch).
+  var prevPush = window.__aaDt;
+  window.__aaDt = function (j) { try { if (prevPush) prevPush(j); st = typeof j === 'string' ? parse(j) : (j || {}); has = true; paint(); } catch (e) {} };
+  var timer = 0;
+  function loop() { clearTimeout(timer); try { refresh(); } catch (e) {} timer = setTimeout(loop, 1000); }
+  ['visibilitychange', 'focus', 'pageshow', 'touchstart', 'click'].forEach(function (ev) { window.addEventListener(ev, function () { refresh(); if (!timer) loop(); }, true); });
+  document.addEventListener('visibilitychange', function () { refresh(); });
+  paintSet(); loop();
 })();
