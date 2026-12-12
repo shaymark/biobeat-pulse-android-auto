@@ -69,6 +69,7 @@ class PhoneActivity : Activity() {
         MicClip.onResult(this)
         if (requestCode == MediaLibrary.REQ) { MediaLibrary.onResult(this); return }
         armCarChat()
+        DistanceTimer.kick(this)
     }
 
     /** «מהטלפון» tile asked for music/video access while this screen was already open. */
@@ -76,6 +77,7 @@ class PhoneActivity : Activity() {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(MediaLibrary.EXTRA_ASK, false)) MediaLibrary.ask(this)
         if (intent.getBooleanExtra(MicClip.EXTRA_ASK, false)) MicClip.ask(this)
+        if (intent.getBooleanExtra(DistanceTimer.EXTRA_ASK, false)) askPermissions()
     }
 
     /** Started while this screen is visible, the service keeps mic/camera usable from the car afterwards. */
@@ -87,7 +89,7 @@ class PhoneActivity : Activity() {
         }
     }
 
-    override fun onResume() { super.onResume(); visible = true; webView.onResume(); armCarChat(); Analytics.sessionStart(this, "phone") }
+    override fun onResume() { super.onResume(); visible = true; webView.onResume(); armCarChat(); DistanceTimer.kick(this); Analytics.sessionStart(this, "phone") }
     override fun onPause() {
         Analytics.sessionEnd(this, "phone")
         visible = false

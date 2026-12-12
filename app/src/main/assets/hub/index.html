@@ -14,6 +14,7 @@
   <a class="tile t17" data-tile="mirror" href="/mirror/" style="background:linear-gradient(135deg,#5b8cff,#0d2a4a)"><div class="ic">🪞</div><b>שיקוף מסך</b><span>הטלפון על מסך הרכב</span></a>
   <a class="tile t12 long" data-tile="spy" href="/spy/"><div class="ic">🕶️</div><b>גאדג'טים של סוכן</b><span>לוחית, טילים וחנקן</span></a>
   <a class="tile t5 long" data-tile="road" href="/games/road.html"><div class="ic">🛣️</div><b>כביש ללא קצה</b><span>תישאר על הכביש</span></a>
+  <a class="tile t22" data-tile="disttimer" href="/disttimer/"><div class="ic">📏</div><b>טיימר מרחק</b><span id="dtSub">ספירה לאחור בק"מ</span></a>
   <a class="tile t6 long" data-tile="tenkm" href="/tenkm/"><div class="ic">⏱️</div><b>שעון 10 ק"מ</b><span>כמה זמן ל-10 ק"מ</span></a>
   <a class="tile t2" data-tile="memory" href="/games/memory.html"><div class="ic">🃏</div><b>זיכרון</b><span>מצא את הזוגות</span></a>
   <a class="tile t3" data-tile="2048" href="/games/2048.html"><div class="ic">🔢</div><b>2048</b><span>החלק ואחד</span></a>
@@ -21,7 +22,7 @@
   <a class="tile t21 folder" data-tile="judaism" href="/yahadut/"><div class="ic">🕍</div><b>יהדות</b><span>תהילים · זמנים · הלכה</span></a>
   <a class="tile t18" data-tile="settings" href="/settings/"><div class="ic">⚙️</div><b>הגדרות</b><span id="stSub">נעילת נסיעה: פעילה</span></a>
 </main>
-<script src="/common/fullscreen.js"></script>
+<script src="/common/fullscreen.js"></script><script src="/common/disttimer.js"></script>
 <script>function c(){var d=new Date();document.getElementById('clock').textContent=d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}c();setInterval(c,10000)</script>
 <script src="/weather/tile.js"></script>
 <script>try{var m=JSON.parse(localStorage.getItem('bb_money_v1')||'{}');if(m.life>=0.01)document.getElementById('mnSub').textContent='חסכת עד היום ₪'+(m.life>=100?Math.round(m.life):m.life.toFixed(2))}catch(e){}</script>
@@ -29,6 +30,7 @@
 <script>try{var md=JSON.parse(localStorage.getItem('bb_media_v1')||'{}');if(md.last&&md.last.title)document.getElementById('mdSub').textContent='♪ '+md.last.title}catch(e){}</script>
 <script>try{var rc=JSON.parse(localStorage.getItem("bb_recog_v1")||"[]");if(rc[0]&&rc[0].title)document.getElementById("rcSub").textContent="♪ "+rc[0].title}catch(e){}</script>
 <script>try{if(localStorage.getItem("carhub.speedLock")==="0"){document.getElementById("stSub").textContent="נעילת נסיעה: כבויה 🔓"}}catch(e){}</script>
+<script>try{if(window.AACar&&AACar.dtState){var dt=JSON.parse(AACar.dtState()||"{}");if(dt.active)document.getElementById("dtSub").textContent=dt.done?"🏁 הגעת!":"נשארו "+dt.remainingTxt+" ק\"מ"+(dt.running?"":" ⏸")}}catch(e){}</script>
 <script src="/common/hometiles.js"></script>
 <script src="/common/driveprayer.js"></script>
 <script src="/common/shabbatreminder.js"></script>

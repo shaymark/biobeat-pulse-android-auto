@@ -15,7 +15,7 @@
 <div class="pad"><div></div><button class="btn" onclick="mv(0)">▲</button><div></div>
 <button class="btn" onclick="mv(3)">◀</button><div></div><button class="btn" onclick="mv(1)">▶</button>
 <div></div><button class="btn" onclick="mv(2)">▼</button><div></div></div></div>
-<script src="/common/fullscreen.js"></script>
+<script src="/common/fullscreen.js"></script><script src="/common/disttimer.js"></script>
 <script>
 var B,S,best=+localStorage.getItem('best2048')||0,COL={2:'#3a4a6b',4:'#45608f',8:'#f28a30',16:'#f26b30',32:'#f24c3d',64:'#e5304a',128:'#e5c23d',256:'#e5b82a',512:'#d9a917',1024:'#5ec46a',2048:'#2fbf71'};
 function start(){B=Array(16).fill(0);S=0;add();add();draw()}

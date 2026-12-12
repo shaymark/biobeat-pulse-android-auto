@@ -607,6 +607,14 @@ class CarJsBridge(private val webView: WebView) {
     @JavascriptInterface fun diagLines(n: Int): String = if (WebSetup.trusted(webView)) Diag.last(n) else "[]"
     @JavascriptInterface fun appVersion(): String = BuildConfig.VERSION_NAME
 
+    // ---- 2.31 «טיימר מרחק»: native GPS countdown (DistanceTimer foreground service) ----
+    /** km > 0 starts a new countdown; km <= 0 resumes the paused one. Returns the state JSON. */
+    @JavascriptInterface fun dtStart(km: Double): String = if (WebSetup.trusted(webView)) DistanceTimer.start(ctx, km) else "{}"
+    @JavascriptInterface fun dtPause(): String = if (WebSetup.trusted(webView)) DistanceTimer.pause() else "{}"
+    @JavascriptInterface fun dtReset(): String = if (WebSetup.trusted(webView)) DistanceTimer.reset() else "{}"
+    /** {active,running,done,targetKm,remainingKm,traveledKm,remainingTxt,doneAt,svc,perm,notif,fixAgo,acc} */
+    @JavascriptInterface fun dtState(): String = if (WebSetup.trusted(webView)) { DistanceTimer.init(ctx); DistanceTimer.stateJson() } else "{}"
+
     // ---- «מה מתנגן?» tile (/recognize/): microphone clips for song recognition ----
     /** {"mic":bool,"asked":bool,"ver":"2.9","sdk":34} */
     @JavascriptInterface fun micAccess(): String =
@@ -706,6 +714,7 @@ class CarJsBridge(private val webView: WebView) {
         /** Wires a WebView to location pushes + speech events. Returns a detach function. */
         fun attach(ctx: Context, webView: WebView): () -> Unit {
             Speech.init(ctx)
+            DistanceTimer.init(ctx)
             webView.addJavascriptInterface(CarJsBridge(webView), JS_NAME)
             val sink: (Location, String) -> Unit = { loc, src ->
                 if (MediaSupport.isTrusted(webView.url)) webView.evaluateJavascript(Geo.js(loc, src), null)

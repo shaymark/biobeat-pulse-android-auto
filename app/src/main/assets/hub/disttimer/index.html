@@ -1,0 +1,42 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>טיימר מרחק</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/disttimer/dist.css">
+</head><body class="dtpage">
+<div class="top">
+  <button class="btn" onclick="location.href='/'">בית ▶</button>
+  <h1>📏 טיימר מרחק</h1>
+  <div class="sp"></div>
+  <div id="gps" class="chip off">—</div>
+</div>
+<main id="main">
+  <section class="big">
+    <div id="lbl" class="lbl">נשארו</div>
+    <div class="rem"><span id="rem">—</span><small>ק"מ</small></div>
+    <div class="bar"><i id="barFill"></i></div>
+    <div id="sub" class="sub">&nbsp;</div>
+  </section>
+  <section class="ctl">
+    <div id="setBox">
+      <div class="lbl2">כמה קילומטרים?</div>
+      <div class="pres">
+        <button class="btn pre" data-km="1">1</button><button class="btn pre" data-km="5">5</button>
+        <button class="btn pre" data-km="10">10</button><button class="btn pre" data-km="50">50</button>
+      </div>
+      <div class="step">
+        <button class="btn" id="minus">−</button>
+        <div class="val"><span id="setKm">10</span> ק"מ</div>
+        <button class="btn" id="plus">+</button>
+      </div>
+    </div>
+    <div class="acts">
+      <button class="btn go" id="go">▶ התחל</button>
+      <button class="btn rs" id="reset">⟲ איפוס</button>
+    </div>
+    <div id="msg" class="msg"></div>
+  </section>
+</main>
+<script src="/common/fullscreen.js"></script>
+<script src="/common/disttimer.js"></script>
+<script src="/disttimer/dist.js"></script>
+<script src="/common/analytics-config.js"></script><script src="/common/analytics.js"></script>
+</body></html>
