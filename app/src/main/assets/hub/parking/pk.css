@@ -1,0 +1,49 @@
+body{direction:rtl}
+.top .btn{font-size:3.6vh;padding:1.6vh 3vh;min-height:8vh}
+.chip{font-size:3vh;font-weight:700;padding:1.2vh 2.4vh;border-radius:3vh;background:#1c2433;white-space:nowrap}
+.chip.ok{background:#14532d;color:#d1fae5}.chip.off{background:#4a1d24;color:#ffd5da}.chip.wait{background:#5b3a00;color:#ffe1a8}
+#main{height:87vh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;display:flex;align-items:flex-start;gap:3vw;padding:0 3vw 4vh}
+.col{flex:1;min-width:0;display:flex;flex-direction:column;gap:2vh}
+.card{background:#121a28;border-radius:3vh;padding:2.6vh 3vh;display:flex;flex-direction:column;gap:2vh}
+.hidden{display:none!important}
+.lbl2{font-size:3.4vh;opacity:.8}
+.floors{display:flex;flex-wrap:wrap;gap:1.4vh}
+.floors .btn{flex:1;min-width:11vh;font-size:4.6vh;min-height:10vh;padding:1vh}
+.floors .btn.sel{background:#3a7bfd}
+.floors .btn.oth{font-size:3.6vh}
+.txt{width:100%;font:700 3.4vh system-ui,Arial,sans-serif;padding:1.8vh 2vh;border-radius:2vh;border:.3vh solid #2a3550;background:#0b0f17;color:#fff;user-select:text;-webkit-user-select:text;min-height:9vh}
+.btn.big{font-size:6vh;min-height:15vh}
+.btn.go{background:#1f8a4c}.btn.found{background:#7a2330}.btn.nav{background:#1d5fd1}.btn.star{background:#6b4f00}
+.btn.small{font-size:3vh;min-height:7vh;padding:1vh 2.4vh}
+.note{font-size:3vh;opacity:.7;line-height:1.35}
+.msg{font-size:3.2vh;color:#ffd5da;min-height:3vh}
+.spotTop{display:flex;gap:3vh;align-items:center}
+.floorBig{font-size:11vh;font-weight:800;line-height:1;white-space:nowrap;color:#fff;text-shadow:0 0 3vh rgba(90,170,255,.35)}
+.floorBig.none{font-size:5vh;color:#ffd27a}
+.meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:.8vh}
+.meta b{font-size:4.2vh}.meta span{font-size:3.2vh;opacity:.85}
+.noteTxt{color:#9fd0ff;opacity:1!important;font-weight:700}
+.locTxt{font-size:2.8vh!important;opacity:.6!important}
+.photo{width:24vh;height:24vh;object-fit:cover;border-radius:2vh;cursor:pointer}
+.ask{background:#2a1f00;border-radius:2.4vh;padding:2vh}
+.acts{display:flex;flex-wrap:wrap;gap:1.4vh}.acts .btn{flex:1;min-width:20vh;font-size:4vh;min-height:11vh}
+.acts2{display:flex;gap:1.4vh;align-items:center}.acts2 .txt{flex:1}.acts2 .btn{font-size:3.2vh;min-height:9vh;white-space:nowrap}
+.step{display:flex;gap:1.4vh;align-items:center}.step .btn{font-size:4.6vh;min-width:12vh;min-height:10vh;padding:0 2vh}
+.step .val{flex:1;text-align:center;font-size:6vh;font-weight:800}
+.step .txt{flex:1}
+.lotsHead{display:flex;align-items:center;gap:2vh}.lotsHead b{flex:1;font-size:4.2vh}
+.lots{display:flex;flex-direction:column;gap:1.4vh}
+.lot{display:flex;align-items:center;gap:1.4vh;background:#0f1522;border-radius:2vh;padding:1.4vh 2vh}
+.lot .nm{flex:1;min-width:0;font-size:3.6vh;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lot .fl{font-size:3vh;opacity:.7;white-space:nowrap}
+.lot .btn{font-size:3vh;min-height:7.5vh;padding:1vh 2vh}
+.lot .btn.del{background:#4a1d24}.lot .btn.del.sure{background:#b3261e}
+.lot.here{outline:.3vh solid #1fa463}
+.warn{background:#4a1d24;color:#ffd5da;border-radius:2vh;padding:1.6vh 2vh;font-size:3vh;display:flex;flex-wrap:wrap;gap:1.4vh;align-items:center}
+.warn span{flex-basis:100%}
+.bigPhoto{position:fixed;inset:0;z-index:9990;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center}
+.bigPhoto img{max-width:96vw;max-height:96vh;object-fit:contain}
+@media (orientation:portrait){#main{flex-direction:column;align-items:stretch;height:87vh}.col{width:100%}.top h1{font-size:min(5.5vh,6.5vw);white-space:nowrap}
+  .spotTop{flex-wrap:wrap}.floorBig{font-size:min(11vh,15vw)}.floorBig.none{font-size:min(5vh,8vw)}.meta{flex-basis:100%}.photo{width:40vw;height:40vw}
+  .floors .btn{min-width:20vw;font-size:min(4.6vh,7vw)}.acts .btn{min-width:38vw;font-size:min(4vh,5.5vw)}.acts2{flex-wrap:wrap}.acts2 .txt{flex-basis:100%}
+  .btn.big{font-size:min(6vh,9vw)}.lot{flex-wrap:wrap}.lot .nm{flex-basis:100%}.card{padding:2vh 4vw}.txt{font-size:min(3.4vh,5vw)}}

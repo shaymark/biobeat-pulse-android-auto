@@ -108,6 +108,7 @@ object MediaSupport {
         // File picker for <input type=file> on the phone WebView (needed for the sushi tablecloth).
         // Without this, tapping "בחר תמונה" in the app does nothing. The car screen has no file UI.
         private var fileCallback: ValueCallback<Array<android.net.Uri>>? = null
+        private var cameraUri: android.net.Uri? = null
 
         override fun onShowFileChooser(
             webView: WebView?,
@@ -128,6 +129,20 @@ object MediaSupport {
                 filePathCallback?.onReceiveValue(null)
                 return false
             }
+            // 2.33 «תזכורת חנייה»: <input type=file accept="image/*" capture> opens the camera directly (photo of the parking spot).
+            val wantsCamera = fileChooserParams?.isCaptureEnabled == true &&
+                fileChooserParams.acceptTypes.orEmpty().any { it.isBlank() || it.startsWith("image") }
+            if (wantsCamera) {
+                val cam = cameraIntent(activity)
+                if (cam != null) {
+                    cameraUri = cam.second
+                    try {
+                        @Suppress("DEPRECATION")
+                        activity.startActivityForResult(cam.first, FILE_REQ)
+                        return true
+                    } catch (e: Exception) { cameraUri = null; Log.w(TAG, "camera not available, file picker instead", e) }
+                }
+            }
             val intent = try {
                 fileChooserParams?.createIntent() ?: imageIntent()
             } catch (e: Exception) {
@@ -147,17 +162,32 @@ object MediaSupport {
 
         fun onFileResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
             if (requestCode != FILE_REQ) return false
+            val cam = cameraUri; cameraUri = null
             val cb = fileCallback ?: return true
             fileCallback = null
+            if (cam != null) { cb.onReceiveValue(if (resultCode == Activity.RESULT_OK) arrayOf(cam) else null); return true }
             cb.onReceiveValue(FileChooserParams.parseResult(resultCode, data))
             return true
         }
 
         fun cancelFileChooser() {
+            cameraUri = null
             fileCallback?.onReceiveValue(null)
             fileCallback = null
         }
     }
+
+    /** Camera app writing into our FileProvider (cache/camera/); no CAMERA permission needed for ACTION_IMAGE_CAPTURE. */
+    private fun cameraIntent(ctx: Context): Pair<Intent, android.net.Uri>? = runCatching {
+        val dir = java.io.File(ctx.cacheDir, "camera").apply { mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        val f = java.io.File(dir, "shot-" + System.currentTimeMillis() + ".jpg")
+        val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
+        val i = Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE).putExtra(android.provider.MediaStore.EXTRA_OUTPUT, uri)
+            .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        i.clipData = android.content.ClipData.newRawUri("", uri)
+        i to uri
+    }.onFailure { Log.w(TAG, "camera intent failed", it) }.getOrNull()
 
     private fun imageIntent(): Intent =
         Intent(Intent.ACTION_GET_CONTENT).apply {

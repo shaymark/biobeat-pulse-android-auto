@@ -37,9 +37,11 @@ class WebScreen(carContext: CarContext) : Screen(carContext) {
             override fun onCreate(owner: LifecycleOwner) {
                 carContext.getCarService(AppManager::class.java).setSurfaceCallback(renderer)
                 Analytics.sessionStart(carContext, "car")   // car connected (anonymous, only with consent + token)
+                Parking.init(carContext); Parking.carStarted("screen")   // 2.33: fallback next to CarConnection
             }
             override fun onDestroy(owner: LifecycleOwner) {
                 renderer.release()
+                Parking.carEnded("screen")   // 2.33 «תזכורת חנייה»: fallback next to CarConnection
                 Analytics.sessionEnd(carContext, "car")
             }
         })

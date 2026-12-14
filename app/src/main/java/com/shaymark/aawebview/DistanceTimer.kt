@@ -215,6 +215,7 @@ object DistanceTimer {
     fun onFix(ctx: Context, loc: Location) {
         val now = System.currentTimeMillis()
         val acc = if (loc.hasAccuracy()) loc.accuracy.toDouble() else -1.0
+        Parking.feed(loc)   // 2.33: the location service is one more fix source for the parking spot
         val res: DistanceTimerCore.Result
         synchronized(lock) {
             lastFixAt = now; gpsAcc = acc

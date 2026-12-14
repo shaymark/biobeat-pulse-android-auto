@@ -1,0 +1,76 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>תזכורת חנייה</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/parking/pk.css">
+</head><body class="pkpage">
+<div class="top">
+  <button class="btn" onclick="location.href='/'">בית ▶</button>
+  <h1>🅿️ תזכורת חנייה</h1>
+  <div class="sp"></div>
+  <div id="gps" class="chip">—</div>
+</div>
+<main id="main">
+  <section class="col">
+    <!-- אין חנייה שמורה -->
+    <div id="parkBox" class="card hidden">
+      <div class="lbl2">באיזו קומה? (אפשר גם אחר כך)</div>
+      <div class="floors" data-for="park"></div>
+      <input id="parkNote" class="txt" type="text" maxlength="120" placeholder="אזור / עמוד / הערה (לא חובה)">
+      <button class="btn go big" id="parkBtn">🅿️ חניתי</button>
+      <p class="note" id="parkHint">שומר את מיקום ה-GPS, השעה והקומה. התמונה – אחרי השמירה.</p>
+    </div>
+    <!-- חנייה שמורה -->
+    <div id="spotBox" class="card hidden">
+      <div class="spotTop">
+        <div class="floorBig" id="floorBig">—</div>
+        <div class="meta">
+          <b id="lotName"></b>
+          <span id="ago"></span>
+          <span id="noteTxt" class="noteTxt"></span>
+          <span id="locTxt" class="locTxt"></span>
+        </div>
+        <img id="photo" class="photo hidden" alt="תמונה של מקום החנייה">
+      </div>
+      <div id="askBox" class="ask hidden">
+        <div class="lbl2" id="askLbl">באיזו קומה חנית?</div>
+        <div class="floors" data-for="spot"></div>
+      </div>
+      <div class="acts">
+        <button class="btn nav" id="navBtn">🧭 נווט לרכב</button>
+        <button class="btn" id="floorBtn">✏️ קומה</button>
+        <button class="btn" id="photoBtn">📷 צלם</button>
+        <button class="btn found" id="foundBtn">✔ נמצא / מחק</button>
+      </div>
+      <div class="acts2">
+        <input id="spotNote" class="txt" type="text" maxlength="120" placeholder="אזור / עמוד / הערה">
+        <button class="btn" id="noteSave">שמור הערה</button>
+        <button class="btn hidden" id="photoDel">🗑 מחק תמונה</button>
+      </div>
+      <button class="btn star hidden" id="saveLotBtn">⭐ שמור את המקום הזה כחניון שלי</button>
+    </div>
+    <div id="other" class="card other hidden">
+      <div class="lbl2">קומה אחרת</div>
+      <div class="step"><button class="btn" id="oMinus">−</button><div class="val" id="oVal" dir="ltr">-5</div><button class="btn" id="oPlus">+</button><button class="btn go" id="oNum">בחר</button></div>
+      <div class="step"><input id="oTxt" class="txt" type="text" maxlength="20" placeholder="למשל P2, גג, כחול"><button class="btn go" id="oTxtOk">שמור</button></div>
+      <button class="btn" id="oCancel">ביטול</button>
+    </div>
+    <p id="msg" class="msg"></p>
+    <input id="photoIn" type="file" accept="image/*" capture="environment" hidden>
+  </section>
+  <section class="col">
+    <div class="card">
+      <div class="lotsHead"><b>⭐ החניונים שלי</b><button class="btn small hidden" id="lotHere">+ המקום הנוכחי</button></div>
+      <div id="lots" class="lots"></div>
+      <p class="note" id="modeTxt"></p>
+      <div id="notifWarn" class="warn hidden">
+        <span>כדי שאשאל «באיזו קומה חנית?» כשהרכב מתנתק, צריך לאשר התראות בטלפון.</span>
+        <button class="btn small" id="notifAsk">אישור התראות</button><button class="btn small" id="notifSet">הגדרות התראות</button>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="big" class="bigPhoto hidden"><img id="bigImg" alt="תמונה של מקום החנייה"></div>
+<script src="/common/fullscreen.js"></script>
+<script src="/common/disttimer.js"></script>
+<script src="/parking/pk.js"></script>
+<script src="/common/analytics-config.js"></script><script src="/common/analytics.js"></script>
+</body></html>

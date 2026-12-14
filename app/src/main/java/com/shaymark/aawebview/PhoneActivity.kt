@@ -37,7 +37,10 @@ class PhoneActivity : Activity() {
         else if (intent?.getBooleanExtra(MicClip.EXTRA_ASK, false) == true) MicClip.ask(this)
         else askPermissions()
         setContentView(webView)
-        if (savedInstanceState != null) webView.restoreState(savedInstanceState)
+        Parking.init(this)
+        val open = openPath(intent)
+        if (open != null) webView.loadUrl(open)
+        else if (savedInstanceState != null) webView.restoreState(savedInstanceState)
         else webView.loadUrl(WebSetup.START_URL)
         hideSystemBars()
     }
@@ -70,6 +73,7 @@ class PhoneActivity : Activity() {
         if (requestCode == MediaLibrary.REQ) { MediaLibrary.onResult(this); return }
         armCarChat()
         DistanceTimer.kick(this)
+        Parking.init(this)
     }
 
     /** «מהטלפון» tile asked for music/video access while this screen was already open. */
@@ -78,6 +82,15 @@ class PhoneActivity : Activity() {
         if (intent.getBooleanExtra(MediaLibrary.EXTRA_ASK, false)) MediaLibrary.ask(this)
         if (intent.getBooleanExtra(MicClip.EXTRA_ASK, false)) MicClip.ask(this)
         if (intent.getBooleanExtra(DistanceTimer.EXTRA_ASK, false)) askPermissions()
+        openPath(intent)?.let { webView.loadUrl(it) }
+    }
+
+    /** 2.33: the parking notification opens /parking/ (only that path is accepted). */
+    private fun openPath(i: Intent?): String? {
+        val p = i?.getStringExtra(Parking.EXTRA_OPEN) ?: return null
+        i.removeExtra(Parking.EXTRA_OPEN)
+        if (!Regex("^/parking/(\\?pick=1)?$").matches(p)) return null
+        return WebSetup.START_URL.trimEnd('/') + p
     }
 
     /** Started while this screen is visible, the service keeps mic/camera usable from the car afterwards. */

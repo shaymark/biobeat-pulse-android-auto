@@ -615,6 +615,26 @@ class CarJsBridge(private val webView: WebView) {
     /** {active,running,done,targetKm,remainingKm,traveledKm,remainingTxt,doneAt,svc,perm,notif,fixAgo,acc} */
     @JavascriptInterface fun dtState(): String = if (WebSetup.trusted(webView)) { DistanceTimer.init(ctx); DistanceTimer.stateJson() } else "{}"
 
+    // ---- 2.33 «תזכורת חנייה» (/parking/): Parking (spot, lots, settings mode; auto-save when Android Auto disconnects) ----
+    /** {mode, spot?:{at,lat?,lon?,acc?,floor,floorLabel,note,auto,photo,askFloor,lotId?,lotName?,agoS}, lots:[{id,name,lat,lon,lastFloor}], car, perm, notif, fix?, hereLot?, error?} */
+    @JavascriptInterface fun pkState(): String = if (WebSetup.trusted(webView)) { Parking.init(ctx); Parking.stateJson() } else "{}"
+    @JavascriptInterface fun pkPark(floor: String, note: String): String = if (WebSetup.trusted(webView)) Parking.park(ctx, floor, note) else "{}"
+    @JavascriptInterface fun pkSetFloor(floor: String): String = if (WebSetup.trusted(webView)) Parking.setFloor(floor) else "{}"
+    @JavascriptInterface fun pkSetNote(note: String): String = if (WebSetup.trusted(webView)) Parking.setNote(note) else "{}"
+    /** JPEG as base64 (or a data: URL), already downscaled by the page. */
+    @JavascriptInterface fun pkSetPhoto(b64: String): String = if (WebSetup.trusted(webView)) Parking.setPhoto(b64) else "{}"
+    @JavascriptInterface fun pkClearPhoto(): String = if (WebSetup.trusted(webView)) Parking.clearPhoto() else "{}"
+    @JavascriptInterface fun pkPhoto(): String = if (WebSetup.trusted(webView)) Parking.photoDataUrl() else ""
+    @JavascriptInterface fun pkClear(): String = if (WebSetup.trusted(webView)) Parking.clear() else "{}"
+    @JavascriptInterface fun pkSaveLot(name: String): String = if (WebSetup.trusted(webView)) Parking.saveLot(name) else "{}"
+    @JavascriptInterface fun pkRenameLot(id: String, name: String): String = if (WebSetup.trusted(webView)) Parking.renameLot(id, name) else "{}"
+    @JavascriptInterface fun pkDeleteLot(id: String): String = if (WebSetup.trusted(webView)) Parking.deleteLot(id) else "{}"
+    /** off | all | lots */
+    @JavascriptInterface fun pkSetMode(mode: String): String = if (WebSetup.trusted(webView)) { Parking.init(ctx); Parking.setMode(mode) } else "{}"
+    @JavascriptInterface fun pkWalk() { if (WebSetup.trusted(webView)) Parking.walk(ctx, carNav) }
+    @JavascriptInterface fun pkAskNotif() { if (WebSetup.trusted(webView)) Parking.askNotif(ctx) }
+    @JavascriptInterface fun pkNotifSettings() { if (WebSetup.trusted(webView)) Parking.openNotifSettings(ctx) }
+
     // ---- «מה מתנגן?» tile (/recognize/): microphone clips for song recognition ----
     /** {"mic":bool,"asked":bool,"ver":"2.9","sdk":34} */
     @JavascriptInterface fun micAccess(): String =
@@ -715,6 +735,7 @@ class CarJsBridge(private val webView: WebView) {
         fun attach(ctx: Context, webView: WebView): () -> Unit {
             Speech.init(ctx)
             DistanceTimer.init(ctx)
+            Parking.init(ctx)
             webView.addJavascriptInterface(CarJsBridge(webView), JS_NAME)
             val sink: (Location, String) -> Unit = { loc, src ->
                 if (MediaSupport.isTrusted(webView.url)) webView.evaluateJavascript(Geo.js(loc, src), null)
@@ -724,6 +745,10 @@ class CarJsBridge(private val webView: WebView) {
                 if (MediaSupport.isTrusted(webView.url)) webView.evaluateJavascript("window.__aaDt&&__aaDt($j)", null)
             }
             DistanceTimer.addListener(dtl)
+            val pkl: (String) -> Unit = { j ->
+                if (MediaSupport.isTrusted(webView.url)) webView.evaluateJavascript("window.__aaPk&&__aaPk($j)", null)
+            }
+            Parking.addListener(pkl)
             val tl: (String, String) -> Unit = { id, ev ->
                 if (MediaSupport.isTrusted(webView.url))
                     webView.evaluateJavascript("window.__aaTtsEvent&&__aaTtsEvent(${JSONObject.quote(id)},'$ev')", null)
@@ -742,6 +767,7 @@ class CarJsBridge(private val webView: WebView) {
                 main.post { NativeVideo.release(webView); ScreenMirror.release(webView) }
                 Geo.removeSink(sink); NowPlaying.removeSink(np); PhoneMedia.removeSink(mf)
                 DistanceTimer.removeListener(dtl)
+                Parking.removeListener(pkl)
                 main.post { Speech.listeners.remove(tl) }
             }
         }

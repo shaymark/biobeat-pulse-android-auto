@@ -83,6 +83,20 @@
     <p class="note" id="tvEngine"></p>
   </section>
 
+  <section class="card" id="pkCard">
+    <div class="ch">
+      <div class="ct"><span class="cic">🅿️</span><div><b>תזכורת חנייה</b><span id="pkState" class="stt">רק בחניונים שלי</span></div></div>
+    </div>
+    <p class="desc">כשהטלפון מתנתק מ-Android Auto, האפליקציה שומרת את מיקום הרכב ושואלת בהתראה «באיזו קומה חנית?». כשחוזרים – פותחים את הריבוע «תזכורת חנייה» ורואים איפה חנית. כשהרכב מתחבר שוב, התזכורת נמחקת לבד.</p>
+    <div class="seg" id="pkSeg" role="radiogroup" aria-label="שאלה אוטומטית על החנייה">
+      <button type="button" class="opt" data-pk="off" role="radio" aria-checked="false">כבוי</button>
+      <button type="button" class="opt" data-pk="all" role="radio" aria-checked="false">לשאול בכל חניה</button>
+      <button type="button" class="opt" data-pk="lots" role="radio" aria-checked="true">רק בחניונים שלי</button>
+    </div>
+    <p class="note" id="pkNote">«רק בחניונים שלי»: השאלה מופיעה רק כשהרכב נעצר עד 80 מ׳ מחניון ששמרתם (בריבוע: «⭐ שמור את המקום הזה כחניון שלי»). בכל מקום אחר – לא קורה כלום. הכפתור «חניתי» בריבוע עובד בכל מצב. הכול נשמר רק בטלפון.</p>
+    <p class="note hidden" id="pkNoApp">ההגדרה זמינה רק באפליקציית Car Hub (גרסה 2.33 ומעלה).</p>
+  </section>
+
   <section class="card" id="htCard">
     <div class="ch">
       <div class="ct"><span class="cic">🏠</span><div><b>אייקונים במסך הראשי</b><span id="htState" class="stt">הכול מוצג</span></div></div>
@@ -123,6 +137,15 @@
 <script src="/common/driveprayer.js"></script><script src="/common/shabbatreminder.js"></script>
 <script src="/common/speech.js"></script>
 <script src="/settings/settings.js"></script>
+<script>(function(){var seg=document.getElementById('pkSeg'),lbl=document.getElementById('pkState');if(!seg)return;
+var N={off:'כבוי',all:'בכל חניה',lots:'רק בחניונים שלי'};function B(){return window.AACar&&typeof AACar.pkState==='function'?AACar:null}
+function r(j){var m='lots',n=0;try{var s=JSON.parse(j||'{}');m=s.mode||'lots';n=(s.lots||[]).length}catch(e){}
+[].forEach.call(seg.querySelectorAll('.opt'),function(b){b.setAttribute('aria-checked',b.getAttribute('data-pk')===m?'true':'false')});
+lbl.textContent=N[m]+(m!=='off'?' · '+n+' חניונים':'');lbl.classList.toggle('off',m==='off')}
+if(!B()){[].forEach.call(seg.querySelectorAll('.opt'),function(b){b.disabled=true});document.getElementById('pkNoApp').classList.remove('hidden');lbl.textContent='לא זמין';return}
+seg.addEventListener('click',function(e){var b=e.target.closest('.opt');if(!b||!B())return;r(B().pkSetMode(b.getAttribute('data-pk')))});
+var prev=window.__aaPk;window.__aaPk=function(j){try{if(prev)prev(j)}catch(e){}r(typeof j==='string'?j:JSON.stringify(j||{}))};
+r(B().pkState())})();</script>
 <script src="/common/analytics-config.js"></script><script src="/common/analytics.js"></script>
 <script>(function(){var A=window.CarHubAnalytics,sw=document.getElementById('anSw'),st=document.getElementById('anState');if(!A||!sw)return;
 function r(){var on=A.consent()==='1';sw.classList.toggle('on',on);sw.setAttribute('aria-checked',on?'true':'false');st.textContent=!A.configured()?'לא פעיל':on?'פועל':'כבוי';var ir=document.getElementById('anIdRow');ir.classList.toggle('hidden',!on);if(on)document.getElementById('anId').textContent=A.installId();}

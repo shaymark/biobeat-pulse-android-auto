@@ -28,6 +28,7 @@
     { id: 'spy', ic: '🕶️', name: 'גאדג\'טים של סוכן' },
     { id: 'road', ic: '🛣️', name: 'כביש ללא קצה' },
     { id: 'disttimer', ic: '📏', name: 'טיימר מרחק' },
+    { id: 'parking', ic: '🅿️', name: 'תזכורת חנייה' },
     { id: 'tenkm', ic: '⏱️', name: 'שעון 10 ק"מ' },
     { id: 'memory', ic: '🃏', name: 'זיכרון' },
     { id: '2048', ic: '🔢', name: '2048' },
