@@ -606,6 +606,15 @@ class CarJsBridge(private val webView: WebView) {
     @JavascriptInterface fun diag(msg: String) { if (WebSetup.trusted(webView)) { Diag.init(ctx); Diag.log("page", msg.take(400)) } }
     @JavascriptInterface fun diagLines(n: Int): String = if (WebSetup.trusted(webView)) Diag.last(n) else "[]"
     @JavascriptInterface fun appVersion(): String = BuildConfig.VERSION_NAME
+    /** 2.34: open the site's download page on the PHONE (browser on the phone screen; phone notification from the car screen). {ok, how, notif} */
+    @JavascriptInterface fun openOnPhone(url: String?): String {
+        if (!WebSetup.trusted(webView)) return "{}"
+        val latch = java.util.concurrent.CountDownLatch(1)
+        var res = "{}"
+        main.post { res = runCatching { UpdateNotice.open(ctx, url) }.getOrDefault("{}"); latch.countDown() }
+        latch.await(3, java.util.concurrent.TimeUnit.SECONDS)
+        return res
+    }
 
     // ---- 2.31 «טיימר מרחק»: native GPS countdown (DistanceTimer foreground service) ----
     /** km > 0 starts a new countdown; km <= 0 resumes the paused one. Returns the state JSON. */

@@ -67,7 +67,7 @@
 <p>במכשיר נשמרים מקומית היסטוריית חיפושים וסרטונים שנצפו במסך היוטיוב, וגם מטמון קצר של רשימות החשבון, כדי לחסוך בקריאות ל-API.</p>
 
 <h3>זיהוי שירים</h3>
-<p>אם משתמשים ב«מה מתנגן?», המיקרופון מקליט קטע שמע קצר. הקטע נשלח לשרת שלנו ואנחנו מעבירים אותו לשירות AudD כדי לזהות את השיר. אנחנו לא שומרים את ההקלטה אצלנו אחרי שהבקשה מסתיימת, ואין לנו מסד נתונים של הקלטות. מה ש-AudD שומר אצלו, אם בכלל, כפוף למדיניות הפרטיות שלהם. התוצאה (שם השיר, האמן וכו׳) יכולה להישמר במכשיר בהיסטוריה מקומית (עד כ-30 פריטים).</p>
+<p>אם משתמשים ב«מה מתנגן?», המיקרופון מקליט קטע שמע קצר. הקטע נשלח לשרת שלנו. השרת מחשב ממנו «טביעת אצבע» אקוסטית ושולח אותה (לא את ההקלטה עצמה) ל-Shazam של Apple; אם לא נמצא שיר, ההקלטה עצמה נשלחת לשירותי הזיהוי AudD ו-AudioTag. אנחנו לא שומרים את ההקלטה אצלנו אחרי שהבקשה מסתיימת, ואין לנו מסד נתונים של הקלטות. מה ש-AudioTag שומר אצלו, אם בכלל, כפוף למדיניות הפרטיות שלהם. התוצאה (שם השיר, האמן וכו׳) יכולה להישמר במכשיר בהיסטוריה מקומית (עד כ-30 פריטים).</p>
 <p>כדי למנוע שימוש חריג, השרת מגביל מספר בקשות לפי כתובת IP בזיכרון הזמני של הפונקציה בלבד, ולא במסד נתונים קבוע.</p>
 
 <h3>מיקום</h3>
@@ -141,7 +141,8 @@
 <p>כשמשתמשים בתכונה שמערבת אותם, המידע הרלוונטי מגיע גם אליהם, לפי המדיניות שלהם:</p>
 <ul>
   <li>Google ו-YouTube — התחברות, חיפוש והצגת סרטונים. <a href="https://policies.google.com/privacy" rel="noopener" target="_blank">מדיניות הפרטיות של גוגל</a>, <a href="https://www.youtube.com/t/terms" rel="noopener" target="_blank">תנאי YouTube</a>.</li>
-  <li>AudD — זיהוי שירים מקטע שמע. <a href="https://audd.io/privacy" rel="noopener" target="_blank">מדיניות הפרטיות של AudD</a>.</li>
+  <li>Shazam (Apple) — זיהוי שירים לפי טביעת אצבע אקוסטית של הקטע (לא ההקלטה עצמה). <a href="https://www.apple.com/legal/privacy/" rel="noopener" target="_blank">מדיניות הפרטיות של Apple</a>.</li>
+  <li>AudioTag — זיהוי שירים מקטע שמע. <a href="https://audiotag.info/privacy" rel="noopener" target="_blank">מדיניות הפרטיות של AudioTag</a>. כדי להציג עטיפת אלבום נשלחים שם השיר והאמן (בלי שמע) ל-iTunes Search של Apple.</li>
   <li>Open-Meteo — תחזית מזג אוויר לפי קואורדינטות. <a href="https://open-meteo.com/en/terms" rel="noopener" target="_blank">תנאי Open-Meteo</a>.</li>
   <li>OpenStreetMap ו-Nominatim — אריחי מפה ושם יישוב. <a href="https://wiki.osmfoundation.org/wiki/Privacy_Policy" rel="noopener" target="_blank">מדיניות הפרטיות של קרן OSM</a>.</li>
   <li>LRCLIB — מילות שירים לפי שם השיר והאמן. האתר: <a href="https://lrclib.net/" rel="noopener" target="_blank" dir="ltr">lrclib.net</a>.</li>
@@ -179,7 +180,7 @@
 <ul>
   <li><b>Optional, invitation-only Google / YouTube sign-in.</b> Search and playback work without signing in. Sign-in is limited to invited accounts. Scopes: <span dir="ltr">https://www.googleapis.com/auth/youtube.readonly</span> (read-only: channel name, subscriptions, playlists and liked videos; Watch Later and watch history are not available through this API) and <span dir="ltr">openid</span> + <span dir="ltr">email</span> (used only to check the invitation list). The email address is not used to send messages and is not stored in a database; it is kept at most in the encrypted HttpOnly cookie (<span dir="ltr">bb_yt</span>, AES-256-GCM, Path=/api, SameSite=Lax, Secure, up to 180 days) on your device, together with the tokens. If an account is not invited, the token is revoked at Google and no cookie is set. Signing out also revokes the token and deletes the cookie.</li>
   <li><b>YouTube search.</b> Your search query is sent via our server to YouTube, and if that fails, to independent Invidious or Piped instances. Sign-in is not required for search. Local search/watch history may be stored on the device.</li>
-  <li><b>Song recognition.</b> A short microphone clip is sent through our server to AudD. We do not keep the recording after the request finishes. What AudD retains, if anything, is governed by AudD’s policy. Results may be stored locally on the device (about 30 items).</li>
+  <li><b>Song recognition.</b> A short microphone clip is sent to our server, which computes an acoustic fingerprint from it and sends only that fingerprint (not the recording) to Apple’s Shazam; if nothing is found, the recording itself is sent to AudD and AudioTag. We do not keep the recording after the request finishes. What AudioTag retains, if anything, is governed by AudioTag’s policy. To show album art, only the recognised title and artist (no audio) are looked up on Apple’s iTunes Search. Results may be stored locally on the device (about 30 items).</li>
   <li><b>Location</b> (if you allow it): used on the device for weather, food and points of interest along the route, a fuel-saving estimate, a 10 km timer, and hiding video above 30 km/h. Coordinates are sent to Open-Meteo (forecast) and Nominatim / OpenStreetMap (place name and map tiles). Tapping “navigate” opens Waze or Google Maps with the destination. We do not keep a location history on our servers. If no fix is available, some screens fall back to a default area (Ashkelon) and say so.</li>
   <li><b>Notifications</b> are read only to get the current song title and artist for karaoke; those names are sent to LRCLIB for lyrics. We do not upload notification contents to our server.</li>
   <li><b>Phone media and screen mirroring</b> stay on the device (or are shown on the car screen). They are not uploaded to our server.</li>
@@ -196,7 +197,7 @@
 <p>The download page also shows a small public download counter, kept by the free <a href="https://abacus.jasoncameron.dev/" rel="noopener" target="_blank">Abacus</a> service. Like any web request, Abacus receives the visitor’s IP address; it stores only one total number, with no details about who downloaded.</p>
 
 <h2>Third parties</h2>
-<p>Google / YouTube, Mixpanel (opt-in usage statistics, EU servers), AudD, ElevenLabs (the prayer voice is a fixed recording made in advance with ElevenLabs, elevenlabs.io; nothing is sent to ElevenLabs while you use the app), Open-Meteo, OpenStreetMap / Nominatim, LRCLIB, Vercel, optional Invidious/Piped search fallbacks, and Waze or Google Maps if you choose to navigate. Their privacy policies are linked in the Hebrew section above.</p>
+<p>Google / YouTube, Mixpanel (opt-in usage statistics, EU servers), Apple Shazam, AudD, AudioTag, Apple iTunes Search (album art lookup), ElevenLabs (the prayer voice is a fixed recording made in advance with ElevenLabs, elevenlabs.io; nothing is sent to ElevenLabs while you use the app), Open-Meteo, OpenStreetMap / Nominatim, LRCLIB, Vercel, optional Invidious/Piped search fallbacks, and Waze or Google Maps if you choose to navigate. Their privacy policies are linked in the Hebrew section above.</p>
 
 <h2>Retention, revocation and deletion</h2>
 <p>You can sign out in the app and revoke access at <a href="https://myaccount.google.com/permissions" rel="noopener" target="_blank">myaccount.google.com/permissions</a>. To delete data stored on the device, clear the app’s data or uninstall it. We have no server-side account to delete because we do not keep a user database.</p>

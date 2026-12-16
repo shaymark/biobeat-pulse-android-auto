@@ -4,7 +4,7 @@
    r = {ok:true, wav:<base64>, sampleRate, seconds} | {ok:false, error:'permission'|'busy'|'silent'|'fail'|'cancelled'};
    מד עוצמה: window.__aaMicLevel({level:0..1}) + אירוע 'miclevel'. AACar.cancelClip() מבטל.
    בדפדפן רגיל (בלי AACar): getUserMedia + הקלטה ב-16kHz.
-   השרת: POST /api/recognize (גוף audio/wav גולמי, כותרת X-BB:1) -> AudD.
+   השרת: POST /api/recognize (גוף audio/wav גולמי, כותרת X-BB:1) -> AudioTag.
    הדגמה: ?sim=1 (תוצאה מדומה) | nf | perm | old | net | cfg | rate | web  ; &auto=1 מתחיל לבד ; &fast=1 האזנה קצרה. */
 (function () {
   'use strict';
@@ -261,7 +261,7 @@
     if (j && j.ok && j.found && j.song) { addHist(j.song); return showResult(j.song, true); }
     if (j && j.ok) return notFound();
     var e = j && j.error;
-    if (e === 'not_configured') return msg('🛠️', 'שירות הזיהוי עדיין לא מוגדר', 'חסר מפתח לשירות הזיהוי (AudD) בשרת.\nברגע שיוגדר, הכפתור יתחיל לעבוד.', [BACK]);
+    if (e === 'not_configured') return msg('🛠️', 'שירות הזיהוי עדיין לא מוגדר', 'חסר מפתח לשירות הזיהוי (AudioTag) בשרת.\nברגע שיוגדר, הכפתור יתחיל לעבוד.', [BACK]);
     if (e === 'quota') return msg('🚫', 'מכסת הזיהוי נגמרה', 'השירות החינמי הגיע למגבלה. נסו שוב מאוחר יותר.', [BACK]);
     if (e === 'rate') return msg('⏳', 'יותר מדי ניסיונות', 'המתינו כדקה ונסו שוב.', [AGAIN, BACK]);
     if (e === 'too_small') return msg('🔇', 'ההקלטה קצרה או שקטה מדי', 'קרבו את הטלפון לרמקול ונסו שוב.', [AGAIN, BACK]);

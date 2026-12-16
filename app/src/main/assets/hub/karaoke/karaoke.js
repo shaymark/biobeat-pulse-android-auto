@@ -14,7 +14,7 @@
   var LINK = !SIM && (Q.get('title') || '').trim() ? { title: Q.get('title').trim().slice(0, 160), artist: (Q.get('artist') || '').trim().slice(0, 160), from: Q.get('from') || '', t: Q.has('t') && isFinite(+Q.get('t')) ? Math.max(0, +Q.get('t')) : null } : null;
   var FIXED = !!(LINK && LINK.t == null);
   var API = 'https://lrclib.net/api/';
-  var LS = 'bb_karaoke_v1';
+  var LS = 'bb_karaoke_v2';   // v2: מנקה תוצאות שגויות ששמורות במכשיר (למשל "Tania" של Fruko)
   var RESUME_MS = 6000;
 
   // ---------- now playing ----------
@@ -35,13 +35,16 @@
     if (np.durationMs > 0) p = Math.min(p, np.durationMs);
     return p;
   }
-  window.__aaNowPlaying = setNP;
-  window.addEventListener('nowplaying', function (e) { if (e.detail && e.detail !== np) setNP(e.detail); });
+  // במצב קישור (?title=&artist=) או הדגמה (?sim=) המסך מציג שיר קבוע: מה שהאפליקציה מדווחת שמתנגן בנגן (למשל "טניה" בספוטיפי)
+  // אסור שיידחף פנימה, אחרת שני מקורות מחליפים זה את זה כל שנייה והמסך קופץ בין "Tania" ל"טניה".
+  var EXT_OFF = !!(LINK || SIM);
+  window.__aaNowPlaying = function (f) { if (!EXT_OFF) setNP(f); };
+  window.addEventListener('nowplaying', function (e) { if (!EXT_OFF && e.detail && e.detail !== np) setNP(e.detail); });
 
   var B = window.AACar;
   var hasBridge = !!B && !SIM, hasNP = hasBridge && typeof B.nowPlayingAccess === 'function';
   function pull() {
-    if (!hasNP) return;
+    if (!hasNP || EXT_OFF) return;
     try { var s = B.nowPlaying(); if (s) setNP(JSON.parse(s)); } catch (e) {}
   }
 
@@ -109,11 +112,52 @@
     if (tn === wt) s += 30; else if (tn && wt && (tn.indexOf(wt) >= 0 || wt.indexOf(tn) >= 0)) s += 15; else s -= 25;
     var an = norm(c.artistName), wa = norm(want.artist);
     if (wa && an && (an.indexOf(wa) >= 0 || wa.indexOf(an) >= 0)) s += 25;
+    else if (wa && an && RTL.test(wa) === RTL.test(an)) s -= 50;   // אותו אלפבית ואמן אחר = שיר אחר באותו שם (למשל "Tania" של Fruko)
     if (want.dur > 0 && c.duration > 0) {
       var d = Math.abs(c.duration - want.dur);
       s += d <= 2 ? 30 : d <= 5 ? 18 : d <= 10 ? 4 : d <= 20 ? -15 : -45;
     }
     return s;
+  }
+  function artOk(c, want) {
+    var an = norm(c.artistName), wa = norm(want.artist);
+    return !!(wa && an && (an.indexOf(wa) >= 0 || wa.indexOf(an) >= 0));
+  }
+  function hasText(c) { return !!(c && (c.syncedLyrics || c.plainLyrics)); }
+  // שם השיר בלטינית ("Tania") אבל ב-LRCLIB הוא בעברית ("טניה") ושם האמן שונה: מזהים דרך iTunes (שם, אמן ומשך),
+  // ואז מחפשים ב-LRCLIB לפי האמן ובוחרים את הרצועה באותו משך.
+  function aliasLookup(want) {
+    if (!want.title) return Promise.resolve(null);
+    var u = 'https://itunes.apple.com/search?' + new URLSearchParams({ media: 'music', entity: 'song', limit: '25', country: 'il', term: want.title });
+    return fetchJson(u).then(function (j) {
+      var wt = norm(want.title), wa = norm(want.artist), seen = {};
+      var its = ((j && j.results) || []).filter(function (x) {
+        if (norm(cleanTitle(x.trackName)) !== wt || !(x.trackTimeMillis > 0)) return false;
+        var an = norm(x.artistName);
+        return !wa || !an || an.indexOf(wa) >= 0 || wa.indexOf(an) >= 0 || RTL.test(wa) !== RTL.test(an) || RTL.test(x.artistName || '') ;
+      }).filter(function (x) { var k = norm(x.artistName); if (seen[k]) return false; seen[k] = 1; return true; }).slice(0, 3);
+      var best = null, bestS = -1e9;
+      function one(i) {
+        if (i >= its.length) return Promise.resolve(best);
+        var x = its[i], art = mainArtist(x.artistName), dur = x.trackTimeMillis / 1000;
+        // LRCLIB דורש q או track_name (artist_name לבד מחזיר ריק)
+        return Promise.all([fetchJson(API + 'search?' + new URLSearchParams({ q: art })).catch(function () { return []; }),
+          fetchJson(API + 'search?' + new URLSearchParams({ q: art + ' ' + want.title })).catch(function () { return []; })]).then(function (rs) {
+          [].concat(Array.isArray(rs[0]) ? rs[0] : [], Array.isArray(rs[1]) ? rs[1] : []).slice(0, 60).forEach(function (c) {
+            if (!hasText(c) || !(c.duration > 0) || Math.abs(c.duration - dur) > 3) return;
+            var an = norm(c.artistName), aa = norm(art);
+            if (!(an && aa && (an.indexOf(aa) >= 0 || aa.indexOf(an) >= 0))) return;
+            var ct = norm(cleanTitle(c.trackName));
+            // אותו שם בכתיב אחר (עברית/לטינית) או אותו שם; שיר אחר של אותו אמן באותו משך – לא
+            if (!(ct === wt || ct.indexOf(wt) >= 0 || wt.indexOf(ct) >= 0 || RTL.test(ct) !== RTL.test(wt))) return;
+            var s2 = (c.syncedLyrics ? 50 : 12) - Math.abs(c.duration - dur) * 5;
+            if (s2 > bestS) { bestS = s2; best = c; }
+          });
+          return one(i + 1);
+        }, function () { return one(i + 1); });
+      }
+      return one(0);
+    }).catch(function () { return null; });
   }
   function lookup(meta) {
     var want = { title: cleanTitle(meta.title), artist: mainArtist(meta.artist), dur: meta.durationMs > 0 ? Math.round(meta.durationMs / 1000) : 0 };
@@ -127,7 +171,9 @@
     function next() {
       if (i >= steps.length || (best && bestS >= 100)) return Promise.resolve(best && bestS >= 40 ? best : null).then(function (b) {
         if (!b && netErr === steps.length) throw new Error('net');
-        return b;
+        if (b && artOk(b, want) && hasText(b)) return b;
+        // אין התאמת אמן ברורה: בודקים דרך iTunes אם זה שיר אחר באותו שם (או אותו שיר בכתיב אחר) ומעדיפים תוצאה מאומתת
+        return aliasLookup(want).then(function (a) { return a || b; });
       });
       var url = steps[i++];
       return fetchJson(url).then(function (r) {
