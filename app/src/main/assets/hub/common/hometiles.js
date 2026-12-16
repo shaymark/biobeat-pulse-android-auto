@@ -22,6 +22,7 @@
     { id: 'money', ic: '💰', name: 'כמה חסכת' },
     { id: 'recognize', ic: '📻', name: 'מה מתנגן?' },
     { id: 'karaoke', ic: '🎤', name: 'קריוקי' },
+    { id: 'viz', ic: '🌈', name: 'ויזואלייזר' },
     { id: 'media', ic: '📀', name: 'מהטלפון' },
     { id: 'youtube', ic: '▶️', name: 'YouTube' },
     { id: 'mirror', ic: '🪞', name: 'שיקוף מסך' },

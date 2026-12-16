@@ -1,0 +1,28 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ויזואלייזר</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/viz/viz.css">
+</head><body>
+<canvas id="cv" aria-label="ויזואלייזר מוזיקה"></canvas>
+<div class="top" id="bar">
+  <button class="btn" id="home">בית ▶</button>
+  <h1>🌈 ויזואלייזר</h1>
+  <div class="sp"></div>
+  <div class="seg" id="srcSeg" role="group" aria-label="מקור הצליל">
+    <button class="btn" data-src="media">🎵 מוזיקה בטלפון</button>
+    <button class="btn" data-src="mic">🎙️ מיקרופון</button>
+  </div>
+  <button class="btn" id="fsBtn" aria-label="מסך מלא">⛶</button>
+</div>
+<div class="styles" id="styles" role="group" aria-label="סגנון">
+  <button class="chip" data-style="bars">📊 עמודות</button>
+  <button class="chip" data-style="wave">〰️ גלים</button>
+  <button class="chip" data-style="radial">🌀 מעגל</button>
+  <button class="chip" data-style="particles">✨ חלקיקים</button>
+</div>
+<div id="msg" class="msg hidden"><div id="msgT"></div><div class="mrow" id="msgBtns"></div></div>
+<div id="srcTag" class="srctag"></div>
+<script src="/common/fullscreen.js"></script>
+<script src="/viz/viz.js"></script>
+<script src="/common/driveprayer.js"></script><script src="/common/shabbatreminder.js"></script>
+<script src="/common/analytics-config.js"></script><script src="/common/analytics.js"></script>
+</body></html>

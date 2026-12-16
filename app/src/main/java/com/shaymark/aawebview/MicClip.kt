@@ -55,7 +55,7 @@ object MicClip {
         .put("ver", BuildConfig.VERSION_NAME).put("sdk", Build.VERSION.SDK_INT).toString()
 
     // ---------- permission ----------
-    fun requestAccess(ctx: Context) {
+    fun requestAccess(ctx: Context, why: String = "כדי לזהות שירים מהרדיו: פתחו את Car Hub בטלפון ואשרו גישה למיקרופון") {
         val app = ctx.applicationContext
         if (granted(app)) return
         val act = PhoneActivity.current
@@ -65,7 +65,7 @@ object MicClip {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(EXTRA_ASK, true))
         }.onFailure { Log.w(TAG, "open phone screen failed", it) }
-        MediaSupport.notifyOpenPhone(app, "כדי לזהות שירים מהרדיו: פתחו את Car Hub בטלפון ואשרו גישה למיקרופון")
+        MediaSupport.notifyOpenPhone(app, why)
     }
 
     fun ask(act: Activity) {

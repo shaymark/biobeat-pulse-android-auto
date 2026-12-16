@@ -661,6 +661,18 @@ class CarJsBridge(private val webView: WebView) {
     }
     @JavascriptInterface fun cancelClip() { MicClip.cancel() }
 
+    // ---- 2.35 «🌈 ויזואלייזר» tile (/viz/): live audio frames (Visualizer on the output mix, or the microphone) ----
+    /** 'media' | 'mic' -> {ok, src} | {ok:false, error:'permission'|'bad-src'}. Frames: window.__aaViz(f, w, rate, src); status: __aaVizSt. */
+    @JavascriptInterface fun vizStart(src: String): String = if (WebSetup.trusted(webView)) { Viz.init(ctx); Viz.start(ctx, src) } else UNTRUSTED
+    @JavascriptInterface fun vizStop() { Viz.stop(ctx) }
+    /** Page heartbeat (every ~1.5 s); capture stops ~6 s after the last one. */
+    @JavascriptInterface fun vizPing() { Viz.ping() }
+    @JavascriptInterface fun vizState(): String = if (WebSetup.trusted(webView)) Viz.stateJson(ctx) else "{}"
+    /** Phone screen + Android's microphone dialog (or app settings after a permanent refusal). */
+    @JavascriptInterface fun vizAskMic() {
+        main.post { if (MediaSupport.isTrusted(webView.url)) MicClip.requestAccess(ctx, "כדי שהוויזואלייזר ישמע את המוזיקה: פתחו את Car Hub בטלפון ואשרו גישה למיקרופון") }
+    }
+
     // ---- «🪞 שיקוף מסך» tile (/mirror/, 2.14): view-only phone screen mirror (MediaProjection -> overlay) ----
     /** {st: idle|asking|starting|live|paused|stopped|denied|error, why, w, h, paused, shown, hidden, inCar, frames, ver, sdk}. Also the page heartbeat. */
     @JavascriptInterface fun smState(): String = if (WebSetup.trusted(webView)) ScreenMirror.stateJson() else "{}"
@@ -771,10 +783,16 @@ class CarJsBridge(private val webView: WebView) {
                 if (MediaSupport.isTrusted(webView.url)) webView.evaluateJavascript(js, null)
             }
             PhoneMedia.addSink(mf)
+            Viz.init(ctx)
+            val vz: (String) -> Unit = { js ->
+                val u = webView.url
+                if (MediaSupport.isTrusted(u) && u != null && u.contains("/viz")) webView.evaluateJavascript(js, null)
+            }
+            Viz.addSink(vz)
             Diag.init(ctx)
             return {
                 main.post { NativeVideo.release(webView); ScreenMirror.release(webView) }
-                Geo.removeSink(sink); NowPlaying.removeSink(np); PhoneMedia.removeSink(mf)
+                Geo.removeSink(sink); NowPlaying.removeSink(np); PhoneMedia.removeSink(mf); Viz.removeSink(vz)
                 DistanceTimer.removeListener(dtl)
                 Parking.removeListener(pkl)
                 main.post { Speech.listeners.remove(tl) }
