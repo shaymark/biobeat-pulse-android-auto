@@ -141,7 +141,8 @@ class CarWebRenderer(
         fun arr(r: Rect?) = r?.let { intArrayOf(it.left, it.top, it.right, it.bottom) }
         val tg = LayoutMath.target(width, height, arr(visibleArea), arr(stableArea), fullscreen)
         val cur = intArrayOf(content.left, content.top, content.right, content.bottom)
-        if (!LayoutMath.shouldRelayout(cur, tg, width, height, force, if (fullscreen) FS_RELAYOUT_MIN_FRACTION else RELAYOUT_MIN_FRACTION)) return
+        val allowExpand = fullscreen && LayoutMath.expands(cur, tg)
+        if (!LayoutMath.shouldRelayout(cur, tg, width, height, force || allowExpand, if (fullscreen) FS_RELAYOUT_MIN_FRACTION else RELAYOUT_MIN_FRACTION)) return
         val target = Rect(tg[0], tg[1], tg[2], tg[3])
         Log.i(TAG, "relayout content $content -> $target (fullscreen=$fullscreen)")
         finishDrag()

@@ -95,4 +95,47 @@ class LayoutMathTest {
         val t = LayoutMath.target(480, 480, intArrayOf(0, 72, 392, 480), null, true)
         assertEquals(0, t[0]); assertEquals(480, t[2]); assertEquals(480, t[3])
     }
+
+    // ---- 2.42: Coolwalk split-screen where visibleArea covers our card and stableArea also excludes the right ActionStrip ----
+    @Test fun fullscreenCoolwalkLeftHalfRightStripHasNoRightGap() {
+        // Full-screen surface 1920x720, our app in left half 0..960, other app in right half 960..1920.
+        // ActionStrip (120px) sits on the right edge of our card (840..960).
+        val visCard = intArrayOf(0, 0, 960, 720)
+        val stableCard = intArrayOf(0, 0, 840, 720)
+        // Non-fullscreen has no right gap:
+        assertArrayEquals(visCard, LayoutMath.target(1920, 720, visCard, stableCard, false))
+        // Fullscreen must ALSO fill 0..960 with zero right gap (never intersect down to 840):
+        assertArrayEquals(visCard, LayoutMath.target(1920, 720, visCard, stableCard, true))
+        // Same on a 1280x720 surface with our card at 0..760 and a 110px right strip (stable 0..650):
+        assertArrayEquals(intArrayOf(0, 0, 760, 720),
+            LayoutMath.target(1280, 720, intArrayOf(0, 0, 760, 720), intArrayOf(0, 0, 650, 720), true))
+        // Symmetric: our app in the right half 520..1280, left strip 110px (stable 630..1280):
+        assertArrayEquals(intArrayOf(520, 0, 1280, 720),
+            LayoutMath.target(1280, 720, intArrayOf(520, 0, 1280, 720), intArrayOf(630, 0, 1280, 720), true))
+        // HUD safe insets still report the 120px right strip relative to content 0..960:
+        val merged = intArrayOf(0, 0, 840, 720)
+        val ins = VisibleAreaInsets.compute(1920, 720, merged, visCard, 1f, true)
+        assertEquals(120f, ins.right); assertEquals(0f, ins.left)
+    }
+
+    @Test fun fullscreenNeverSmallerThanNonFullscreenOnStripDiff() {
+        val cases = listOf(
+            Triple(1920 to 720, intArrayOf(0, 0, 960, 720), intArrayOf(0, 0, 840, 720)),
+            Triple(1600 to 900, intArrayOf(0, 0, 880, 900), intArrayOf(0, 0, 760, 900)),
+            Triple(800 to 480, intArrayOf(0, 0, 800, 480), intArrayOf(0, 0, 700, 480)),
+            Triple(480 to 480, intArrayOf(0, 0, 480, 480), intArrayOf(0, 0, 360, 480)),
+        )
+        for ((sz, v, st) in cases) {
+            val norm = LayoutMath.target(sz.first, sz.second, v, st, false)
+            val fs = LayoutMath.target(sz.first, sz.second, v, st, true)
+            assertTrue("left", fs[0] <= norm[0]); assertTrue("top", fs[1] <= norm[1])
+            assertTrue("right", fs[2] >= norm[2]); assertTrue("bottom", fs[3] >= norm[3])
+        }
+    }
+
+    @Test fun expandsDetectsStripFadeOut() {
+        assertTrue(LayoutMath.expands(intArrayOf(0, 0, 840, 720), intArrayOf(0, 0, 960, 720)))
+        assertFalse(LayoutMath.expands(intArrayOf(0, 0, 960, 720), intArrayOf(0, 0, 840, 720)))
+        assertFalse(LayoutMath.expands(intArrayOf(0, 0, 960, 720), intArrayOf(0, 0, 960, 720)))
+    }
 }

@@ -83,8 +83,10 @@ internal class MirrorDelayRenderer(
     }
 
     fun setCaptureSize(w: Int, h: Int) {
+        val nw = w.coerceAtLeast(2); val nh = h.coerceAtLeast(2)
+        // Update buffer size immediately so a synchronous VirtualDisplay.resize() on the main thread sees the new size.
+        runCatching { inSt?.setDefaultBufferSize(nw, nh) }
         gl.post {
-            val nw = w.coerceAtLeast(2); val nh = h.coerceAtLeast(2)
             if (nw != capW || nh != capH) { capW = nw; capH = nh; inSt?.setDefaultBufferSize(capW, capH); freeAll() }
         }
     }
@@ -218,7 +220,11 @@ internal class MirrorDelayRenderer(
         val slot = list[idx]
         if (slot !== shownSlot) {
             if (makeCurrentOutput()) {
-                val w = if (outW > 0) outW else capW; val h = if (outH > 0) outH else capH
+                val ew = IntArray(1); val eh = IntArray(1)
+                EGL14.eglQuerySurface(eglDisplay, window, EGL14.EGL_WIDTH, ew, 0)
+                EGL14.eglQuerySurface(eglDisplay, window, EGL14.EGL_HEIGHT, eh, 0)
+                val w = when { ew[0] > 0 -> ew[0]; outW > 0 -> outW; else -> capW }
+                val h = when { eh[0] > 0 -> eh[0]; outH > 0 -> outH; else -> capH }
                 GLES20.glViewport(0, 0, w, h)
                 draw(prog2d, GLES20.GL_TEXTURE_2D, slot.tex, IDENT)
                 EGLExt.eglPresentationTimeANDROID(eglDisplay, window, SystemClock.elapsedRealtimeNanos())

@@ -30,25 +30,52 @@ object LayoutMath {
     fun chromeSide(inset: Int, w: Int, h: Int): Boolean =
         inset > 0 && w > 0 && h > 0 && inset <= w * CHROME_SIDE_MAX_WIDTH_FRACTION && inset <= h * CHROME_SIDE_MAX_HEIGHT_FRACTION
 
+    private fun validRect(a: IntArray?, w: Int, h: Int): IntArray? {
+        if (a == null || a.size < 4 || a[2] <= a[0] || a[3] <= a[1]) return null
+        val l = maxOf(0, a[0]); val t = maxOf(0, a[1]); val r = minOf(w, a[2]); val b = minOf(h, a[3])
+        return if (r > l && b > t) intArrayOf(l, t, r, b) else null
+    }
+
     /**
-     * 2.22: fullscreen fills the area Android Auto really gives the app. With another app in the other half (Coolwalk split
-     * view) the host reports a visible/stable area that is only part of the surface, and the rest is covered by that other
-     * app, so a picture laid over the whole surface loses elements. Per edge, take the larger inset of the two reported
-     * areas; thin insets (action strip, fading in and out) are ignored so the strip floats over the picture as before.
+     * 2.22 / 2.42: fullscreen fills the area Android Auto really gives the app. With another app in the other half (Coolwalk
+     * split view) the host reports a visible/stable area that is only part of the surface, and the rest is covered by that
+     * other app.
+     *
+     * 2.42: in Coolwalk split-screen, visibleArea covers the whole app card (when the strip is hidden/floating) while
+     * stableArea also subtracts the ActionStrip inside our card (e.g. on the right edge of a left-half card). Intersecting
+     * the two always picked stableArea's inner edge and left a black gap on the right in fullscreen (while non-fullscreen
+     * used visibleArea alone and had no gap). When visible and stable differ by a strip-sized amount on an edge, pick the
+     * OUTER edge so fullscreen covers the strip; when they differ by a large split-view cut, pick the INNER edge so we
+     * never draw under the other app.
      */
     fun fullscreenTarget(w: Int, h: Int, visible: IntArray?, stable: IntArray?): IntArray {
-        var l = 0; var t = 0; var r = w; var b = h
-        for (a in listOf(visible, stable)) {
-            if (a == null || a[2] <= a[0] || a[3] <= a[1]) continue
-            l = maxOf(l, a[0]); t = maxOf(t, a[1]); r = minOf(r, a[2]); b = minOf(b, a[3])
-        }
+        val v = validRect(visible, w, h)
+        val s = validRect(stable, w, h)
         val limW = w * CHROME_MAX_FRACTION; val limH = h * CHROME_MAX_FRACTION
-        if (l < limW || chromeSide(l, w, h)) l = 0
-        if (t < limH) t = 0
-        if (w - r < limW || chromeSide(w - r, w, h)) r = w
-        if (h - b < limH) b = h
+        fun sideStrip(d: Int) = d < limW || chromeSide(d, w, h)
+        fun vertStrip(d: Int) = d < limH
+        var l: Int; var t: Int; var r: Int; var b: Int
+        when {
+            v != null && s != null -> {
+                l = if (sideStrip(Math.abs(v[0] - s[0]))) minOf(v[0], s[0]) else maxOf(v[0], s[0])
+                t = if (vertStrip(Math.abs(v[1] - s[1]))) minOf(v[1], s[1]) else maxOf(v[1], s[1])
+                r = if (sideStrip(Math.abs(v[2] - s[2]))) maxOf(v[2], s[2]) else minOf(v[2], s[2])
+                b = if (vertStrip(Math.abs(v[3] - s[3]))) maxOf(v[3], s[3]) else minOf(v[3], s[3])
+            }
+            v != null -> { l = v[0]; t = v[1]; r = v[2]; b = v[3] }
+            s != null -> { l = s[0]; t = s[1]; r = s[2]; b = s[3] }
+            else -> return intArrayOf(0, 0, w, h)
+        }
+        if (sideStrip(l)) l = 0
+        if (vertStrip(t)) t = 0
+        if (sideStrip(w - r)) r = w
+        if (vertStrip(h - b)) b = h
         return if (r > l && b > t) intArrayOf(l, t, r, b) else intArrayOf(0, 0, w, h)
     }
+
+    /** True when [tgt] strictly expands [cur] (e.g. a floating action strip faded out on a split-view edge). */
+    fun expands(cur: IntArray, tgt: IntArray): Boolean =
+        !cur.contentEquals(tgt) && tgt[0] <= cur[0] && tgt[1] <= cur[1] && tgt[2] >= cur[2] && tgt[3] >= cur[3]
 
     /** True when the reported areas leave a real part of the surface to another app (split view). */
     fun isSplit(w: Int, h: Int, visible: IntArray?, stable: IntArray?): Boolean =

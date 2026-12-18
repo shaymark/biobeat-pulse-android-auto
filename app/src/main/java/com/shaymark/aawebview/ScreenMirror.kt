@@ -206,15 +206,36 @@ object ScreenMirror {
         capDpi = MirrorMath.dpi(m.densityDpi, maxOf(m.widthPixels, m.heightPixels), maxOf(capW, capH))
     }
 
+    private fun isDirect(): Boolean = avDelayMs == 0 || delayBroken
+
+    /**
+     * 2.42: TextureView.onSizeChanged() unconditionally overwrites SurfaceTexture.setDefaultBufferSize(viewW, viewH)
+     * whenever the TextureView resizes (initial layout after 2x2, fullscreen toggle, phone rotation). Restoring
+     * capW x capH and binding a fresh Surface(st) forces VirtualDisplay/ContentRecorder to re-read the surface's
+     * default buffer size so the mirrored screen is never cropped or drawn at the wrong scale.
+     */
+    private fun rebindDirectSurface(st: SurfaceTexture) {
+        val cw = capW.coerceAtLeast(2); val ch = capH.coerceAtLeast(2)
+        st.setDefaultBufferSize(cw, ch)
+        val old = surface
+        surface = Surface(st)
+        surfaceAttached = false; vdTarget = null
+        applySurface()
+        old?.release()
+    }
+
     private fun resize() {
         val d = vd ?: return
         val ow = capW; val oh = capH
         computeSize()
         if (ow == capW && oh == capH) return
         Diag.log(TAG, "resize ${ow}x$oh -> ${capW}x$capH")
-        tv?.surfaceTexture?.setDefaultBufferSize(capW, capH)
+        val direct = isDirect()
+        val st = tv?.surfaceTexture
+        if (direct && st != null) st.setDefaultBufferSize(capW, capH)
         delayRenderer?.setCaptureSize(capW, capH)
         runCatching { d.resize(capW, capH, capDpi) }
+        if (direct && st != null && surfaceAttached) rebindDirectSurface(st)
         layoutTexture(); publish()
     }
 
@@ -343,9 +364,17 @@ object ScreenMirror {
         app = ctx
         avDelayMs = MirrorDelayPlan.clamp(ms); avKnown = true
         prefs(ctx).edit().putInt("avDelay", avDelayMs).apply()
-        if (avDelayMs == 0) { delayRenderer?.release(); delayRenderer = null; delayInput = null }
-        else delayRenderer?.setDelay(avDelayMs)
-        applySurface(); publish()
+        val st = tv?.surfaceTexture
+        if (avDelayMs == 0) {
+            delayRenderer?.release(); delayRenderer = null; delayInput = null
+            if (st != null) rebindDirectSurface(st) else applySurface()
+        } else {
+            val t = tv
+            if (st != null && t != null && t.width > 1 && t.height > 1) st.setDefaultBufferSize(t.width, t.height)
+            delayRenderer?.setDelay(avDelayMs)
+            applySurface()
+        }
+        publish()
     }
 
     // ---------------- overlay view ----------------
@@ -358,12 +387,15 @@ object ScreenMirror {
         val t = TextureView(web.context).apply { isClickable = false; isFocusable = false }
         t.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
             override fun onSurfaceTextureAvailable(s: SurfaceTexture, width: Int, height: Int) {
-                s.setDefaultBufferSize(capW.coerceAtLeast(2), capH.coerceAtLeast(2))
-                surface?.release(); surface = Surface(s); surfaceAttached = false; applySurface()
+                if (isDirect()) s.setDefaultBufferSize(capW.coerceAtLeast(2), capH.coerceAtLeast(2))
+                val old = surface; surface = Surface(s); surfaceAttached = false; vdTarget = null; applySurface(); old?.release()
             }
             override fun onSurfaceTextureSizeChanged(s: SurfaceTexture, width: Int, height: Int) {
-                s.setDefaultBufferSize(capW.coerceAtLeast(2), capH.coerceAtLeast(2))
-                if (delayInput != null) delayRenderer?.setOutput(surface, width, height)
+                if (isDirect()) {
+                    rebindDirectSurface(s)
+                } else {
+                    delayRenderer?.setOutput(surface, width, height)
+                }
             }
             override fun onSurfaceTextureDestroyed(s: SurfaceTexture): Boolean {
                 runCatching { vd?.surface = null }; surfaceAttached = false; vdTarget = null
