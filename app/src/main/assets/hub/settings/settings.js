@@ -197,4 +197,49 @@
   })();
 
   window.__st = { on: function () { return SL.enabled(); }, dlg: function () { return !$('dlg').classList.contains('hidden'); }, hidden: function () { return HT.hidden(); } };
+
+  // ---------- 2.36: «🛡️ חוסם פרסומות (בסגנון Brave)» ----------
+  (function () {
+    var B = window.AACar;
+    var hasNative = !!(B && typeof B.adBlockEnabled === 'function' && typeof B.setAdBlockEnabled === 'function');
+    var sw = $('abSw'), st = $('abState'), noApp = $('abNoApp');
+    if (!sw || !st) return;
+    function getCount() {
+      if (!hasNative || typeof B.adBlockCount !== 'function') return 0;
+      try { return Number(B.adBlockCount()) || 0; } catch (e) { return 0; }
+    }
+    function paintAb() {
+      if (!hasNative) {
+        sw.classList.remove('on');
+        sw.setAttribute('aria-checked', 'false');
+        sw.disabled = true;
+        sw.style.opacity = '.4';
+        st.textContent = 'דורש גרסה 2.36+';
+        st.classList.add('off');
+        if (noApp) noApp.classList.remove('hidden');
+        return;
+      }
+      if (noApp) noApp.classList.add('hidden');
+      sw.disabled = false;
+      sw.style.opacity = '';
+      var on = false;
+      try { on = !!B.adBlockEnabled(); } catch (e) {}
+      var cnt = getCount();
+      sw.classList.toggle('on', on);
+      sw.setAttribute('aria-checked', on ? 'true' : 'false');
+      st.textContent = on
+        ? (cnt > 0 ? 'פעיל · נחסמו ' + cnt + ' פרסומות בסשן הזה' : 'פעיל')
+        : (cnt > 0 ? 'כבוי · נחסמו ' + cnt + ' לפני הכיבוי' : 'כבוי');
+      st.classList.toggle('off', !on);
+    }
+    sw.addEventListener('click', function () {
+      if (!hasNative) return;
+      var cur = false;
+      try { cur = !!B.adBlockEnabled(); } catch (e) {}
+      try { B.setAdBlockEnabled(!cur); } catch (e) {}
+      paintAb();
+    });
+    paintAb();
+    if (hasNative) setInterval(paintAb, 3000);
+  })();
 })();

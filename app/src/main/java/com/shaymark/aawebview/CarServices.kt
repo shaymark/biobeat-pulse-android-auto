@@ -606,6 +606,11 @@ class CarJsBridge(private val webView: WebView) {
     @JavascriptInterface fun diag(msg: String) { if (WebSetup.trusted(webView)) { Diag.init(ctx); Diag.log("page", msg.take(400)) } }
     @JavascriptInterface fun diagLines(n: Int): String = if (WebSetup.trusted(webView)) Diag.last(n) else "[]"
     @JavascriptInterface fun appVersion(): String = BuildConfig.VERSION_NAME
+    // ---- 2.36: Brave-style native ad-blocker ----
+    @JavascriptInterface fun adBlockEnabled(): Boolean = if (WebSetup.trusted(webView)) AdBlocker.isEnabled(ctx) else false
+    @JavascriptInterface fun setAdBlockEnabled(on: Boolean) { if (WebSetup.trusted(webView)) AdBlocker.setEnabled(ctx, on) }
+    @JavascriptInterface fun adBlockCount(): Int = if (WebSetup.trusted(webView)) AdBlocker.blockedCount() else 0
+    @JavascriptInterface fun adBlockHostCount(): Int = if (WebSetup.trusted(webView)) AdBlocker.hostCount() else 0
     /** 2.34: open the site's download page on the PHONE (browser on the phone screen; phone notification from the car screen). {ok, how, notif} */
     @JavascriptInterface fun openOnPhone(url: String?): String {
         if (!WebSetup.trusted(webView)) return "{}"

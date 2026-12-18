@@ -174,7 +174,7 @@
   function buildKeys() {
     var rows = KB[lang], h = '';
     rows.forEach(function (r, ri) {
-      h += '<div class="krow" dir="' + (lang === 'he' ? 'rtl' : 'ltr') + '">' + r.map(function (k) { return '<button class="k' + (ri === 0 ? ' num' : '') + '" type="button" data-k="' + esc(k) + '">' + esc(k) + '</button>'; }).join('') + '</div>';
+      h += '<div class="krow" dir="ltr">' + r.map(function (k) { return '<button class="k' + (ri === 0 ? ' num' : '') + '" type="button" data-k="' + esc(k) + '">' + esc(k) + '</button>'; }).join('') + '</div>';
     });
     h += '<div class="krow" dir="ltr"><button class="k fn" type="button" data-fn="lang">' + (lang === 'he' ? 'EN' : 'עב') + ' 🌐</button>' +
       '<button class="k sp" type="button" data-fn="space">רווח</button>' +

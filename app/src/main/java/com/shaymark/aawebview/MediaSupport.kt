@@ -175,6 +175,53 @@ object MediaSupport {
             fileCallback?.onReceiveValue(null)
             fileCallback = null
         }
+
+        /**
+         * 2.36: Handle target="_blank" & user-initiated window.open() in the same WebView,
+         * while blocking automatic script popups (and ad-host popups when AdBlocker is enabled).
+         */
+        override fun onCreateWindow(
+            view: WebView?,
+            isDialog: Boolean,
+            isUserGesture: Boolean,
+            resultMsg: android.os.Message?,
+        ): Boolean {
+            if (!isUserGesture) {
+                if (AdBlocker.isEnabled(ctx)) AdBlocker.noteBlocked()
+                return false
+            }
+            val parent = view ?: return false
+            val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
+            val tmp = WebView(parent.context)
+            var handled = false
+            val cleanup = Runnable { runCatching { tmp.destroy() } }
+            fun routeUrl(u: String?) {
+                if (handled || u.isNullOrBlank()) return
+                val sch = runCatching { Uri.parse(u).scheme }.getOrNull()
+                if (sch != "http" && sch != "https") return
+                handled = true
+                if (AdBlocker.isAdPopup(u)) {
+                    AdBlocker.noteBlocked()
+                } else {
+                    parent.loadUrl(u)
+                }
+                main.removeCallbacks(cleanup)
+                main.post(cleanup)
+            }
+            tmp.webViewClient = object : android.webkit.WebViewClient() {
+                override fun shouldOverrideUrlLoading(v: WebView, request: android.webkit.WebResourceRequest): Boolean {
+                    routeUrl(request.url?.toString())
+                    return true
+                }
+                override fun onPageStarted(v: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                    routeUrl(url)
+                }
+            }
+            main.postDelayed(cleanup, 5000)
+            transport.webView = tmp
+            resultMsg.sendToTarget()
+            return true
+        }
     }
 
     /** Camera app writing into our FileProvider (cache/camera/); no CAMERA permission needed for ACTION_IMAGE_CAPTURE. */

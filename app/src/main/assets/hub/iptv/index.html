@@ -1,0 +1,137 @@
+<!doctype html><html lang="he" dir="rtl" class="iptv"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="referrer" content="no-referrer">
+<title>IPTV – Car Hub</title>
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/iptv/iptv.css">
+</head><body class="iptv">
+<div class="top">
+  <button class="btn" type="button" id="homeBtn">בית ▶</button>
+  <h1 class="ttl">📺 IPTV</h1>
+  <div class="nowpill hidden" id="nowPill"><i class="dot"></i><span id="nowPillTxt"></span></div>
+  <div class="sp"></div>
+  <div class="chip" id="spd">מהירות לא ידועה</div>
+</div>
+
+<div id="offNote" class="offnote hidden">📡 אין חיבור לאינטרנט – שידורי ה-IPTV דורשים חיבור פעיל</div>
+
+<div id="lockMsg" class="lockmsg hidden">
+  <div class="cic">🚗</div>
+  <b>IPTV נעול בנסיעה</b>
+  <span>מעל 30 קמ"ש אי אפשר לבחור או לצפות. כשהרכב יאט הכול יחזור</span>
+</div>
+
+<main class="shell" id="shell">
+  <aside class="side" id="side" aria-label="רשימת ערוצים">
+    <div class="cats" id="cats" role="tablist"></div>
+    <div class="listnav" id="listNav">
+      <span class="listpos" id="listPos"></span>
+      <button class="btn addbtn hidden" type="button" id="addBtn">➕ הוסף</button>
+      <button class="btn navb" type="button" id="listUp" aria-label="גלול למעלה">▲</button>
+      <button class="btn navb" type="button" id="listDown" aria-label="גלול למטה">▼</button>
+    </div>
+    <div class="chlist" id="chList"></div>
+  </aside>
+
+  <section class="stage" id="stage" aria-live="polite">
+    <div class="pbox" id="pbox">
+      <video id="vid" playsinline webkit-playsinline preload="none"></video>
+      <div class="idle" id="idleBox">
+        <div class="idle-ic">📺</div>
+        <b>בחר ערוץ מהרשימה לצפייה בשידור חי</b>
+        <span>ערוצים פתוחים וחינמיים מהארץ ומהעולם</span>
+        <button class="btn primary hidden" type="button" id="resumeBtn"></button>
+      </div>
+      <div class="load hidden" id="pload"><span class="spin"></span><b id="ploadTxt">טוען שידור חי…</b></div>
+      <div class="cover hidden" id="cover">
+        <div class="cic">🚗🔊</div>
+        <b>הווידאו מוסתר בנסיעה – רק שמע</b>
+        <span>מעל 30 קמ"ש. הצפייה תחזור כשהרכב יאט</span>
+      </div>
+      <div class="perr hidden" id="perr">
+        <div class="cic">⚠️</div>
+        <b id="perrTxt">השידור אינו זמין כרגע</b>
+        <small id="perrSub">ייתכן שהערוץ זמנית לא משדר או חסום באזור שלך</small>
+        <div class="eb">
+          <button class="btn" type="button" id="retryBtn">נסה שוב ↻</button>
+          <button class="btn" type="button" id="errNextBtn">הערוץ הבא ⏭</button>
+        </div>
+      </div>
+      <div class="fs-hud hidden" id="fsHud">
+        <div class="fs-bar">
+          <span class="fs-name" id="fsName"></span>
+          <div class="fs-acts" dir="ltr">
+            <button class="btn fsk" type="button" id="fsPrev" aria-label="ערוץ קודם">⏮</button>
+            <button class="btn fsk" type="button" id="fsNext" aria-label="ערוץ הבא">⏭</button>
+            <button class="btn fsk x" type="button" id="fsExit" aria-label="יציאה ממסך מלא">✕</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bar" id="bar">
+      <div class="meta">
+        <b id="wTitle">לא נבחר ערוץ</b>
+        <span id="wDesc">בחר קטגוריה וערוץ מהרשימה</span>
+      </div>
+      <div class="ctl" dir="ltr">
+        <button class="btn kb" type="button" id="prevBtn" aria-label="ערוץ קודם">⏮</button>
+        <button class="btn kb big" type="button" id="playBtn" aria-label="נגן / השהה">⏯</button>
+        <button class="btn kb" type="button" id="nextBtn" aria-label="ערוץ הבא">⏭</button>
+        <button class="btn kb" type="button" id="muteBtn" aria-label="השתקה">🔊</button>
+        <button class="btn kb" type="button" id="favBtn" aria-label="מועדף">☆</button>
+        <button class="btn fsb" type="button" id="fsBtn">⛶ מסך מלא</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="addModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+  <div class="mbox">
+    <div class="mhead"><b id="addTitle">➕ הוספה ל«הרשימה שלי»</b><button class="btn mx" type="button" id="addClose" aria-label="סגור">✕</button></div>
+    <div class="mtabs" role="tablist">
+      <button class="mtab on" type="button" data-mtab="url">🔗 רשימה מקישור</button>
+      <button class="mtab" type="button" data-mtab="text">📋 הדבקת M3U</button>
+      <button class="mtab" type="button" data-mtab="one">📺 ערוץ בודד</button>
+    </div>
+    <div class="mbody" id="mBody">
+      <section class="mpane" data-mpane="url">
+        <label class="mlbl" for="plUrl">קישור לרשימת M3U</label>
+        <input class="minp" id="plUrl" type="url" dir="ltr" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/list.m3u">
+        <label class="mlbl" for="plName">שם לרשימה (לא חובה)</label>
+        <input class="minp" id="plName" type="text" maxlength="40" autocomplete="off" placeholder="למשל: הרשימה של אבא">
+        <button class="btn mgo" type="button" id="plImport">ייבוא הרשימה</button>
+        <div class="msaved" id="plSaved"></div>
+      </section>
+      <section class="mpane hidden" data-mpane="text">
+        <label class="mlbl" for="plText">הדבק כאן את תוכן קובץ ה־M3U</label>
+        <textarea class="minp mtxt" id="plText" dir="ltr" spellcheck="false" placeholder="#EXTM3U&#10;#EXTINF:-1,שם הערוץ&#10;https://example.com/live.m3u8"></textarea>
+        <label class="mlbl" for="plTextName">שם לרשימה (לא חובה)</label>
+        <input class="minp" id="plTextName" type="text" maxlength="40" autocomplete="off" placeholder="רשימה שהודבקה">
+        <button class="btn mgo" type="button" id="plTextImport">ייבוא מהטקסט</button>
+        <div class="mhint">אם קישור לא נטען (האתר חוסם גישה מדפדפן), אפשר להוריד את הקובץ, לפתוח אותו ולהדביק את התוכן כאן.</div>
+      </section>
+      <section class="mpane hidden" data-mpane="one">
+        <label class="mlbl" for="oneName">שם הערוץ</label>
+        <input class="minp" id="oneName" type="text" maxlength="60" autocomplete="off" placeholder="למשל: הערוץ שלי">
+        <label class="mlbl" for="oneUrl">קישור לשידור (m3u8)</label>
+        <input class="minp" id="oneUrl" type="url" dir="ltr" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/live.m3u8">
+        <label class="mlbl" for="oneDesc">תיאור (לא חובה)</label>
+        <input class="minp" id="oneDesc" type="text" maxlength="80" autocomplete="off">
+        <button class="btn mgo" type="button" id="oneAdd">הוסף ערוץ</button>
+        <div class="msaved" id="oneSaved"></div>
+      </section>
+      <div class="mmsg hidden" id="addMsg" aria-live="polite"></div>
+      <div class="mnote">🔒 הרשימות נשמרות רק במכשיר הזה (לא נשלחות לשום שרת). הכי נוח להוסיף ממסך הטלפון. אפשר להוסיף רק ערוצים ורשימות שיש לך רשות להשתמש בהם.</div>
+    </div>
+  </div>
+</div>
+
+<script src="/common/fullscreen.js"></script>
+<script src="/common/disttimer.js"></script>
+<script src="/common/speedlock.js"></script>
+<script src="/iptv/vendor/hls.min.js"></script>
+<script src="/iptv/channels.js"></script>
+<script src="/iptv/iptv.js"></script>
+<script src="/common/analytics-config.js"></script><script src="/common/analytics.js"></script>
+</body></html>

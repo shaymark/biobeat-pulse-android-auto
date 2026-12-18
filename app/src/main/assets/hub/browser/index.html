@@ -1,0 +1,81 @@
+<!doctype html><html lang="he" dir="rtl" class="browser"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="referrer" content="no-referrer">
+<title>דפדפן – Car Hub</title>
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/browser/browser.css">
+</head><body class="browser">
+<div class="top">
+  <button class="btn" type="button" id="homeBtn">בית ▶</button>
+  <h1 class="ttl">🌐 דפדפן</h1>
+  <div class="sp"></div>
+  <button type="button" class="abpill on" id="abBtn" role="switch" aria-checked="true" aria-label="חוסם פרסומות">🛡️ חוסם: פעיל</button>
+  <div class="chip" id="spd">מהירות לא ידועה</div>
+</div>
+
+<div id="lockMsg" class="lockmsg hidden">
+  <div class="cic">🚗</div>
+  <b>הדפדפן נעול בנסיעה</b>
+  <span>מעל 30 קמ"ש אי אפשר להקליד כתובת או לפתוח אתרים. כשהרכב יאט הכול יחזור</span>
+</div>
+
+<main class="wrap" id="wrap">
+  <form class="addr" id="addrForm" autocomplete="off">
+    <button class="btn kbdb" type="button" id="kbdBtn" aria-label="מקלדת על המסך">⌨️</button>
+    <input class="urlin" id="urlIn" type="text" dir="ltr" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="הקלד כתובת אתר, למשל ynet.co.il">
+    <button class="btn clr hidden" type="button" id="clrBtn" aria-label="נקה">✕</button>
+    <button class="btn primary go" type="submit" id="goBtn">פתח ▶</button>
+    <button class="btn star" type="button" id="saveBtn">⭐ שמור</button>
+  </form>
+  <div class="msg hidden" id="msg" aria-live="polite"></div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab on" type="button" role="tab" data-tab="bm" id="tabBm">⭐ אתרים שמורים</button>
+    <button class="tab" type="button" role="tab" data-tab="hist" id="tabHist">🕒 אחרונים</button>
+    <div class="sp"></div>
+    <button class="btn navb" type="button" id="listUp" aria-label="גלול למעלה">▲</button>
+    <button class="btn navb" type="button" id="listDown" aria-label="גלול למטה">▼</button>
+  </div>
+
+  <section class="list" id="list" aria-live="polite"></section>
+
+  <div class="hint" id="hint">💡 האתר נפתח על כל מסך הרכב. כדי לחזור ל־Car Hub לוחצים על כפתור הבית 🏠 בסרגל של אנדרואיד אוטו (בטלפון: כפתור החזרה). האתרים השמורים וההיסטוריה נשמרים רק במכשיר הזה.</div>
+</main>
+
+<div id="editModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+  <div class="mbox">
+    <div class="mhead"><b id="editTitle">⭐ שמירת אתר</b><button class="btn mx" type="button" id="editClose" aria-label="סגור">✕</button></div>
+    <div class="mbody" id="mBody">
+      <label class="mlbl" for="bmName">שם האתר</label>
+      <div class="mrow">
+        <input class="minp" id="bmName" type="text" maxlength="40" autocomplete="off" placeholder="למשל: וואלה">
+        <button class="btn kbdb" type="button" data-kbfor="bmName" aria-label="מקלדת">⌨️</button>
+      </div>
+      <label class="mlbl" for="bmUrl">כתובת</label>
+      <div class="mrow">
+        <input class="minp" id="bmUrl" type="text" dir="ltr" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://example.com">
+        <button class="btn kbdb" type="button" data-kbfor="bmUrl" aria-label="מקלדת">⌨️</button>
+      </div>
+      <div class="mmsg hidden" id="editMsg"></div>
+      <div class="macts">
+        <button class="btn primary" type="button" id="editSave">שמור</button>
+        <button class="btn danger hidden" type="button" id="editDel">🗑️ מחק</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="kbd" class="kbd hidden" aria-label="מקלדת">
+  <div class="kbar">
+    <button class="btn kclose" type="button" id="kClose" aria-label="סגור מקלדת">✕</button>
+    <div class="kfield" id="kField" dir="ltr"><span id="kTxt"></span><i class="caret"></i></div>
+    <button class="btn primary kgo" type="button" id="kGo">פתח ▶</button>
+  </div>
+  <div class="kextra" id="kExtra" dir="ltr"></div>
+  <div class="keys" id="keys"></div>
+</div>
+
+<script src="/common/speedlock.js"></script>
+<script src="/browser/browser.js"></script>
+<script src="/common/analytics-config.js"></script><script src="/common/analytics.js"></script>
+</body></html>

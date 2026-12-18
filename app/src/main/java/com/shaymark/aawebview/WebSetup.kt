@@ -25,6 +25,7 @@ object WebSetup {
         webView.setBackgroundColor(Color.BLACK)
         val appCtx = webView.context.applicationContext
         HubCache.init(appCtx)   // offline support: disk cache + bundled copy of the hub (2.15)
+        AdBlocker.init(appCtx)  // Brave-style ad & tracker blocker (2.36)
         with(webView.settings) {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -38,6 +39,7 @@ object WebSetup {
             setSupportZoom(true)
             cacheMode = WebSettings.LOAD_DEFAULT
             javaScriptCanOpenWindowsAutomatically = false
+            setSupportMultipleWindows(true) // 2.36: handle target="_blank" & user window.open in same WebView via ChromeClient
             setGeolocationEnabled(true)
         }
         // Sign-in cookies (YouTube bb_yt) must survive restarts: accept them explicitly (2.19).
@@ -54,13 +56,20 @@ object WebSetup {
                 urls[view] = url
                 onPage?.invoke(url)
             }
+            override fun onPageFinished(view: WebView, url: String?) {
+                urls[view] = url
+                AdBlocker.injectCosmetic(view, url)
+            }
             override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
                 urls[view] = url
                 onPage?.invoke(url)
             }
-            // Phone music/video files and thumbnails for the /media/ tile (HTTP Range aware).
-            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                if (request.url.host == MediaLibrary.HOST) MediaLibrary.intercept(appCtx, request) else HubCache.intercept(appCtx, request)
+            // Phone music/video files, ad-blocker (2.36), and offline hub cache.
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                if (request.url.host == MediaLibrary.HOST) return MediaLibrary.intercept(appCtx, request)
+                AdBlocker.intercept(request, AdBlockerCore.hostOf(urls[view]))?.let { return it }
+                return HubCache.intercept(appCtx, request)
+            }
             // A page that could not load at all (no network / server down): friendly Hebrew page that retries by itself.
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: android.webkit.WebResourceError) {
                 if (!request.isForMainFrame) return
