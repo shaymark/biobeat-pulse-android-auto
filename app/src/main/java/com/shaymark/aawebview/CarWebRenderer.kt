@@ -421,7 +421,7 @@ class CarWebRenderer(
         runOnMain {
             if (presentation?.webView !== web) return@runOnMain
             if (!on) sticky = false
-            applyFullscreen(on, hint = on)
+            applyFullscreen(on)
         }
         return true
     }
@@ -430,7 +430,7 @@ class CarWebRenderer(
     fun enterFullscreen() = runOnMain {
         if (fullscreen) return@runOnMain
         sticky = true
-        applyFullscreen(true, hint = true)
+        applyFullscreen(true)
         js("window.__aaFsEnter&&window.__aaFsEnter()")
     }
 
@@ -442,15 +442,12 @@ class CarWebRenderer(
         js("window.__aaFsExit&&window.__aaFsExit()")
     }
 
-    private fun applyFullscreen(on: Boolean, hint: Boolean = false) {
+    private fun applyFullscreen(on: Boolean) {
         if (fullscreen == on) return
         finishDrag()
         fullscreen = on
         relayout(force = true)
         onModeChanged()
-        if (hint) runCatching {
-            androidx.car.app.CarToast.makeText(carContext, FS_HINT, androidx.car.app.CarToast.LENGTH_LONG).show()
-        }
     }
 
     fun reload() = runOnMain { webView?.reload() }
@@ -550,7 +547,6 @@ class CarWebRenderer(
     companion object {
         /** The live car renderer (for the page bridge); null when Android Auto is not showing us. */
         @Volatile var current: CarWebRenderer? = null
-        const val FS_HINT = "מסך מלא · ליציאה: לחיצה כפולה באחת הפינות, «יציאה» (מופיע בנגיעה) או «חזרה»"
         private const val TAG = "CarWebRenderer"
         private const val KEY_URL = "aawebview.url"
         private const val STICK_RADIUS_DP = 52f   // City Pulse knob travel (kk = 52 CSS px)

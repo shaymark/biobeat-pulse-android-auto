@@ -345,14 +345,14 @@
     }
     btn.addEventListener('click', function () {
       if (!hasNative) {
-        showMsg('חוסם הפרסומות המובנה דורש Car Hub גרסה 2.36 ומעלה (להורדה מדף ההורדות)', false);
+        msg('חוסם הפרסומות המובנה דורש Car Hub גרסה 2.36 ומעלה (להורדה מדף ההורדות)', false);
         return;
       }
       var cur = false;
       try { cur = !!B.adBlockEnabled(); } catch (e) {}
       try { B.setAdBlockEnabled(!cur); } catch (e) {}
       paint();
-      showMsg(!cur ? '🛡️ חוסם הפרסומות הופעל' : '🛡️ חוסם הפרסומות כובה', true);
+      msg(!cur ? '🛡️ חוסם הפרסומות הופעל' : '🛡️ חוסם הפרסומות כובה', true);
     });
     paint();
     if (hasNative) setInterval(paint, 3000);

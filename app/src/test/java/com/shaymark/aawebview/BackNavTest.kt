@@ -85,7 +85,8 @@ class BackNavTest {
         val s = src("WebScreen.kt")
         val maps = s.lines().filter { it.contains(".setMapActionStrip(") }
         assertEquals(2, maps.size)
-        for (m in maps) { assertTrue(m.contains("addAction(back)")); assertTrue(m.contains("addAction(Action.PAN)")) }
+        // 2.38: fullscreen map strip = PAN only (no Back); normal mode = Back + PAN
+        assertEquals(listOf(".setMapActionStrip(ActionStrip.Builder().addAction(Action.PAN).build())", ".setMapActionStrip(ActionStrip.Builder().addAction(back).addAction(Action.PAN).build())"), maps.map { it.trim() })
         assertTrue(s.contains("icon(R.drawable.ic_back)"))
         assertTrue(s.contains("renderer.goBack()"))
         // main strip unchanged: still the 4 existing actions
@@ -96,5 +97,27 @@ class BackNavTest {
     @Test fun phoneBackUsesSameRules() {
         val s = src("PhoneActivity.kt")
         assertTrue(s.contains("BackNav.apply(webView, WebSetup.START_URL, carScreen = false)"))
+    }
+
+    // ---- 2.38: no «חזרה» at all in fullscreen; only the exit-fullscreen icon (+ PAN, as before 2.37) ----
+    @Test fun fullscreenHasNoBackAnywhere() {
+        val s = src("WebScreen.kt")
+        val fs = s.substring(s.indexOf("if (renderer.isFullscreen())"), s.indexOf("val reload"))
+        assertFalse("no Back in fullscreen map strip", fs.contains("addAction(back)"))
+        assertTrue("fullscreen map strip keeps PAN only", fs.contains(".setMapActionStrip(ActionStrip.Builder().addAction(Action.PAN).build())"))
+        assertTrue("fullscreen primary strip is exit icon only", fs.contains(".setActionStrip(ActionStrip.Builder().addAction(exit).build())"))
+        assertFalse(s.contains("fullscreenMapStrip"))
+    }
+
+    @Test fun normalModeKeepsBackNextToPan() {
+        val s = src("WebScreen.kt")
+        val normal = s.substring(s.indexOf("val reload"))
+        assertTrue(normal.contains(".setMapActionStrip(ActionStrip.Builder().addAction(back).addAction(Action.PAN).build())"))
+    }
+
+    @Test fun fullscreenHintToastRemoved() {
+        val r = src("CarWebRenderer.kt")
+        assertFalse(r.contains("FS_HINT"))
+        assertFalse(r.contains("הפינות"))
     }
 }

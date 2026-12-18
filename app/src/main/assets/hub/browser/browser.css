@@ -33,7 +33,7 @@ body.browser .top .ttl{font-size:clamp(17px,4vh,28px);font-weight:900;white-spac
 .tabs .sp{flex:1}
 .navb{min-height:max(7vh,38px);min-width:max(8vh,44px);padding:.6vh 1.4vw;font-size:clamp(14px,3vh,20px);border-radius:1.6vh}
 
-.list{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));grid-auto-rows:max-content;gap:1.2vh 1vw;align-content:start;padding-bottom:1vh;-webkit-overflow-scrolling:touch}
+.list{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;display:grid;grid-template-columns:1fr;grid-auto-rows:max-content;gap:1.2vh 1vw;align-content:start;padding-bottom:1vh;-webkit-overflow-scrolling:touch}
 .item{display:flex;align-items:stretch;gap:0;background:#111a2c;border:1px solid #22304d;border-radius:1.8vh;overflow:hidden;min-height:max(11vh,56px)}
 .item .open{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:1vw;background:transparent;border:0;color:#fff;text-align:start;padding:1vh 1.4vw;cursor:pointer}
 .item .open:active{background:#1b2842}
@@ -116,3 +116,14 @@ body.browser .top .ttl{font-size:clamp(17px,4vh,28px);font-weight:900;white-spac
 .abpill.off{background:#3a1d1d;border-color:#ef4444;color:#fecaca}
 .abpill.na{opacity:.7;cursor:default}
 @media (max-width:520px){body.browser .top{gap:6px;padding:0 8px}.abpill,.chip{padding:5px 9px;font-size:11px}}
+/* 2.38: «⭐ אתרים שמורים» / «🕒 אחרונים» – רשימה אחת לכל הרוחב; שם וכתובת בשורה אחת כשיש מקום */
+body.browser .item .tx{flex:1 1 auto}
+@media (min-width:561px), (orientation:landscape){
+  body.browser .item .tx{flex-direction:row;align-items:baseline;gap:1.2vw}
+  body.browser .item .nm{flex:0 1 auto;max-width:55%}
+  body.browser .item .ur{flex:1 1 auto;min-width:0}
+}
+/* טלפון צר: השם והכתובת יכולים לרדת לשתי שורות במקום להיחתך ב־… */
+@media (max-width:560px){
+  body.browser .item .nm,body.browser .item .ur{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+}

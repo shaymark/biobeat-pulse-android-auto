@@ -127,6 +127,19 @@
     <p class="note hidden" id="anIdRow">מזהה ההתקנה (לבקשות עיון או מחיקה): <code dir="ltr" id="anId"></code></p>
     <p class="note hidden" id="anOff">איסוף הנתונים עדיין לא הופעל בגרסה הזו — כרגע לא נשלח שום מידע.</p>
   </section>
+  <section class="card" id="verCard">
+    <div class="ch">
+      <div class="ct"><span class="cic">📲</span><div><b>גרסת האפליקציה ועדכונים</b><span id="verInstalled" class="stt">בודק…</span></div></div>
+      <button type="button" class="btn vrecheck" id="verRecheck">↻ בדוק שוב</button>
+    </div>
+    <div class="vstat" id="verStatus" aria-live="polite">בודק אם יש גרסה חדשה…</div>
+    <ul class="vchanges hidden" id="verChanges"></ul>
+    <div class="vlinks">
+      <a class="btn vlink" id="verSite" href="https://car-hub-il.vercel.app/download/">🌐 לאתר Car Hub ולהורדת עדכונים</a>
+      <span class="vurl" dir="ltr">car-hub-il.vercel.app/download</span>
+    </div>
+    <p class="note" id="verPhoneNote"></p>
+  </section>
 </main>
 
 <div class="dlg hidden" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
@@ -147,6 +160,7 @@
 <script src="/common/driveprayer.js"></script><script src="/common/shabbatreminder.js"></script>
 <script src="/common/speech.js"></script>
 <script src="/settings/settings.js"></script>
+<script src="/settings/version.js"></script>
 <script>(function(){var seg=document.getElementById('pkSeg'),lbl=document.getElementById('pkState');if(!seg)return;
 var N={off:'כבוי',all:'בכל חניה',lots:'רק בחניונים שלי'};function B(){return window.AACar&&typeof AACar.pkState==='function'?AACar:null}
 function r(j){var m='lots',n=0;try{var s=JSON.parse(j||'{}');m=s.mode||'lots';n=(s.lots||[]).length}catch(e){}

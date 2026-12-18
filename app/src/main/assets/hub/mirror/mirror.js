@@ -220,15 +220,10 @@
   // אז גם הפס הדק שלנו נעלם (body.truefs). יציאה: לחיצה כפולה בפינה, «יציאה» בפס של אנדרואיד אוטו, «חזרה», Escape.
   // ב-2.19 ובטלפון (smFullscreen חסר או מחזיר false) נשאר הפס הדק עם «יציאה ממסך מלא».
   var FS_KEY = 'carhub.mirrorFs', FILL_KEY = 'carhub.mirrorFit', CORNER_FRAC = 0.16, DBL_MS = 450;
-  var fs = false, prefFs = false, popIgnore = 0, fsPushed = false, truefs = false, cornerT = null, hintT = null, fill = false, fabT = null;
+  var fs = false, prefFs = false, popIgnore = 0, fsPushed = false, truefs = false, cornerT = null, fill = false, fabT = null;
   function nativeFs(on) {   // 2.21: דרך common/fullscreen.js (משותף לכל הדפים); בלי המודול – ישירות לגשר של 2.20
     if (window.CarHubFS) return CarHubFS.request(on);
     try { if (B && typeof B.smFullscreen === 'function') return !!B.smFullscreen(!!on); } catch (e) {} return false;
-  }
-  function showHint() {
-    var h = $('fsHint'); if (!h) return;
-    h.classList.remove('hidden', 'fade'); clearTimeout(hintT);
-    hintT = setTimeout(function () { h.classList.add('fade'); hintT = setTimeout(function () { h.classList.add('hidden'); }, 600); }, 3000);
   }
   function inCorner(e) {
     var r = $('fbox').getBoundingClientRect(); if (!(r.width > 4 && r.height > 4)) return false;
@@ -278,7 +273,7 @@
     if (fs || !isLive()) return;
     fs = true; document.body.classList.add('fs'); saveFs(true); paintFsBtn();
     truefs = nativeFs(true); document.body.classList.toggle('truefs', truefs);
-    showHint(); showFillFab();
+    showFillFab();
     try { history.pushState({ mr: 'fs' }, ''); fsPushed = true; } catch (e) {}
     rectKey = ''; syncRect(); setTimeout(syncRect, 30);
   }
@@ -287,7 +282,6 @@
     fs = false; document.body.classList.remove('fs', 'truefs');
     if (truefs && !fromNative) nativeFs(false);
     truefs = false; clearTimeout(cornerT); cornerT = null;
-    var h = $('fsHint'); if (h) h.classList.add('hidden');
     hideFabs();
     if (!keepPref) saveFs(false);
     paintFsBtn();

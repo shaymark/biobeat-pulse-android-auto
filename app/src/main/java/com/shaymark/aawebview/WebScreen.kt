@@ -79,7 +79,7 @@ class WebScreen(carContext: CarContext) : Screen(carContext) {
                 .build()
             return NavigationTemplate.Builder()
                 .setActionStrip(ActionStrip.Builder().addAction(exit).build())
-                .setMapActionStrip(ActionStrip.Builder().addAction(back).addAction(Action.PAN).build())
+                .setMapActionStrip(ActionStrip.Builder().addAction(Action.PAN).build())
                 .setPanModeListener { }
                 .setBackgroundColor(CarColor.createCustom(0xFF000000.toInt(), 0xFF000000.toInt()))
                 .build()
