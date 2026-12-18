@@ -457,6 +457,14 @@ class CarWebRenderer(
 
     fun goHome() = runOnMain { webView?.loadUrl(WebSetup.START_URL) }
 
+    /** 2.37 «חזרה»: one step back (see BackNav). In fullscreen, Back leaves fullscreen first. */
+    fun goBack() = runOnMain {
+        if (fullscreen) { exitFullscreen(); return@runOnMain }
+        val w = webView ?: return@runOnMain
+        val step = BackNav.apply(w, WebSetup.START_URL, carScreen = true)
+        Log.i(TAG, "back -> $step (${w.url})")
+    }
+
     fun release() = runOnMain {
         finishDrag()
         main.removeCallbacks(poll)

@@ -64,6 +64,12 @@ class WebScreen(carContext: CarContext) : Screen(carContext) {
 
     override fun onGetTemplate(): Template {
         backExitsFs.isEnabled = renderer.isFullscreen()
+        // 2.37: «חזרה» (Back) lives in the map action strip (the secondary strip): the main strip already holds its
+        // 4 allowed actions (Home, drag mode, Reload, fullscreen). PAN stays, so the host keeps forwarding drags.
+        val back = Action.Builder()
+            .setIcon(icon(R.drawable.ic_back))
+            .setOnClickListener { renderer.goBack() }
+            .build()
         if (renderer.isFullscreen()) {
             // Mirror fullscreen: the page covers the whole surface; one action only (the strip is mandatory).
             // 2.26: icon only (no «יציאה» title) so the floating button is smaller in true fullscreen.
@@ -73,7 +79,7 @@ class WebScreen(carContext: CarContext) : Screen(carContext) {
                 .build()
             return NavigationTemplate.Builder()
                 .setActionStrip(ActionStrip.Builder().addAction(exit).build())
-                .setMapActionStrip(ActionStrip.Builder().addAction(Action.PAN).build())
+                .setMapActionStrip(ActionStrip.Builder().addAction(back).addAction(Action.PAN).build())
                 .setPanModeListener { }
                 .setBackgroundColor(CarColor.createCustom(0xFF000000.toInt(), 0xFF000000.toInt()))
                 .build()
@@ -99,7 +105,7 @@ class WebScreen(carContext: CarContext) : Screen(carContext) {
             .build()
         return NavigationTemplate.Builder()
             .setActionStrip(ActionStrip.Builder().addAction(home).addAction(mode).addAction(reload).addAction(full).build())
-            .setMapActionStrip(ActionStrip.Builder().addAction(Action.PAN).build())
+            .setMapActionStrip(ActionStrip.Builder().addAction(back).addAction(Action.PAN).build())
             .setPanModeListener { }
             .setBackgroundColor(CarColor.createCustom(0xFF000000.toInt(), 0xFF000000.toInt()))
             .build()

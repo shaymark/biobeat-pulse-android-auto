@@ -114,7 +114,9 @@ class PhoneActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
+        // 2.37: same Back rules as the car's «חזרה» button (external site -> history back -> /browser/;
+        // hub page whose previous entry is an external site -> hub home, never back into the external site).
+        if (BackNav.apply(webView, WebSetup.START_URL, carScreen = false) == BackNav.Step.NONE) super.onBackPressed()
     }
 
     @Deprecated("Deprecated in Java")
