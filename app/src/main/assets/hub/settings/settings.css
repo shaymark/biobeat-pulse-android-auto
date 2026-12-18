@@ -86,3 +86,11 @@ body.st .top{position:sticky;top:0;z-index:5;background:linear-gradient(#0b0f17 
 .vlink{display:inline-flex;align-items:center;min-height:max(9vh,48px);padding:1.2vh 2.6vh;font-size:3.2vh;font-weight:900;border-radius:2vh;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;text-decoration:none}
 .vurl{font-size:3vh;font-weight:800;color:#8ab4ff;direction:ltr}
 .vphone{margin-inline-start:1.4vh;font-size:2.8vh;font-weight:800;min-height:max(8vh,44px);padding:1vh 2.2vh;background:#2a303d;border-radius:2vh}
+/* 2.39: narrow phone – keep the «כפתור «חזרה» במסך מלא» title readable next to the switch */
+@media (max-width:560px){
+  #fbCard .ch{flex-wrap:wrap}
+  #fbCard .ct{flex:1 1 100%}
+  #fbCard .sw{width:max(16vh,110px);height:max(8.8vh,56px);margin-inline-start:auto}
+  #fbCard .sw i{width:max(6.8vh,44px);height:max(6.8vh,44px);margin-top:calc(max(6.8vh,44px) / -2)}
+  #fbCard .sw.on i{inset-inline-start:calc(100% - max(6.8vh,44px) - max(1.2vh,6px))}
+}

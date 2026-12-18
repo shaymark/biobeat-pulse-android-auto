@@ -611,6 +611,13 @@ class CarJsBridge(private val webView: WebView) {
     @JavascriptInterface fun setAdBlockEnabled(on: Boolean) { if (WebSetup.trusted(webView)) AdBlocker.setEnabled(ctx, on) }
     @JavascriptInterface fun adBlockCount(): Int = if (WebSetup.trusted(webView)) AdBlocker.blockedCount() else 0
     @JavascriptInterface fun adBlockHostCount(): Int = if (WebSetup.trusted(webView)) AdBlocker.hostCount() else 0
+    // ---- 2.39: show «חזרה» in fullscreen (default off) ----
+    @JavascriptInterface fun fsBackEnabled(): Boolean = if (WebSetup.trusted(webView)) FsBackPref.isEnabled(ctx) else false
+    @JavascriptInterface fun setFsBackEnabled(on: Boolean) {
+        if (!WebSetup.trusted(webView)) return
+        FsBackPref.setEnabled(ctx, on)
+        CarWebRenderer.current?.refreshTemplate()   // apply right away if the car screen is fullscreen
+    }
     /** 2.34: open the site's download page on the PHONE (browser on the phone screen; phone notification from the car screen). {ok, how, notif} */
     @JavascriptInterface fun openOnPhone(url: String?): String {
         if (!WebSetup.trusted(webView)) return "{}"

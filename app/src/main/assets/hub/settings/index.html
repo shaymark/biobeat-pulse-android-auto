@@ -37,6 +37,16 @@
     <div class="warn hidden" id="abNoApp">חוסם הפרסומות המובנה דורש Car Hub גרסה 2.36 ומעלה. <a href="/download/" style="color:inherit;text-decoration:underline;font-weight:800">להורדת הגרסה החדשה</a></div>
   </section>
 
+  <section class="card" id="fbCard">
+    <div class="ch">
+      <div class="ct"><span class="cic">⬅️</span><div><b>כפתור «חזרה» במסך מלא</b><span id="fbState" class="stt off">כבוי</span></div></div>
+      <button type="button" class="sw" id="fbSw" role="switch" aria-checked="false" aria-label="כפתור «חזרה» במסך מלא"><i></i></button>
+    </div>
+    <p class="desc">כשמופעל, כפתור «חזרה» מופיע גם במסך מלא בסרגל הצדדי ליד כפתור הגרירה (PAN) ב־Android Auto, ולחיצה עליו חוזרת לעמוד הקודם בלי לצאת ממסך מלא.</p>
+    <p class="note" id="fbNote">כבוי כברירת מחדל — במסך מלא נשאר רק אייקון היציאה ממסך מלא. מחוץ למסך מלא כפתור «חזרה» מופיע תמיד. ההגדרה נשמרת במכשיר.</p>
+    <div class="warn hidden" id="fbNoApp">האפשרות הזו דורשת Car Hub גרסה 2.39 ומעלה. <a href="/download/" style="color:inherit;text-decoration:underline;font-weight:800">להורדת הגרסה החדשה</a></div>
+  </section>
+
   <section class="card" id="tfCard">
     <div class="ch">
       <div class="ct"><span class="cic">🤲</span><div><b>תפילת הדרך אוטומטית</b><span id="tfState" class="stt off">כבויה</span></div></div>
@@ -161,6 +171,7 @@
 <script src="/common/speech.js"></script>
 <script src="/settings/settings.js"></script>
 <script src="/settings/version.js"></script>
+<script src="/settings/fsback.js"></script>
 <script>(function(){var seg=document.getElementById('pkSeg'),lbl=document.getElementById('pkState');if(!seg)return;
 var N={off:'כבוי',all:'בכל חניה',lots:'רק בחניונים שלי'};function B(){return window.AACar&&typeof AACar.pkState==='function'?AACar:null}
 function r(j){var m='lots',n=0;try{var s=JSON.parse(j||'{}');m=s.mode||'lots';n=(s.lots||[]).length}catch(e){}

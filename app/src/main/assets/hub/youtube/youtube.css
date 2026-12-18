@@ -154,3 +154,9 @@ html.aafs .fs-exit{display:none!important}
 /* 2.26: כפתור כתוביות (ליד «מסך מלא», גם בפס שנעלם במסך מלא) */
 .ctl2 .btn.ccb{flex:1;font-size:3.4vh;min-height:max(8.5vh,56px);font-weight:800;background:#243044}
 .ctl2 .btn.ccb.on{background:#1f6feb}
+
+/* כפתורי ניקוי היסטוריה: «🗑️ נקה» ליד «נצפו לאחרונה» / «חיפושים אחרונים» */
+.sechead{display:flex;align-items:center;justify-content:space-between;gap:2vh;max-width:min(96vw,1400px);margin:1vh auto 1.2vh}
+.sechead .sec{margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clrbtn{flex:none;background:#3a1d22;color:#fff;border:.3vh solid #6a3038;border-radius:2.2vh;font:inherit;font-size:2.8vh;font-weight:800;padding:.4vh 2.4vh;min-height:max(7.5vh,44px);min-width:44px;cursor:pointer;white-space:nowrap}
+.clrbtn:active{background:#6a3038}

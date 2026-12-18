@@ -129,6 +129,8 @@
       '<div class="th"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/' + esc(v.id) + '/mqdefault.jpg">' + (v.d ? '<em>' + esc(v.d) + '</em>' : '') + '</div>' +
       '<div class="tx"><b>' + esc(v.t) + '</b><span>' + esc(v.c || '') + '</span><span>' + esc([v.v, v.p].filter(Boolean).join(' · ')) + '</span></div></button>';
   }
+  // כפתור «🗑️ נקה» בכותרת של «נצפו לאחרונה» / «חיפושים אחרונים» (מוצג רק כשיש פריטים)
+  function secHead(title, kind) { return '<div class="sechead"><div class="sec">' + title + '</div><button class="clrbtn" type="button" data-clr="' + kind + '" aria-label="נקה ' + title + '">🗑️ נקה</button></div>'; }
   function chipsHtml(arr, kind) { return arr.map(function (t, i) { return '<button class="cp" type="button" data-' + kind + '="' + i + '">' + esc(t) + '</button>'; }).join(''); }
   var lists = { quick: QUICK };
   function renderMain() {
@@ -146,8 +148,8 @@
       h += offNote();
       h += '<button class="big-search" type="button" id="newSearch">🔍 חיפוש ביוטיוב</button>';
       h += acctBlock();
-      if (H.v.length) { h += '<div class="sec">נצפו לאחרונה</div><div class="cards">' + H.v.map(function (v, i) { return cardHtml(v, i, 'h'); }).join('') + '</div>'; }
-      if (H.q.length) { h += '<div class="sec">חיפושים אחרונים</div><div class="chips">' + chipsHtml(H.q, 'hq') + '</div>'; }
+      if (H.v.length) { h += secHead('נצפו לאחרונה', 'v') + '<div class="cards">' + H.v.map(function (v, i) { return cardHtml(v, i, 'h'); }).join('') + '</div>'; }
+      if (H.q.length) { h += secHead('חיפושים אחרונים', 'q') + '<div class="chips">' + chipsHtml(H.q, 'hq') + '</div>'; }
       h += '<div class="sec">חיפושים מהירים</div><div class="chips">' + chipsHtml(QUICK, 'qk') + '</div>';
     }
     m.innerHTML = h;
@@ -657,6 +659,7 @@
       if (acctClick(t)) return;
       if (t.id === 'newSearch') { openKbd(); return; }
       if (t.id === 'retryBtn') { doSearch(query); return; }
+      if (t.dataset.clr != null) { if (t.dataset.clr === 'v') H.v = []; else if (t.dataset.clr === 'q') H.q = []; saveH(); renderMain(); try { window.scrollTo(0, 0); } catch (x) {} return; }
       if (t.dataset.hq != null) { doSearch(H.q[+t.dataset.hq]); return; }
       if (t.dataset.qk != null) { doSearch(QUICK[+t.dataset.qk]); return; }
       if (t.classList.contains('card')) {
