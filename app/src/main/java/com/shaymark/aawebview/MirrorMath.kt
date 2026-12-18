@@ -12,6 +12,36 @@ object MirrorMath {
         return intArrayOf(w, h)
     }
 
+    /**
+     * 2.41: capture size for the current phone orientation, computed statelessly.
+     *
+     * Whole-screen capture ([contentW]/[contentH] = 0, or content with the phone screen's own aspect ratio): the size comes
+     * only from the phone's real display size [phoneW]x[phoneH] (rotation-aware), never from the previous capture or from
+     * what the MediaProjection callback reports. Android 14+ calls onCapturedContentResize right after capture starts and on
+     * every size change; once that set contentW the old code sized the VirtualDisplay from the callback and ignored the
+     * phone display listener. If a device reports the content as it is fitted into the *current* VirtualDisplay (the
+     * letterboxed sub-rectangle after a rotation), every rotation resized the capture to that smaller box and the picture
+     * shrank again and again. Such a report keeps the content's aspect ratio, so only the aspect is used here and the
+     * size is always rebuilt from the fixed phone screen budget (long side <= [maxLong]).
+     *
+     * Single-app capture with a different aspect ratio: the callback's aspect ratio is kept (the app window shape), scaled
+     * to the same fixed long side, so its absolute size can never accumulate either.
+     */
+    fun captureFor(phoneW: Int, phoneH: Int, contentW: Int = 0, contentH: Int = 0, maxLong: Int = 1280): IntArray {
+        if (phoneW <= 0 || phoneH <= 0) return capture(contentW, contentH, maxLong)
+        val screen = capture(phoneW, phoneH, maxLong)
+        if (contentW <= 0 || contentH <= 0) return screen
+        // Compare the shape (short side / long side), independent of orientation: a stale callback that still reports the
+        // previous orientation must not keep the capture in the old orientation – the phone display decides the orientation.
+        val cShape = minOf(contentW, contentH).toDouble() / maxOf(contentW, contentH)
+        val sShape = minOf(phoneW, phoneH).toDouble() / maxOf(phoneW, phoneH)
+        if (Math.abs(cShape - sShape) <= 0.03 * sShape) return screen  // whole screen (any absolute size) -> phone size
+        val car = contentW.toDouble() / contentH
+        val longBudget = maxOf(screen[0], screen[1])
+        return if (contentW >= contentH) capture(longBudget, Math.round(longBudget / car).toInt().coerceAtLeast(1), maxLong)
+               else capture(Math.round(longBudget * car).toInt().coerceAtLeast(1), longBudget, maxLong)
+    }
+
     /** Largest [contentW]:[contentH] rectangle that fits inside [boxW]x[boxH] (letterbox / pillarbox). */
     fun fit(boxW: Int, boxH: Int, contentW: Int, contentH: Int): IntArray {
         if (boxW <= 0 || boxH <= 0 || contentW <= 0 || contentH <= 0) return intArrayOf(0, 0)

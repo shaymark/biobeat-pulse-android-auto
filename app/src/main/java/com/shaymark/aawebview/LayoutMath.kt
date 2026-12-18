@@ -19,6 +19,18 @@ object LayoutMath {
     }
 
     /**
+     * 2.41: on a narrow surface (Coolwalk half-screen, e.g. 400..640 px wide) the host's action strip / floating buttons on a
+     * side can take more than [CHROME_MAX_FRACTION] of the width (e.g. 88..160 px of 400..480 px = 18..33%), so the strip
+     * on the right was mistaken for a split-view cut and fullscreen shrank the whole WebView on the right and shifted it.
+     * A side inset that is strip-sized relative to the surface *height* (a strip is about as wide as the surface is tall
+     * divided by ~3) and well under half the width is host chrome, not another app's half.
+     */
+    const val CHROME_SIDE_MAX_WIDTH_FRACTION = 0.36f
+    const val CHROME_SIDE_MAX_HEIGHT_FRACTION = 0.40f
+    fun chromeSide(inset: Int, w: Int, h: Int): Boolean =
+        inset > 0 && w > 0 && h > 0 && inset <= w * CHROME_SIDE_MAX_WIDTH_FRACTION && inset <= h * CHROME_SIDE_MAX_HEIGHT_FRACTION
+
+    /**
      * 2.22: fullscreen fills the area Android Auto really gives the app. With another app in the other half (Coolwalk split
      * view) the host reports a visible/stable area that is only part of the surface, and the rest is covered by that other
      * app, so a picture laid over the whole surface loses elements. Per edge, take the larger inset of the two reported
@@ -31,9 +43,9 @@ object LayoutMath {
             l = maxOf(l, a[0]); t = maxOf(t, a[1]); r = minOf(r, a[2]); b = minOf(b, a[3])
         }
         val limW = w * CHROME_MAX_FRACTION; val limH = h * CHROME_MAX_FRACTION
-        if (l < limW) l = 0
+        if (l < limW || chromeSide(l, w, h)) l = 0
         if (t < limH) t = 0
-        if (w - r < limW) r = w
+        if (w - r < limW || chromeSide(w - r, w, h)) r = w
         if (h - b < limH) b = h
         return if (r > l && b > t) intArrayOf(l, t, r, b) else intArrayOf(0, 0, w, h)
     }

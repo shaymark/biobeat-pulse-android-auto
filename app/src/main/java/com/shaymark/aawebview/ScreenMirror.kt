@@ -48,7 +48,9 @@ import org.json.JSONObject
  *   before getMediaProjection) -> projection + callback registered -> createVirtualDisplay (once per token; later
  *   changes use resize()/setSurface()).
  * Pause (speed lock / overlay hidden): setSurface(null) -> the display stops rendering (saves battery).
- * Rotation: DisplayListener on the phone display -> resize(); single-app capture: onCapturedContentResize (API 34).
+ * Rotation: DisplayListener on the phone display -> resize(); onCapturedContentResize (API 34) -> resize() too.
+ *   2.41: the size is always computed from the phone's real display size (MirrorMath.captureFor); the callback only
+ *   contributes the aspect ratio of a single-app capture, never an absolute size (which could shrink on every rotation).
  * Stop: page smStop(), notification «עצור שיקוף», the system "stop sharing" control, revocation (onStop), the WebView
  *   going away, or no page heartbeat (smState) for 12 s. Everything is released and the page shows «התחל שיקוף».
  *
@@ -77,7 +79,7 @@ object ScreenMirror {
     private var surface: Surface? = null
     private var surfaceAttached = false
     private var capW = 0; private var capH = 0; private var capDpi = 160
-    private var contentW = 0; private var contentH = 0      // single-app capture size (API 34+), 0 = whole screen
+    private var contentW = 0; private var contentH = 0      // last onCapturedContentResize size (API 34+), 0 = none yet; only its aspect is used
     private var paused = false
     private var shown = false
     private var contentHidden = false
@@ -183,7 +185,9 @@ object ScreenMirror {
     private val displayListener = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(displayId: Int) {}
         override fun onDisplayRemoved(displayId: Int) {}
-        override fun onDisplayChanged(displayId: Int) { if (displayId == Display.DEFAULT_DISPLAY && contentW == 0) resize() }
+        // 2.41: always follow the phone display (also after onCapturedContentResize set contentW), so a missed or
+        // stale callback can never leave the capture in the old orientation.
+        override fun onDisplayChanged(displayId: Int) { if (displayId == Display.DEFAULT_DISPLAY) resize() }
     }
 
     @Suppress("DEPRECATION")
@@ -195,9 +199,9 @@ object ScreenMirror {
 
     private fun computeSize() {
         val m = phoneMetrics()
-        val sw = if (contentW > 0) contentW else m.widthPixels
-        val sh = if (contentH > 0) contentH else m.heightPixels
-        val c = MirrorMath.capture(sw, sh)
+        // 2.41: stateless – the phone's real display size decides; the callback size only contributes its aspect ratio
+        // (single-app capture). Never sized from the previous capture or from the callback's absolute size.
+        val c = MirrorMath.captureFor(m.widthPixels, m.heightPixels, contentW, contentH)
         capW = c[0].coerceAtLeast(2); capH = c[1].coerceAtLeast(2)
         capDpi = MirrorMath.dpi(m.densityDpi, maxOf(m.widthPixels, m.heightPixels), maxOf(capW, capH))
     }
