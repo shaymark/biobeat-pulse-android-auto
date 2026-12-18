@@ -172,3 +172,10 @@ body.fs.fschrome .vinfo{padding-top:0}
 
 /* 2.21: מסך מלא אמיתי (html.aafs) – בלי ✕ משלנו; יוצאים בלחיצה כפולה בפינה, «יציאה» של הרכב או «חזרה» */
 html.aafs .fs-exit{display:none!important}
+
+/* 2.40: Android Auto visibleArea safe-area insets – floating fullscreen controls only (the absolutely placed .pbox video is unaffected) */
+.fs-exit{top:calc(1.2vh + var(--aa-top, 0px))}
+html[dir="rtl"] .fs-exit{inset-inline-start:calc(2vw + var(--aa-right, 0px))}
+html[dir="ltr"] .fs-exit{inset-inline-start:calc(2vw + var(--aa-left, 0px))}
+body.fs.fschrome #player{padding-left:var(--aa-left, 0px);padding-right:var(--aa-right, 0px);padding-bottom:var(--aa-bottom, 0px)}
+body.fs.fschrome .wt{margin-top:var(--aa-top, 0px)}

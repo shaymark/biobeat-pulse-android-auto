@@ -77,6 +77,7 @@ class CarWebRenderer(
         if (vd != null && w == width && h == height && d == dpi && presentation != null) {
             // Same size: just re-attach the new surface.
             vd.surface = surface
+            pushSafeInsets(force = true)
             return@runOnMain
         }
         // New or changed size (e.g. Coolwalk dashboard card <-> expanded full screen):
@@ -100,6 +101,7 @@ class CarWebRenderer(
         virtualDisplay = created
         showPresentation(created.display, saved)
         relayout(force = true)   // apply the reported visible/stable area (split view) to the new display
+        pushSafeInsets(force = true)
     }
 
     private fun showPresentation(display: Display, saved: Bundle?) {
@@ -118,12 +120,14 @@ class CarWebRenderer(
         Log.i(TAG, "visibleArea $visibleArea (surface ${width}x$height)")
         this.visibleArea = Rect(visibleArea)
         relayout()
+        pushSafeInsets()   // 2.40: HUD safe-area CSS vars
     }
 
     override fun onStableAreaChanged(stableArea: Rect) = runOnMain {
         Log.i(TAG, "stableArea $stableArea")
         this.stableArea = Rect(stableArea)
         relayout()
+        pushSafeInsets()
     }
 
     /**
@@ -447,8 +451,39 @@ class CarWebRenderer(
         finishDrag()
         fullscreen = on
         relayout(force = true)
+        pushSafeInsets()   // 2.40: insets apply only in fullscreen
         onModeChanged()
     }
+
+    // ---- 2.40: visibleArea safe-area insets for the hub's floating fullscreen HUD (see VisibleAreaInsets) ----
+    private fun arr(r: Rect?) = r?.let { intArrayOf(it.left, it.top, it.right, it.bottom) }
+    /** Current insets; fullscreen uses the larger per-edge inset of visible/stable area (as LayoutMath does). */
+    fun safeInsets(): VisibleAreaInsets.Insets {
+        val v = arr(visibleArea); val st = arr(stableArea)
+        val merged = when {
+            v == null -> st
+            st == null -> v
+            v[2] <= v[0] || v[3] <= v[1] -> st
+            st[2] <= st[0] || st[3] <= st[1] -> v
+            else -> intArrayOf(maxOf(v[0], st[0]), maxOf(v[1], st[1]), minOf(v[2], st[2]), minOf(v[3], st[3]))
+        }
+        return VisibleAreaInsets.compute(width, height, merged, intArrayOf(content.left, content.top, content.right, content.bottom), density, fullscreen)
+    }
+    fun safeInsetsJson(): String = safeInsets().json(fullscreen)
+    /** True when [web] is this car WebView. */
+    fun owns(web: WebView) = presentation?.webView === web
+    private var lastInsetsJs: String? = null
+    /** Set --aa-* on the hub page (trusted CarHub pages only; external sites are never touched). */
+    fun pushSafeInsets(force: Boolean = false) = runOnMain {
+        val wv = webView ?: return@runOnMain
+        if (!MediaSupport.isTrusted(wv.url)) return@runOnMain
+        val code = safeInsets().js()
+        if (!force && code == lastInsetsJs) return@runOnMain
+        lastInsetsJs = code
+        wv.evaluateJavascript(code, null)
+    }
+    /** Page (re)loaded: the new document has no inline vars yet. */
+    fun onPageLoaded(web: WebView) = runOnMain { if (presentation?.webView === web) { lastInsetsJs = null; pushSafeInsets(force = true) } }
 
     fun reload() = runOnMain { webView?.reload() }
 

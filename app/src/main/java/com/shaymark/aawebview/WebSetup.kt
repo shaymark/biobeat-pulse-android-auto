@@ -59,6 +59,7 @@ object WebSetup {
             override fun onPageFinished(view: WebView, url: String?) {
                 urls[view] = url
                 AdBlocker.injectCosmetic(view, url)
+                CarWebRenderer.current?.onPageLoaded(view)   // 2.40: re-apply --aa-* safe-area insets
             }
             override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
                 urls[view] = url

@@ -36,3 +36,13 @@ body.idle .srctag{opacity:0}
   .msg small{font-size:3.8vw}
   .msg .mrow .btn{font-size:4.2vw;min-height:11vw}
 }
+
+/* 2.40: Android Auto visibleArea safe-area insets – only the floating controls move; #cv stays edge-to-edge */
+#bar{top:var(--aa-top, 0px);left:var(--aa-left, 0px);right:var(--aa-right, 0px)}
+.srctag{top:calc(14vh + var(--aa-top, 0px));inset-inline-end:calc(3vw + var(--aa-left, 0px))}
+html[dir="ltr"] .srctag{inset-inline-end:calc(3vw + var(--aa-right, 0px))}
+.styles{bottom:calc(2.4vh + var(--aa-bottom, 0px))}
+@media (max-aspect-ratio:1/1){
+  .srctag{top:calc(17vw + var(--aa-top, 0px))}
+  .styles{bottom:calc(4vw + var(--aa-bottom, 0px))}
+}

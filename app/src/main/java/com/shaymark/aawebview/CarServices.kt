@@ -734,6 +734,13 @@ class CarJsBridge(private val webView: WebView) {
         return CarWebRenderer.current?.setPageFullscreen(webView, on) ?: false
     }
 
+    /** 2.40: current Android Auto safe-area insets in CSS px, JSON {top,left,right,bottom,fs} (zeros outside fullscreen / on the phone). */
+    @JavascriptInterface fun safeInsets(): String {
+        if (!WebSetup.trusted(webView)) return "{"
+        val r = CarWebRenderer.current
+        return if (r != null && r.owns(webView)) r.safeInsetsJson() else "{\"top\":0,\"left\":0,\"right\":0,\"bottom\":0,\"fs\":false}"
+    }
+
     /** 2.21: is the car screen in true fullscreen right now (e.g. kept from the ⛶ action across a page load)? */
     @JavascriptInterface fun aaFsState(): Boolean {
         if (!WebSetup.trusted(webView)) return false

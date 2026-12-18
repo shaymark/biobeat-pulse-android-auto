@@ -160,3 +160,10 @@ html.aafs .fs-exit{display:none!important}
 .sechead .sec{margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .clrbtn{flex:none;background:#3a1d22;color:#fff;border:.3vh solid #6a3038;border-radius:2.2vh;font:inherit;font-size:2.8vh;font-weight:800;padding:.4vh 2.4vh;min-height:max(7.5vh,44px);min-width:44px;cursor:pointer;white-space:nowrap}
 .clrbtn:active{background:#6a3038}
+
+/* 2.40: Android Auto visibleArea safe-area insets – floating fullscreen controls only (the absolutely placed .pbox video is unaffected) */
+.fs-exit{top:calc(1.2vh + var(--aa-top, 0px))}
+html[dir="rtl"] .fs-exit{inset-inline-start:calc(2vw + var(--aa-right, 0px))}
+html[dir="ltr"] .fs-exit{inset-inline-start:calc(2vw + var(--aa-left, 0px))}
+body.fs.fschrome #watch{padding-left:var(--aa-left, 0px);padding-right:var(--aa-right, 0px);padding-bottom:var(--aa-bottom, 0px)}
+body.fs.fschrome .wt{margin-top:var(--aa-top, 0px)}

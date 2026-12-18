@@ -154,3 +154,6 @@ body.fs .pbox{border-radius:0;border:0;height:100vh}
   .listnav{padding:4px 6px}
   .listnav .btn{min-height:34px}
 }
+
+/* 2.40: Android Auto visibleArea safe-area insets – only the fullscreen HUD moves; the video stays edge-to-edge */
+.fs-hud{padding-top:calc(14px + var(--aa-top, 0px));padding-left:calc(18px + var(--aa-left, 0px));padding-right:calc(18px + var(--aa-right, 0px))}

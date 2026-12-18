@@ -72,3 +72,11 @@ body.fs .avp{display:none}
 /* true fullscreen: the panel floats at the bottom and appears / fades with the «מילוי» fab (tap on the picture) */
 body.fs.truefs .avp.fab-show{display:block;position:fixed;left:50%;transform:translateX(-50%);bottom:2.2vh;z-index:80;width:min(92vw,1100px);background:#000d;transition:opacity .5s}
 body.fs.truefs .avp.fab-show.fade{opacity:0;pointer-events:none}
+
+/* 2.40: Android Auto visibleArea safe-area insets – only floating fullscreen buttons/panels move; the mirrored picture stays edge-to-edge.
+   RTL: inset-inline-end is the left side, so it clears --aa-left */
+.fill-fab,.fs-hint{top:calc(2.2vh + var(--aa-top, 0px))}
+.fs-hint{top:calc(3vh + var(--aa-top, 0px))}
+.fill-fab{inset-inline-end:calc(2.4vw + var(--aa-left, 0px))}
+html[dir="ltr"] .fill-fab{inset-inline-end:calc(2.4vw + var(--aa-right, 0px))}
+body.fs.truefs .avp.fab-show{bottom:calc(2.2vh + var(--aa-bottom, 0px))}
