@@ -338,13 +338,14 @@ object Parking {
         main.post {
             runCatching {
                 if (car != null && !PhoneActivity.visible) {
-                    car.startCarApp(Intent(androidx.car.app.CarContext.ACTION_NAVIGATE, Uri.parse("geo:$lat,$lon?q=$lat,$lon(" + Uri.encode("הרכב שלי") + ")")))
+                    NavTarget.startOnCar(car, lat, lon, "הרכב שלי")
                 } else {
                     val maps = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$lat,$lon&travelmode=walking"))
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).setPackage("com.google.android.apps.maps")
-                    val ok = runCatching { ctx.startActivity(maps) }.isSuccess
-                    if (!ok) ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:$lat,$lon?q=$lat,$lon(" + Uri.encode("הרכב שלי") + ")"))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    // 2.43: explicit Google Maps walking directions, else another geo: app – never CarHub itself.
+                    val ok = runCatching { ctx.packageManager.getApplicationInfo("com.google.android.apps.maps", 0).enabled }.getOrDefault(false) &&
+                        runCatching { ctx.startActivity(maps) }.isSuccess
+                    if (!ok) NavTarget.startOnPhone(ctx, lat, lon, "הרכב שלי")
                 }
             }.onFailure { Log.w(TAG, "walk navigation failed", it) }
         }

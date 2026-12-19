@@ -38,6 +38,18 @@
         <intent>
             <action android:name="android.speech.tts.engine.INSTALL_TTS_DATA" />
         </intent>
+        <!-- 2.43: see the installed TTS engines (Samsung) and navigation apps (Waze / Google Maps / any geo: handler) on Android 11+ -->
+        <package android:name="com.samsung.SMT" />
+        <package android:name="com.waze" />
+        <package android:name="com.google.android.apps.maps" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
+        <intent>
+            <action android:name="androidx.car.app.CarAppService" />
+            <category android:name="androidx.car.app.category.NAVIGATION" />
+        </intent>
     </queries>
 
     <application

@@ -208,6 +208,7 @@ object Speech {
     private var tts: TextToSpeech? = null
     private var ready = false
     private var hebrewOk = false
+    /** Utterance waiting for an engine (init or fallback in progress). */
     private var pending: Pair<String, String>? = null
     private var focus: AudioFocusRequest? = null
     val listeners = mutableSetOf<(String, String) -> Unit>()
@@ -217,61 +218,191 @@ object Speech {
         .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
 
-    /** 2.29: engine actually in use (null = the phone's default engine). */
+    /** Engine package actually in use (null only before the first engine reports). */
     private var engineUsed: String? = null
     private var gen = 0
 
+    // ---------------- 2.43: automatic engine fallback ----------------
+    private var candidates: List<String> = emptyList()
+    /** Engines probed in the current init/scan round -> grade. */
+    private val tried = LinkedHashMap<String, TtsEnginePlan.Grade>()
+    private var scanning = false
+    /** Engine to bind once the scan ends without an engine that has installed Hebrew voices. */
+    private var finalPick: String? = null
+    private var settling = false
+    /** The utterance being spoken now (replayed on another engine if this one fails). */
+    private var current: Pair<String, String>? = null
+    /** Runtime: engines that failed for the current utterance. */
+    private val failedRuntime = LinkedHashSet<String>()
+    private var started = false
+    /** Last time a re-scan was started because no installed Hebrew voice was found (rate limit). */
+    private var lastRescan = 0L
+
     fun init(ctx: Context) {
-        if (tts != null) return
-        app = ctx.applicationContext
-        // 2.29: prefer Google's engine (much better Hebrew than most OEM engines); fall back to the default.
-        create(if (googleInstalled()) TtsVoicePlan.GOOGLE_ENGINE else null, true)
+        if (!::app.isInitialized) app = ctx.applicationContext
+        if (tts != null || scanning) return
+        startScan("init")
     }
 
-    fun googleInstalled(): Boolean = runCatching {
-        app.packageManager.getApplicationInfo(TtsVoicePlan.GOOGLE_ENGINE, 0).enabled
+    fun googleInstalled(): Boolean = engineEnabled(TtsVoicePlan.GOOGLE_ENGINE)
+
+    private fun engineEnabled(pkg: String): Boolean = runCatching {
+        app.packageManager.getApplicationInfo(pkg, 0).enabled
     }.getOrDefault(false)
 
-    private fun create(engine: String?, canFallback: Boolean) {
+    /** Installed TTS engines (the manifest <queries> TTS_SERVICE entry makes them visible on Android 11+). */
+    private fun installedEngines(): List<String> = runCatching {
+        val i = Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE)
+        app.packageManager.queryIntentServices(i, 0).mapNotNull { it.serviceInfo?.packageName }
+    }.getOrDefault(emptyList())
+
+    private fun systemDefaultEngine(): String? = runCatching {
+        android.provider.Settings.Secure.getString(app.contentResolver, android.provider.Settings.Secure.TTS_DEFAULT_SYNTH)
+    }.getOrNull()?.takeIf { it.isNotBlank() }
+
+    private fun rebuildCandidates() {
+        val known = (installedEngines() + runCatching { tts?.engines?.map { it.name } ?: emptyList() }.getOrDefault(emptyList())).distinct()
+        val fresh = TtsEnginePlan.candidates(googleInstalled(), systemDefaultEngine(), known)
+        // keep engines already seen (order stable within a round)
+        candidates = (fresh + candidates).distinct()
+    }
+
+    private fun startScan(why: String) {
+        scanning = true; settling = false; finalPick = null
+        tried.clear()
+        rebuildCandidates()
+        val first = candidates.firstOrNull()
+        Diag.log(TAG, "scan ($why) candidates=$candidates")
+        bind(first)
+    }
+
+    private fun bind(engine: String?) {
         val g = ++gen
-        ready = false; hebrewOk = false; engineUsed = engine
-        val listener = TextToSpeech.OnInitListener { st -> main.post { onInit(g, engine, canFallback, st) } }
+        ready = false; hebrewOk = false; started = false
+        runCatching { tts?.shutdown() }
+        tts = null
+        engineUsed = engine
+        val listener = TextToSpeech.OnInitListener { st -> main.post { onInit(g, engine, st) } }
         tts = runCatching {
             if (engine != null) TextToSpeech(app, listener, engine) else TextToSpeech(app, listener)
         }.getOrNull()
-        if (tts == null) main.post { onInit(g, engine, canFallback, TextToSpeech.ERROR) }
+        if (tts == null) main.post { onInit(g, engine, TextToSpeech.ERROR) }
     }
 
-    private fun fallbackToDefault(why: String) {
-        Log.w(TAG, "TTS: Google engine unusable ($why) – using the phone default")
-        runCatching { tts?.shutdown() }
-        tts = null
-        create(null, false)
+    private fun hebrewSupported(t: TextToSpeech): Boolean {
+        val r = runCatching { t.setLanguage(Locale("he", "IL")) }.getOrDefault(TextToSpeech.ERROR)
+        if (r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED && r != TextToSpeech.ERROR) return true
+        return runCatching { t.setLanguage(Locale("iw", "IL")) }.getOrDefault(-2) >= 0
     }
 
-    private fun onInit(g: Int, engine: String?, canFallback: Boolean, st: Int) {
+    private fun installedHebrewCount(): Int = voiceList(force = true).count { TtsVoicePlan.isHebrew(it.lang) && it.installed }
+
+    private fun onInit(g: Int, engine: String?, st: Int) {
         if (g != gen) return   // superseded
-        if (st != TextToSpeech.SUCCESS || tts == null) {
-            if (engine != null && canFallback) fallbackToDefault("init $st") else Log.w(TAG, "TTS init failed $st")
+        val t = tts
+        val actual = engine ?: runCatching { t?.defaultEngine }.getOrNull() ?: systemDefaultEngine() ?: "default"
+        if (engineUsed == null) engineUsed = actual
+        val initOk = st == TextToSpeech.SUCCESS && t != null
+        var supported = false
+        var voices = 0
+        if (initOk) {
+            t!!.setAudioAttributes(attrs)
+            supported = hebrewSupported(t)
+            if (supported) voices = installedHebrewCount()
+        }
+        val grade = TtsEnginePlan.grade(initOk, supported, voices)
+        Diag.log(TAG, "engine $actual init=$st hebrew=$supported installedHebrewVoices=$voices -> $grade")
+
+        if (scanning) {
+            tried[actual] = grade
+            if (engine != null) tried[engine] = grade
+            rebuildCandidates()
+            val d = TtsEnginePlan.decide(candidates, tried, actual, grade)
+            when {
+                d.accept != null && d.accept == actual && grade == TtsEnginePlan.Grade.HEBREW_VOICE -> { scanning = false; activate(actual, true) }
+                d.next != null -> bind(d.next)
+                else -> {
+                    scanning = false
+                    val pick = d.accept
+                    if (pick == null) { activate(actual, false) }
+                    else if (pick == actual) activate(actual, true)
+                    else { settling = true; finalPick = pick; bind(pick) }   // go back to the best engine that supports Hebrew
+                }
+            }
             return
         }
-        val t = tts!!
-        t.setAudioAttributes(attrs)
-        val r = t.setLanguage(Locale("he", "IL"))
-        hebrewOk = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED
-        if (!hebrewOk) hebrewOk = t.setLanguage(Locale("iw", "IL")).let { it >= 0 }
-        if (!hebrewOk && engine != null && canFallback) { fallbackToDefault("no Hebrew"); return }
-        ready = true
-        t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(id: String) { emit(id, "start") }
-            override fun onDone(id: String) { if (!id.endsWith("#more")) { release(); emit(id, "done") } }
-            @Deprecated("Deprecated in Java")
-            override fun onError(id: String) { release(); emit(id.removeSuffix("#more"), "error") }
-            override fun onStop(id: String, interrupted: Boolean) { release(); emit(id.removeSuffix("#more"), "done") }
-        })
-        applyVoicePrefs()   // 2.27: saved Hebrew voice + speed (2.29: else the best Hebrew voice)
-        Log.i(TAG, "TTS ready, engine=${engineUsed ?: "default"}, hebrew=$hebrewOk")
-        pending?.let { speak(it.first, it.second) }; pending = null
+        if (settling) {
+            settling = false
+            activate(actual, grade != TtsEnginePlan.Grade.UNUSABLE)
+            return
+        }
+        // runtime re-bind after a failure
+        if (grade == TtsEnginePlan.Grade.UNUSABLE) {
+            failedRuntime.add(actual)
+            val next = TtsEnginePlan.nextAfterFailure(candidates, failedRuntime)
+            if (next != null) { bind(next); return }
+            activate(actual, false)
+            return
+        }
+        activate(actual, true)
+    }
+
+    /** Engine chosen: become ready and speak whatever is waiting. */
+    private fun activate(engine: String, hebrew: Boolean) {
+        engineUsed = engine
+        hebrewOk = hebrew && tts != null
+        ready = tts != null
+        val t = tts
+        if (t != null) {
+            t.setAudioAttributes(attrs)
+            if (hebrewOk) hebrewSupported(t)
+            t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(id: String) { main.post { if (current?.second == id.removeSuffix("#more")) started = true }; emit(id, "start") }
+                override fun onDone(id: String) { if (!id.endsWith("#more")) { main.post { if (current?.second == id) current = null }; release(); emit(id, "done") } }
+                @Deprecated("Deprecated in Java")
+                override fun onError(id: String) { main.post { onUtteranceError(id) } }
+                override fun onStop(id: String, interrupted: Boolean) { release(); emit(id.removeSuffix("#more"), "done") }
+            })
+            applyVoicePrefs()
+        }
+        Diag.log(TAG, "TTS active engine=$engine hebrew=$hebrewOk")
+        val p = pending
+        pending = null
+        if (p != null) {
+            if (hebrewOk) speakNow(p.first, p.second) else failAll(p.second)
+        }
+    }
+
+    private fun failAll(id: String) {
+        current = null
+        release()
+        emit(id, if (!hebrewOk) "nolang" else "error")
+    }
+
+    private fun onUtteranceError(rawId: String) {
+        val id = rawId.removeSuffix("#more")
+        val cur = current
+        if (cur == null || cur.second != id) { release(); emit(id, "error"); return }
+        Diag.log(TAG, "utterance error on engine $engineUsed")
+        runtimeFallback(cur, "onError")
+    }
+
+    /** Current engine failed: mark it, bind the next candidate and replay the utterance there. */
+    private fun runtimeFallback(utt: Pair<String, String>, why: String) {
+        engineUsed?.let { failedRuntime.add(it) }
+        rebuildCandidates()
+        val next = TtsEnginePlan.nextAfterFailure(candidates, failedRuntime)
+        if (next == null) {
+            Diag.log(TAG, "all engines failed ($why): $failedRuntime")
+            current = null
+            release()
+            emit(utt.second, "error")
+            return
+        }
+        Diag.log(TAG, "fallback ($why) $engineUsed -> $next")
+        pending = utt
+        current = null
+        bind(next)
     }
 
     /** 2.29: open the phone's text-to-speech settings screen (Samsung/AOSP), else general settings. */
@@ -297,24 +428,56 @@ object Speech {
     }
 
     fun speak(text: String, id: String) = main.post {
-        val t = tts
-        if (t == null || !ready) { pending = text to id; return@post }
-        if (!hebrewOk) { emit(id, "nolang"); return@post }
+        if (!::app.isInitialized) return@post
+        failedRuntime.clear()   // a new request: every engine may be tried again
+        if (tts == null && !scanning && !settling) startScan("speak")
+        if (!ready || scanning || settling) { pending = text to id; return@post }
+        // 2.43: the engine has no Hebrew (e.g. voice data removed) -> look for another engine; also re-scan if the user
+        // installed a Hebrew voice after we settled on an engine without one.
+        if (!hebrewOk) {
+            pending = text to id
+            startScan("no Hebrew")
+            return@post
+        }
+        speakNow(text, id)
+    }
+
+    private fun speakNow(text: String, id: String) {
+        val t = tts ?: run { pending = text to id; return }
+        if (!hebrewOk) { failAll(id); return }
         clipGen++; stopPlayer()   // 2.30: a spoken text replaces a playing prayer recording
         requestFocus()
         t.stop()
         applyVoicePrefs()   // 2.27: re-check the saved voice (falls back to the phone default if it disappeared)
+        current = text to id
+        started = false
         // TextToSpeech has a per-call length limit; split long stories at sentence ends.
         val parts = HebrewSpeech.normalize(text).split(Regex("(?<=[.!?])\\s+")).fold(mutableListOf<StringBuilder>()) { acc, s ->
             if (acc.isEmpty() || acc.last().length + s.length > 350) acc.add(StringBuilder(s)) else acc.last().append(' ').append(s); acc
         }
+        var err = false
         parts.forEachIndexed { i, p ->
             val uid = if (i == parts.lastIndex) id else "$id#more"
-            t.speak(p.toString(), if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, uid)
+            val r = t.speak(p.toString(), if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, uid)
+            if (r == TextToSpeech.ERROR) err = true
         }
+        if (err) { Diag.log(TAG, "speak() returned ERROR on $engineUsed"); runtimeFallback(text to id, "speak ERROR"); return }
+        // 2.43: an engine can accept the text and then stay silent (no onStart, no onError). If nothing started after a while,
+        // treat it as a failure and replay on the next engine.
+        val watchGen = gen
+        main.postDelayed({
+            val cur = current
+            if (cur != null && cur.second == id && !started && watchGen == gen && ready) {
+                Diag.log(TAG, "no speech start within START_TIMEOUT_MS on $engineUsed")
+                runCatching { tts?.stop() }
+                runtimeFallback(cur, "silent")
+            }
+        }, START_TIMEOUT_MS)
     }
 
-    fun stop() = main.post { clipGen++; stopPlayer(); tts?.stop(); release() }
+    private val START_TIMEOUT_MS = 6000L
+
+    fun stop() = main.post { pending = null; current = null; clipGen++; stopPlayer(); tts?.stop(); release() }
 
     private fun requestFocus() {
         val am = app.getSystemService(AudioManager::class.java)
@@ -393,14 +556,17 @@ object Speech {
         return f
     }
 
+
     // ---------------- 2.27: «🔊 קול הקראה» ----------------
     private fun prefs() = app.getSharedPreferences("tts", Context.MODE_PRIVATE)
-    private fun voiceList(): List<TtsVoicePlan.V> {
+    private fun voiceList(force: Boolean = false): List<TtsVoicePlan.V> {
         val t = tts ?: return emptyList()
-        if (!ready) return emptyList()
+        if (!ready && !force) return emptyList()
         return runCatching {
             (t.voices ?: emptySet()).map { v ->
-                TtsVoicePlan.V(v.name, v.locale?.language ?: "", v.quality, v.isNetworkConnectionRequired,
+                val loc = v.locale
+                val lang = loc?.language?.takeIf { it.isNotEmpty() } ?: loc?.toLanguageTag() ?: ""
+                TtsVoicePlan.V(v.name, lang, v.quality, v.isNetworkConnectionRequired,
                     !(v.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) ?: false))
             }
         }.getOrDefault(emptyList())
@@ -436,12 +602,18 @@ object Speech {
 
     /** {"ready":b,"hebrew":b,"engine":pkg(in use),"google":b,"googleInstalled":b,"auto":bestVoice,"hq":b,"engineLabel":s,"engines":[{name,label}],"voices":[{name,lang,quality,network,installed}],"voice":saved,"rate":r} */
     fun voicesJson(): String {
+        // 2.43: if the active engine lists no installed Hebrew voice, look again (the user may have installed one, or
+        // another engine may have one). Rate-limited; the Settings page polls while ready=false.
+        if (::app.isInitialized && ready && !scanning && !settling && current == null && installedHebrewCount() == 0) {
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (now - lastRescan > 15_000 || lastRescan == 0L) { lastRescan = now; startScan("settings: no Hebrew voice") }
+        }
         val o = JSONObject()
         val t = tts
-        o.put("ready", ready && t != null)
+        o.put("ready", ready && t != null && !scanning && !settling)
         o.put("hebrew", hebrewOk)
-        if (t != null && ready) {
-            val eng = engineUsed ?: runCatching { t.defaultEngine ?: "" }.getOrDefault("")   // 2.29: the engine really in use
+        if (t != null && ready && !scanning && !settling) {
+            val eng = engineUsed ?: runCatching { t.defaultEngine ?: "" }.getOrDefault("")
             val engines = runCatching { t.engines ?: emptyList() }.getOrDefault(emptyList())
             o.put("engine", eng)
             o.put("google", TtsVoicePlan.isGoogle(eng))
@@ -451,8 +623,12 @@ object Speech {
             val he = TtsVoicePlan.hebrew(all)
             o.put("auto", TtsVoicePlan.best(all)?.name ?: "")
             o.put("hq", TtsVoicePlan.hasGoodLocal(all))
+            val installedHe = he.filter { it.installed }
             o.put("voices", JSONArray().also { a ->
-                he.forEach { v -> a.put(JSONObject().put("name", v.name).put("lang", v.lang).put("quality", v.quality).put("network", v.network).put("installed", v.installed)) }
+                // 2.43: if Hebrew works but the engine lists no installed Hebrew voice, report its Hebrew voices as usable,
+                // so Settings does not claim "no Hebrew voices" while speaking works.
+                val show = if (installedHe.isEmpty() && hebrewOk && he.isNotEmpty()) he.map { it.copy(installed = true) } else he
+                show.forEach { v -> a.put(JSONObject().put("name", v.name).put("lang", v.lang).put("quality", v.quality).put("network", v.network).put("installed", v.installed)) }
             })
         } else { o.put("voices", JSONArray()); o.put("engines", JSONArray()) }
         if (::app.isInitialized) {
@@ -752,15 +928,11 @@ class CarJsBridge(private val webView: WebView) {
         main.post {
             if (!MediaSupport.isTrusted(webView.url)) return@post
             if (lat !in -90.0..90.0 || lon !in -180.0..180.0) return@post
-            val label = Uri.encode(name.take(80))
-            val uri = Uri.parse("geo:$lat,$lon?q=$lat,$lon($label)")
+            // 2.43: always an explicit target (Waze, Google Maps, any other nav app) – never CarHub itself.
             val car = carNav
             runCatching {
-                if (car != null && !PhoneActivity.visible) {
-                    car.startCarApp(Intent(androidx.car.app.CarContext.ACTION_NAVIGATE, uri))
-                } else {
-                    webView.context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }
+                if (car != null && !PhoneActivity.visible) NavTarget.startOnCar(car, lat, lon, name.take(80))
+                else NavTarget.startOnPhone(webView.context, lat, lon, name.take(80))
             }.onFailure { Log.w("CarJsBridge", "navigate failed", it) }
         }
     }

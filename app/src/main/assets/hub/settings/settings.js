@@ -158,7 +158,8 @@
       voices.forEach(function (v, i) {
         opt(v.name, 'קול ' + (i + 1) + (i === autoIdx ? ' · מומלץ' : ''), eng ? 'מנוע: ' + eng : '', v.network ? 'אונליין' : 'אופליין');
       });
-      $('tvNone').classList.toggle('hidden', !(native && info && info.ready && voices.length === 0));
+      // 2.43: if the engine supports Hebrew (info.hebrew) speaking works even when it lists no voice -> don't claim there are none
+      $('tvNone').classList.toggle('hidden', !(native && info && info.ready && voices.length === 0 && info.hebrew === false));
       $('tvNoApp').classList.toggle('hidden', native);
       var st = $('tvState');
       var idx = -1; voices.forEach(function (v, i) { if (v.name === voice) idx = i; });
