@@ -50,6 +50,19 @@
             <action android:name="androidx.car.app.CarAppService" />
             <category android:name="androidx.car.app.category.NAVIGATION" />
         </intent>
+        <!-- 2.45: «נווט» deep links – Waze (waze:// and https://waze.com/ul), Google Maps turn-by-turn, generic https -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="waze" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="google.navigation" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
     </queries>
 
     <application
