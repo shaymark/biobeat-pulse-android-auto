@@ -5,13 +5,20 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.util.Log
+import androidx.car.app.CarToast
 
 /**
- * 2.43: «נווט» – hand a destination to a real navigation app (Waze, Google Maps, any other), NEVER to CarHub itself.
+ * 2.43 / 2.44: «נווט» – hand a destination to a real navigation app (Waze, Google Maps, any other), NEVER to CarHub itself.
  *
- * CarHub's car service declares androidx.car.app.category.NAVIGATION, so an unqualified ACTION_NAVIGATE / geo: intent sent
- * through CarContext.startCarApp can be resolved by Android Auto back to CarHub. Every intent built here names an explicit
- * target package, and CarHub's own package is always excluded.
+ * Why NOT CarContext.startCarApp(ACTION_NAVIGATE):
+ * 1) CarContext.startCarApp throws SecurityException whenever .setPackage() or .setComponent() targets another app
+ *    (official AndroidX CarContext docs), so v2.43's setPackage() calls were all rejected and silently swallowed.
+ * 2) Calling CarContext.startCarApp WITHOUT a package routes ACTION_NAVIGATE to the currently active NAVIGATION car app –
+ *    which is CarHub itself (WebCarAppService must declare androidx.car.app.category.NAVIGATION for NavigationTemplate).
+ *
+ * Therefore we launch the target navigation app directly with an explicit package and its native navigation deep link
+ * (Waze: waze://?ll=lat,lon&navigate=yes, Google Maps: google.navigation:q=lat,lon, others: geo:...), which hands
+ * turn-by-turn navigation straight to Waze / Google Maps on Android Auto and never opens CarHub.
  */
 object NavTarget {
     const val WAZE = "com.waze"
@@ -27,6 +34,32 @@ object NavTarget {
         return out.keys.toList()
     }
 
+    /** Pure URI candidates for [pkg] so unit tests can verify deep-link selection without Android Uri. */
+    fun urisFor(pkg: String, lat: Double, lon: Double, label: String, viewUri: String? = null): List<String> {
+        if (!viewUri.isNullOrBlank()) return listOf(viewUri)
+        val geo = geoUriString(lat, lon, label)
+        return when (pkg) {
+            WAZE -> listOf(
+                "waze://?ll=$lat,$lon&navigate=yes",
+                "https://waze.com/ul?ll=$lat,$lon&navigate=yes",
+                geo,
+            )
+            MAPS -> listOf(
+                "google.navigation:q=$lat,$lon",
+                geo,
+            )
+            else -> listOf(geo)
+        }
+    }
+
+    fun geoUriString(lat: Double, lon: Double, label: String): String {
+        val enc = java.net.URLEncoder.encode(label, "UTF-8").replace("+", "%20")
+        return "geo:$lat,$lon?q=$lat,$lon($enc)"
+    }
+
+    fun geoUri(lat: Double, lon: Double, label: String): Uri =
+        Uri.parse("geo:$lat,$lon?q=$lat,$lon(" + Uri.encode(label) + ")")
+
     /** Packages of apps that can handle [intent], excluding [self]. */
     fun resolve(ctx: Context, intent: Intent, self: String): List<String> = runCatching {
         ctx.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
@@ -37,46 +70,59 @@ object NavTarget {
         ctx.packageManager.getApplicationInfo(pkg, 0).enabled
     }.getOrDefault(false)
 
-    fun geoUri(lat: Double, lon: Double, label: String): Uri =
-        Uri.parse("geo:$lat,$lon?q=$lat,$lon(" + Uri.encode(label) + ")")
+    private fun appLabel(ctx: Context, pkg: String): String = when (pkg) {
+        WAZE -> "Waze"
+        MAPS -> "Google Maps"
+        else -> runCatching {
+            val ai = ctx.packageManager.getApplicationInfo(pkg, 0)
+            ctx.packageManager.getApplicationLabel(ai).toString().ifBlank { pkg }
+        }.getOrDefault(pkg)
+    }
 
-    /**
-     * Target packages in preference order for the car screen: resolved car navigation apps (androidx.car.app.CarAppService +
-     * NAVIGATION category, and ACTION_NAVIGATE geo:), plus Waze / Google Maps when installed, minus CarHub itself.
-     */
-    fun carTargets(ctx: Context, uri: Uri): List<String> {
+    /** All installed navigation targets (geo: handlers, car NAVIGATION services, Waze, Maps) excluding CarHub itself. */
+    fun targets(ctx: Context, uri: Uri): List<String> {
         val self = ctx.packageName
-        val nav = Intent(Intent.ACTION_VIEW, uri).addCategory("androidx.car.app.category.NAVIGATION")
+        val geoApps = resolve(ctx, Intent(Intent.ACTION_VIEW, uri), self)
         val carSvc = Intent("androidx.car.app.CarAppService").addCategory("androidx.car.app.category.NAVIGATION")
-        val svc = runCatching {
+        val svcApps = runCatching {
             ctx.packageManager.queryIntentServices(carSvc, 0).mapNotNull { it.serviceInfo?.packageName }
         }.getOrDefault(emptyList())
-        val found = (resolve(ctx, nav, self) + svc + PREFERRED.filter { installed(ctx, it) })
-        return order(found, self)
+        return order(geoApps + svcApps + PREFERRED.filter { installed(ctx, it) }, self)
     }
 
-    /** Car screen: start the first target that accepts the navigation intent. Returns the package started, or null. */
+    /**
+     * Car screen: launch Waze / Google Maps / another installed navigation app directly via its deep link (NEVER
+     * CarContext.startCarApp with setPackage, which throws SecurityException, and NEVER unqualified ACTION_NAVIGATE,
+     * which loops back to CarHub). Shows a CarToast with the result.
+     */
     fun startOnCar(car: androidx.car.app.CarContext, lat: Double, lon: Double, label: String): String? {
-        val uri = geoUri(lat, lon, label)
-        for (pkg in carTargets(car, uri)) {
-            val i = Intent(androidx.car.app.CarContext.ACTION_NAVIGATE, uri).setPackage(pkg)
-            if (runCatching { car.startCarApp(i) }.isSuccess) { Diag.log("Nav", "car navigate -> $pkg"); return pkg }
-        }
-        Diag.log("Nav", "car navigate: no other navigation app found")
-        return null
+        val pkg = startOnPhone(car, lat, lon, label)
+        val msg = if (pkg != null && pkg != "chooser") "מפעיל ניווט ב־${appLabel(car, pkg)}"
+                  else if (pkg == "chooser") "בחר אפליקציית ניווט"
+                  else "לא נמצאה אפליקציית ניווט אחרת (Waze / Google Maps)"
+        runCatching { CarToast.makeText(car, msg, CarToast.LENGTH_SHORT).show() }
+        Diag.log("Nav", "car navigate -> ${pkg ?: "none"}")
+        return pkg
     }
 
-    /** Phone: explicit Waze / Google Maps / other geo: handler, never CarHub. [viewUri] overrides the geo: URI (e.g. walking directions). */
+    /** Phone & car deep-link launcher: explicit Waze / Google Maps / other geo: handler, never CarHub. */
     fun startOnPhone(ctx: Context, lat: Double, lon: Double, label: String, viewUri: Uri? = null): String? {
         val self = ctx.packageName
-        val uri = viewUri ?: geoUri(lat, lon, label)
-        val targets = order(resolve(ctx, Intent(Intent.ACTION_VIEW, uri), self) + PREFERRED.filter { installed(ctx, it) }, self)
-        for (pkg in targets) {
-            val i = Intent(Intent.ACTION_VIEW, uri).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (runCatching { ctx.startActivity(i) }.isSuccess) return pkg
+        val baseUri = viewUri ?: geoUri(lat, lon, label)
+        val list = targets(ctx, baseUri)
+        for (pkg in list) {
+            for (u in urisFor(pkg, lat, lon, label, viewUri?.toString())) {
+                val i = Intent(Intent.ACTION_VIEW, Uri.parse(u))
+                    .setPackage(pkg)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (runCatching { ctx.startActivity(i) }.isSuccess) {
+                    Diag.log("Nav", "navigate -> $pkg ($u)")
+                    return pkg
+                }
+            }
         }
         // Last resort: a chooser that excludes CarHub (never an unqualified intent, which could land on us).
-        if (targets.isEmpty()) {
+        if (list.isEmpty()) {
             val base = Intent(Intent.ACTION_VIEW, geoUri(lat, lon, label))
             val chooser = Intent.createChooser(base, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             if (android.os.Build.VERSION.SDK_INT >= 24) {
@@ -84,7 +130,7 @@ object NavTarget {
             }
             if (runCatching { ctx.startActivity(chooser) }.isSuccess) return "chooser"
         }
-        Log.w("Nav", "phone navigate: no navigation app")
+        Log.w("Nav", "navigate: no navigation app found")
         return null
     }
 }

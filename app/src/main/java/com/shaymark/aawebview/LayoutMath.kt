@@ -30,6 +30,16 @@ object LayoutMath {
     fun chromeSide(inset: Int, w: Int, h: Int): Boolean =
         inset > 0 && w > 0 && h > 0 && inset <= w * CHROME_SIDE_MAX_WIDTH_FRACTION && inset <= h * CHROME_SIDE_MAX_HEIGHT_FRACTION
 
+    /**
+     * 2.44: on a small car screen (e.g. 800x480, 800x440, 720x400) Android Auto's top ActionStrip (containing the
+     * fullscreen exit button) is ~72..140 px tall = 15..35% of the surface height, which exceeded CHROME_MAX_FRACTION (15%)
+     * and caused fullscreen to start below the top button bar across all tiles. Any vertical edge inset up to 36% of
+     * surface height is host chrome (top ActionStrip / bottom bar), not another split-screen app.
+     */
+    const val CHROME_VERT_MAX_HEIGHT_FRACTION = 0.36f
+    fun chromeVert(inset: Int, h: Int): Boolean =
+        inset > 0 && h > 0 && inset <= h * CHROME_VERT_MAX_HEIGHT_FRACTION
+
     private fun validRect(a: IntArray?, w: Int, h: Int): IntArray? {
         if (a == null || a.size < 4 || a[2] <= a[0] || a[3] <= a[1]) return null
         val l = maxOf(0, a[0]); val t = maxOf(0, a[1]); val r = minOf(w, a[2]); val b = minOf(h, a[3])
@@ -37,9 +47,9 @@ object LayoutMath {
     }
 
     /**
-     * 2.22 / 2.42: fullscreen fills the area Android Auto really gives the app. With another app in the other half (Coolwalk
-     * split view) the host reports a visible/stable area that is only part of the surface, and the rest is covered by that
-     * other app.
+     * 2.22 / 2.42 / 2.44: fullscreen fills the area Android Auto really gives the app. With another app in the other half
+     * (Coolwalk split view) the host reports a visible/stable area that is only part of the surface, and the rest is
+     * covered by that other app.
      *
      * 2.42: in Coolwalk split-screen, visibleArea covers the whole app card (when the strip is hidden/floating) while
      * stableArea also subtracts the ActionStrip inside our card (e.g. on the right edge of a left-half card). Intersecting
@@ -53,7 +63,7 @@ object LayoutMath {
         val s = validRect(stable, w, h)
         val limW = w * CHROME_MAX_FRACTION; val limH = h * CHROME_MAX_FRACTION
         fun sideStrip(d: Int) = d < limW || chromeSide(d, w, h)
-        fun vertStrip(d: Int) = d < limH
+        fun vertStrip(d: Int) = d < limH || chromeVert(d, h)
         var l: Int; var t: Int; var r: Int; var b: Int
         when {
             v != null && s != null -> {

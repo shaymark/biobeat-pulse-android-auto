@@ -138,4 +138,27 @@ class LayoutMathTest {
         assertFalse(LayoutMath.expands(intArrayOf(0, 0, 960, 720), intArrayOf(0, 0, 840, 720)))
         assertFalse(LayoutMath.expands(intArrayOf(0, 0, 960, 720), intArrayOf(0, 0, 960, 720)))
     }
+
+    // ---- 2.44: small car screen (800x480, 800x440, 720x400) top ActionStrip (72..140px = 15..35% of h) ----
+    @Test fun fullscreenSmallScreenTopActionStripSnapsToZero() {
+        for ((sw, sh) in listOf(800 to 480, 800 to 440, 720 to 400)) {
+            for (topBar in listOf(72, 96, 120, 140)) {
+                assertArrayEquals("$sw x $sh topBar $topBar (visible)", intArrayOf(0, 0, sw, sh),
+                    LayoutMath.target(sw, sh, intArrayOf(0, topBar, sw, sh), null, true))
+                assertArrayEquals("$sw x $sh topBar $topBar (stable)", intArrayOf(0, 0, sw, sh),
+                    LayoutMath.target(sw, sh, intArrayOf(0, 0, sw, sh), intArrayOf(0, topBar, sw, sh), true))
+                assertArrayEquals("$sw x $sh topBar $topBar (both)", intArrayOf(0, 0, sw, sh),
+                    LayoutMath.target(sw, sh, intArrayOf(0, topBar, sw, sh), intArrayOf(0, topBar, sw, sh), true))
+            }
+        }
+        // 480x480 half-screen with 72px top strip and 88px right strip fills full 480x480
+        assertArrayEquals(intArrayOf(0, 0, 480, 480),
+            LayoutMath.target(480, 480, intArrayOf(0, 72, 392, 480), null, true))
+        // HUD safe insets still report the top strip so floating buttons stay clear of the exit button
+        val ins = VisibleAreaInsets.compute(800, 480, intArrayOf(0, 110, 800, 480), intArrayOf(0, 0, 800, 480), 1f, true)
+        assertEquals(110f, ins.top); assertEquals(0f, ins.bottom)
+        // Genuine vertical 50% split on a tall portrait screen is still respected (> 36% of height)
+        assertArrayEquals(intArrayOf(0, 512, 768, 1024),
+            LayoutMath.target(768, 1024, intArrayOf(0, 512, 768, 1024), null, true))
+    }
 }

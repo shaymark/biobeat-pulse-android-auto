@@ -1,5 +1,5 @@
-/* 2.39: «⬅️ כפתור «חזרה» במסך מלא» – Settings toggle for the native Android Auto Back button in fullscreen.
-   Stored natively (SharedPreferences), default OFF. Needs the app's AACar.fsBackEnabled / setFsBackEnabled (v2.39+). */
+/* 2.39 / 2.44: «⬅️ כפתור «חזרה» במסך מלא» – Settings toggle for the native Android Auto Back button in fullscreen.
+   Stored natively (SharedPreferences), default ON (since v2.44). Needs the app's AACar.fsBackEnabled / setFsBackEnabled (v2.39+). */
 (function () {
   'use strict';
   var B = window.AACar;
@@ -20,7 +20,7 @@
     if (noApp) noApp.classList.add('hidden');
     sw.disabled = false;
     sw.style.opacity = '';
-    var on = false;
+    var on = true;
     try { on = !!B.fsBackEnabled(); } catch (e) {}
     sw.classList.toggle('on', on);
     sw.setAttribute('aria-checked', on ? 'true' : 'false');
@@ -29,7 +29,7 @@
   }
   sw.addEventListener('click', function () {
     if (!hasNative) return;
-    var cur = false;
+    var cur = true;
     try { cur = !!B.fsBackEnabled(); } catch (e) {}
     try { B.setFsBackEnabled(!cur); } catch (e) {}
     paint();

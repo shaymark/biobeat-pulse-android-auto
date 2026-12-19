@@ -97,8 +97,8 @@ class BackNavTest {
         assertTrue(s.contains("BackNav.apply(webView, WebSetup.START_URL, carScreen = false)"))
     }
 
-    // ---- 2.39: fullscreen Back is a Settings option (default OFF) ----
-    @Test fun fullscreenBackIsOptionalAndDefaultsOff() {
+    // ---- 2.39 / 2.44: fullscreen Back is a Settings option (default ON since 2.44) ----
+    @Test fun fullscreenBackIsOptionalAndDefaultsOn() {
         val s = src("WebScreen.kt")
         val fs = s.substring(s.indexOf("if (renderer.isFullscreen())"), s.indexOf("val reload"))
         // the fullscreen map strip chooses by the stored preference
@@ -106,7 +106,7 @@ class BackNavTest {
         assertTrue("off -> PAN only, as in 2.38", fs.contains("else ActionStrip.Builder().addAction(Action.PAN).build()"))
         assertTrue("fullscreen primary strip stays exit icon only", fs.contains(".setActionStrip(ActionStrip.Builder().addAction(exit).build())"))
         val pref = src("FsBackPref.kt")
-        assertTrue("default OFF", pref.contains("getBoolean(KEY, false)"))
+        assertTrue("default ON", pref.contains("getBoolean(KEY, true)"))
     }
 
     @Test fun fullscreenBackButtonNavigatesBackAndStaysInFullscreen() {
