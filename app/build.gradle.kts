@@ -12,8 +12,8 @@ android {
         applicationId = "com.shaymark.aawebview"
         minSdk = 26
         targetSdk = 35
-        versionCode = 57
-        versionName = "2.46"
+        versionCode = 58
+        versionName = "2.47"
         // The single website this app shows. Change here and rebuild.
         buildConfigField("String", "START_URL", "\"https://car-hub-il.vercel.app\"")
     }

@@ -937,6 +937,17 @@ class CarJsBridge(private val webView: WebView) {
         }
     }
 
+    // ---- 2.47: Virtual Window screensaver (DreamService) preferences ----
+    @JavascriptInterface fun setDreamPrefs(scene: String, showClock: Boolean, autoCycle: Boolean) {
+        if (!WebSetup.trusted(webView)) return
+        DreamPrefs.save(ctx, scene, showClock, autoCycle)
+    }
+
+    @JavascriptInterface fun getDreamPrefs(): String {
+        if (!WebSetup.trusted(webView)) return "{}"
+        return DreamPrefs.toJson(DreamPrefs.load(ctx))
+    }
+
     companion object {
         const val JS_NAME = "AACar"
         private const val UNTRUSTED = """{"ok":false,"error":"untrusted"}"""

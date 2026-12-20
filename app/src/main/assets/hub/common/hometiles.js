@@ -23,6 +23,7 @@
     { id: 'recognize', ic: '📻', name: 'מה מתנגן?' },
     { id: 'karaoke', ic: '🎤', name: 'קריוקי' },
     { id: 'viz', ic: '🌈', name: 'ויזואלייזר' },
+    { id: 'virtualwindow', ic: '🪟', name: 'חלון וירטואלי' },
     { id: 'media', ic: '📀', name: 'מהטלפון' },
     { id: 'youtube', ic: '▶️', name: 'YouTube' },
     { id: 'iptv', ic: '📺', name: 'IPTV' },
