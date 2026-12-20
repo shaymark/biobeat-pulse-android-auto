@@ -58,7 +58,7 @@ object MediaSupport {
 
     // ---- WebView permission prompt (getUserMedia) ----
 
-    class ChromeClient(
+    open class ChromeClient(
         private val ctx: Context,
         private val inCar: Boolean,
         private val onMissing: (String) -> Unit,

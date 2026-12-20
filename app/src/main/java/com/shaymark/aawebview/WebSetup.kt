@@ -21,7 +21,7 @@ object WebSetup {
     fun trusted(webView: WebView): Boolean = MediaSupport.isTrusted(urls[webView])
 
     @SuppressLint("SetJavaScriptEnabled")
-    fun configure(webView: WebView, onPage: ((String?) -> Unit)? = null, chrome: WebChromeClient? = null) {
+    fun configure(webView: WebView, onPage: ((String?) -> Unit)? = null, chrome: WebChromeClient? = null, onFinished: ((WebView, String?) -> Unit)? = null) {
         webView.setBackgroundColor(Color.BLACK)
         val appCtx = webView.context.applicationContext
         HubCache.init(appCtx)   // offline support: disk cache + bundled copy of the hub (2.15)
@@ -60,6 +60,7 @@ object WebSetup {
                 urls[view] = url
                 AdBlocker.injectCosmetic(view, url)
                 CarWebRenderer.current?.onPageLoaded(view)   // 2.40: re-apply --aa-* safe-area insets
+                onFinished?.invoke(view, url)
             }
             override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
                 urls[view] = url
