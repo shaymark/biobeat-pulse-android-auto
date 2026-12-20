@@ -331,288 +331,378 @@ function switchScene(id, persist){
 }
 
 /* ============================================================
-   SCENE 1: AQUARIUM (אקווריום)
+   SCENE 1: AQUARIUM (אקווריום — פוטוריאליסטי)
    ============================================================ */
-var FISH_SPECIES = [
-  { name: 'clown',  body: '#ff6b1a', accent: '#ffffff', fin: '#1e1b4b', stripe: true,  size: 1.0,  speed: 38 },
-  { name: 'btang',  body: '#1d4ed8', accent: '#facc15', fin: '#0f172a', stripe: false, size: 1.15, speed: 46 },
-  { name: 'ytang',  body: '#facc15', accent: '#fef08a', fin: '#ca8a04', stripe: false, size: 1.05, speed: 42 },
-  { name: 'angel',  body: '#e2e8f0', accent: '#0f172a', fin: '#38bdf8', stripe: true,  size: 1.25, speed: 30, tall: true },
-  { name: 'neon',   body: '#06b6d4', accent: '#f43f5e', fin: '#67e8f9', stripe: false, size: 0.65, speed: 56 }
+var AQ_SPECIES = [
+  { key: 'goldfish',   src: 'assets/fish-goldfish.webp',        baseW: 196, speed: 34, amp: 0.088, waveFreq: 4.5, count: 4 },
+  { key: 'calico',     src: 'assets/fish-goldfish-calico.webp', baseW: 200, speed: 37, amp: 0.086, waveFreq: 4.6, count: 3 },
+  { key: 'clownfish',  src: 'assets/fish-clownfish.webp',       baseW: 122, speed: 31, amp: 0.072, waveFreq: 5.2, count: 2 },
+  { key: 'bluetang',   src: 'assets/fish-bluetang.webp',        baseW: 168, speed: 44, amp: 0.068, waveFreq: 4.8, count: 2 },
+  { key: 'yellowtang', src: 'assets/fish-yellowtang.webp',      baseW: 158, speed: 40, amp: 0.066, waveFreq: 4.9, count: 2 },
+  { key: 'discus',     src: 'assets/fish-discus.webp',          baseW: 166, speed: 24, amp: 0.056, waveFreq: 3.9, count: 2 }
 ];
 
-function initAquarium(){
-  var fish = [];
-  for (var i = 0; i < 15; i++) {
-    var sp = FISH_SPECIES[i % FISH_SPECIES.length];
-    var z = rand(0.48, 1.05);
-    var dir = Math.random() < 0.5 ? 1 : -1;
-    fish.push({
-      sp: sp, z: z, dir: dir,
-      x: rand(-60, W + 60),
-      y: rand(H * 0.14, H * 0.78),
-      baseY: 0,
-      vx: sp.speed * z * rand(0.8, 1.25) * dir,
-      phase: rand(0, Math.PI * 2),
-      bobAmp: rand(6, 18) * z,
-      bobFreq: rand(0.5, 1.1),
-      tailFreq: rand(5.5, 9.0)
-    });
-    fish[i].baseY = fish[i].y;
-  }
-  fish.sort(function(a,b){ return a.z - b.z; });
+var AQ_ASSETS = { bg: null, bgReady: false, fish: {}, started: false };
 
-  var kelp = [];
-  for (var k = 0; k < 16; k++) {
-    kelp.push({
-      x: (k + 0.5) * (W / 16) + rand(-24, 24),
-      h: rand(H * 0.22, H * 0.48),
-      segs: 9,
-      w: rand(7, 14),
-      phase: rand(0, Math.PI * 2),
-      speed: rand(0.8, 1.4),
-      hue: rand(135, 168),
-      light: rand(20, 34),
-      back: k % 2 === 0
-    });
-  }
+function preloadAquariumAssets(){
+  if (AQ_ASSETS.started) return;
+  AQ_ASSETS.started = true;
+  var bg = new Image();
+  bg.decoding = 'async';
+  bg.onload = function(){ AQ_ASSETS.bgReady = true; };
+  bg.src = 'assets/aquarium-bg.webp';
+  AQ_ASSETS.bg = bg;
 
-  var bubbles = [];
-  for (var b = 0; b < 46; b++) {
-    bubbles.push({
-      x: rand(0, W), y: rand(0, H),
-      r: rand(2, 8.5),
-      vy: rand(24, 65),
-      wobble: rand(0, Math.PI * 2),
-      wAmp: rand(6, 20)
-    });
+  for (var i = 0; i < AQ_SPECIES.length; i++) {
+    (function(sp){
+      var im = new Image();
+      im.decoding = 'async';
+      im.onload = function(){ AQ_ASSETS.fish[sp.key] = { img: im, ready: true, w: im.naturalWidth, h: im.naturalHeight }; };
+      im.src = sp.src;
+      AQ_ASSETS.fish[sp.key] = { img: im, ready: false, w: 0, h: 0 };
+    })(AQ_SPECIES[i]);
   }
-
-  var beams = [];
-  for (var r = 0; r < 7; r++) {
-    beams.push({
-      x: rand(W * 0.08, W * 0.92),
-      w: rand(W * 0.06, W * 0.14),
-      angle: rand(0.14, 0.28),
-      phase: rand(0, Math.PI * 2),
-      speed: rand(0.25, 0.55)
-    });
-  }
-
-  var corals = [];
-  for (var c = 0; c < 9; c++) {
-    corals.push({
-      x: rand(W * 0.04, W * 0.96),
-      w: rand(36, 90),
-      h: rand(34, 88),
-      color: ['#be185d','#c2410c','#7e22ce','#0f766e','#b45309'][c % 5]
-    });
-  }
-
-  state = { _inited: true, fish: fish, kelp: kelp, bubbles: bubbles, beams: beams, corals: corals, t: 0 };
 }
 
-function drawFish(f, t){
-  var s = 26 * f.sp.size * f.z;
-  var tail = Math.sin(t * f.tailFreq + f.phase) * 0.36;
+function initAquarium(){
+  preloadAquariumAssets();
+
+  var fish = [];
+  var depthLanes = [
+    0.50, 0.56, 0.62, 0.67, 0.72,
+    0.76, 0.80, 0.84, 0.88, 0.92,
+    0.96, 1.00, 1.04, 1.08, 0.60
+  ];
+  var idx = 0;
+  for (var s = 0; s < AQ_SPECIES.length; s++) {
+    var sp = AQ_SPECIES[s];
+    for (var n = 0; n < sp.count; n++) {
+      var z = depthLanes[idx % depthLanes.length] + rand(-0.025, 0.025);
+      z = clamp(z, 0.46, 1.10);
+      var dir = (idx % 2 === 0) ? 1 : -1;
+      var cruise = sp.speed * (0.55 + z * 0.55) * rand(0.85, 1.18);
+      var yMin = H * 0.14;
+      var yMax = H * 0.74;
+      var y = rand(yMin, yMax);
+      // Spread initial X across viewport so opening frame looks balanced and natural
+      var x = ((idx + 0.5) / 15) * W * 0.86 + W * 0.07 + rand(-35, 35);
+      fish.push({
+        sp: sp,
+        z: z,
+        layer: z < 0.68 ? 0 : (z < 0.88 ? 1 : 2),
+        x: x,
+        y: y,
+        targetY: y,
+        vx: cruise * dir,
+        vy: 0,
+        cruise: cruise,
+        dir: dir,
+        facing: dir,
+        pitch: 0,
+        swimPhase: rand(0, Math.PI * 2),
+        glidePhase: rand(0, Math.PI * 2),
+        turnCooldown: rand(4, 14),
+        retargetTimer: rand(2, 6)
+      });
+      idx++;
+    }
+  }
+  fish.sort(function(a, b){ return a.z - b.z; });
+
+  // Subtle top caustic light shafts
+  var beams = [];
+  for (var r = 0; r < 6; r++) {
+    beams.push({
+      x: W * (0.14 + r * 0.145) + rand(-30, 30),
+      w: rand(W * 0.045, W * 0.095),
+      angle: rand(-0.18, 0.22),
+      phase: rand(0, Math.PI * 2),
+      speed: rand(0.28, 0.55)
+    });
+  }
+
+  // Realistic glass-like rising bubbles (mostly rising from rocks/plants on left & right)
+  var bubbles = [];
+  for (var b = 0; b < 38; b++) {
+    var side = b % 5;
+    var bx = side < 2 ? rand(W * 0.04, W * 0.26) : (side < 4 ? rand(W * 0.72, W * 0.96) : rand(W * 0.28, W * 0.70));
+    bubbles.push({
+      x: bx,
+      y: rand(0, H),
+      r: rand(1.6, 6.2),
+      vy: rand(22, 58),
+      wobble: rand(0, Math.PI * 2),
+      wAmp: rand(4, 14),
+      wSpeed: rand(1.2, 2.3),
+      alpha: rand(0.32, 0.72)
+    });
+  }
+
+  // Tiny drifting underwater plankton / sunlit dust motes
+  var motes = [];
+  for (var m = 0; m < 44; m++) {
+    motes.push({
+      x: rand(0, W),
+      y: rand(H * 0.05, H * 0.90),
+      r: rand(0.7, 2.0),
+      vx: rand(-6, 9),
+      vy: rand(-4, 4),
+      phase: rand(0, Math.PI * 2),
+      alpha: rand(0.12, 0.34)
+    });
+  }
+
+  state = { _inited: true, fish: fish, beams: beams, bubbles: bubbles, motes: motes, t: 0 };
+}
+
+function drawCoverBackdrop(img, t){
+  var iw = img.naturalWidth || 1920;
+  var ih = img.naturalHeight || 1080;
+  // Subtle slow underwater breathing & drift
+  var breath = 1.028 + Math.sin(t * 0.16) * 0.007;
+  var scale = Math.max(W / iw, H / ih) * breath;
+  var dw = iw * scale;
+  var dh = ih * scale;
+  var dx = (W - dw) * 0.5 + Math.sin(t * 0.11) * 6;
+  var dy = (H - dh) * 0.5 + Math.cos(t * 0.09) * 3;
+  ctx.drawImage(img, dx, dy, dw, dh);
+}
+
+function drawRealFish(f){
+  var entry = AQ_ASSETS.fish[f.sp.key];
+  if (!entry || !entry.ready || !entry.w || !entry.h) return;
+
+  var scaleUnit = Math.min(W, H) / 720;
+  var drawW = f.sp.baseW * f.z * scaleUnit;
+  var drawH = drawW * (entry.h / entry.w);
+
+  // Smooth foreshortening during turns (facing eases smoothly between -1 and +1)
+  var sx = f.facing;
+  if (Math.abs(sx) < 0.16) sx = sx >= 0 ? 0.16 : -0.16;
+
   ctx.save();
   ctx.translate(f.x, f.y);
-  ctx.scale(f.dir, 1);
-  ctx.globalAlpha = clamp(0.55 + f.z * 0.45, 0, 1);
+  ctx.rotate(f.pitch * (f.facing >= 0 ? 1 : -1));
+  ctx.scale(sx, 1);
 
-  // Tail fin
-  ctx.fillStyle = f.sp.accent;
-  ctx.beginPath();
-  ctx.moveTo(-s * 0.72, 0);
-  ctx.quadraticCurveTo(-s * 1.15, -s * (0.48 + tail), -s * 1.38, -s * (0.52 + tail));
-  ctx.quadraticCurveTo(-s * 1.12, 0, -s * 1.38, s * (0.52 - tail));
-  ctx.quadraticCurveTo(-s * 1.15, s * (0.48 - tail), -s * 0.72, 0);
-  ctx.fill();
+  // Subtle depth opacity for far-background fish
+  ctx.globalAlpha = clamp(0.74 + (f.z - 0.46) * 0.44, 0.72, 1.0);
 
-  // Dorsal & ventral fins
-  var hMul = f.sp.tall ? 0.95 : 0.55;
-  ctx.fillStyle = f.sp.fin;
-  ctx.beginPath();
-  ctx.moveTo(-s * 0.35, -s * hMul * 0.7);
-  ctx.quadraticCurveTo(-s * 0.05, -s * hMul * 1.45, s * 0.35, -s * hMul * 0.6);
-  ctx.closePath();
-  ctx.fill();
+  // Travelling sine-wave undulation using 28 vertical slices from tail (u=1) to snout (u=0)
+  // All sprites face RIGHT: x = 0 is tail tip, x = sw is snout.
+  var slices = 28;
+  var sw = entry.w;
+  var sh = entry.h;
+  var srcStep = sw / slices;
+  var dstStep = drawW / slices;
+  var maxAmp = drawH * f.sp.amp;
+  var waveFreq = f.sp.waveFreq;
+  var phase = f.swimPhase;
+  var halfW = drawW * 0.5;
+  var halfH = drawH * 0.5;
 
-  // Body
-  ctx.fillStyle = f.sp.body;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, s * 0.9, s * hMul, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Stripes or accent band
-  if (f.sp.stripe) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(0, 0, s * 0.9, s * hMul, 0, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.fillStyle = f.sp.accent;
-    ctx.fillRect(-s * 0.42, -s, s * 0.19, s * 2);
-    ctx.fillRect(s * 0.12, -s, s * 0.2, s * 2);
-    ctx.restore();
-  } else if (f.sp.name === 'neon') {
-    ctx.fillStyle = f.sp.accent;
-    ctx.fillRect(-s * 0.75, 0, s * 0.7, s * 0.24);
+  for (var i = 0; i < slices; i++) {
+    // u = 0 at snout (i = slices-1), u = 1 at tail tip (i = 0)
+    var u = 1 - (i + 0.5) / slices;
+    // Head stays steady; body and flowing tail undulate smoothly
+    var env = Math.pow(u, 1.75);
+    var offsetY = Math.sin(phase - u * waveFreq) * maxAmp * env;
+    var offsetX = -Math.abs(offsetY) * 0.08;
+    var sx0 = i * srcStep;
+    var dx0 = -halfW + i * dstStep + offsetX;
+    // Slight 0.8px overlap prevents hairline seams at any DPR
+    ctx.drawImage(
+      entry.img,
+      sx0, 0, srcStep + 0.5, sh,
+      dx0, -halfH + offsetY, dstStep + 0.85, drawH
+    );
   }
-
-  // Subtle top highlight
-  ctx.fillStyle = 'rgba(255,255,255,0.22)';
-  ctx.beginPath();
-  ctx.ellipse(s * 0.08, -s * hMul * 0.34, s * 0.52, s * hMul * 0.22, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Eye
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.arc(s * 0.48, -s * hMul * 0.18, s * 0.16, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#090d16';
-  ctx.beginPath();
-  ctx.arc(s * 0.52, -s * hMul * 0.18, s * 0.09, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.arc(s * 0.54, -s * hMul * 0.22, s * 0.035, 0, Math.PI * 2);
-  ctx.fill();
 
   ctx.restore();
 }
 
-function drawKelp(k, t){
-  ctx.save();
-  ctx.strokeStyle = 'hsl(' + k.hue + ',52%,' + k.light + '%)';
-  ctx.lineWidth = k.w;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  var bx = k.x, by = H + 8;
-  ctx.moveTo(bx, by);
-  var segH = k.h / k.segs;
-  for (var s = 1; s <= k.segs; s++) {
-    var frac = s / k.segs;
-    var sway = Math.sin(t * k.speed + k.phase + s * 0.55) * (22 * frac * frac);
-    ctx.lineTo(bx + sway, by - segH * s);
+function updateAquariumFish(dt, t){
+  var fish = state.fish;
+  var yMin = H * 0.13;
+  var yMax = H * 0.75;
+  var marginX = Math.max(110, W * 0.09);
+
+  for (var i = 0; i < fish.length; i++) {
+    var f = fish[i];
+    f.turnCooldown -= dt;
+    f.retargetTimer -= dt;
+
+    if (f.retargetTimer <= 0) {
+      f.retargetTimer = rand(3.0, 7.5);
+      // Gentle schooling pull toward a nearby same-species fish
+      var schoolY = null;
+      for (var j = 0; j < fish.length; j++) {
+        if (i === j || fish[j].sp.key !== f.sp.key) continue;
+        if (Math.abs(fish[j].x - f.x) < W * 0.35) {
+          schoolY = fish[j].y + rand(-55, 55);
+          break;
+        }
+      }
+      f.targetY = clamp(schoolY !== null ? schoolY : rand(yMin, yMax), yMin, yMax);
+    }
+
+    // Smooth natural turning near viewport edges (or occasional organic mid-tank turn)
+    var wantDir = f.dir;
+    if (f.x > W - marginX && f.dir > 0) {
+      wantDir = -1;
+      f.turnCooldown = rand(6, 14);
+    } else if (f.x < marginX && f.dir < 0) {
+      wantDir = 1;
+      f.turnCooldown = rand(6, 14);
+    } else if (f.turnCooldown <= 0 && f.x > W * 0.22 && f.x < W * 0.78) {
+      if (Math.random() < 0.38) wantDir = -f.dir;
+      f.turnCooldown = rand(7, 16);
+    }
+    f.dir = wantDir;
+
+    // Natural burst-and-glide horizontal speed
+    var glide = 1 + 0.18 * Math.sin(t * 0.55 + f.glidePhase);
+    var targetVx = f.dir * f.cruise * glide;
+    f.vx += (targetVx - f.vx) * Math.min(1, dt * 1.9);
+
+    // Smooth horizontal facing flip (creates subtle 3D foreshortened turn)
+    f.facing += (f.dir - f.facing) * Math.min(1, dt * 4.2);
+
+    // Gentle vertical drift toward targetY + subtle wave bob
+    var dyErr = f.targetY - f.y;
+    var targetVy = clamp(dyErr * 0.45, -24 * f.z, 24 * f.z) + Math.sin(t * 0.8 + f.glidePhase) * 4.5 * f.z;
+    f.vy += (targetVy - f.vy) * Math.min(1, dt * 1.6);
+
+    f.x += f.vx * dt;
+    f.y = clamp(f.y + f.vy * dt, yMin * 0.85, yMax * 1.04);
+
+    // Natural swimming pitch angle
+    var targetPitch = clamp(Math.atan2(f.vy, Math.max(28, Math.abs(f.vx))) * 0.52, -0.20, 0.20);
+    f.pitch += (targetPitch - f.pitch) * Math.min(1, dt * 3.0);
+
+    // Speed-coupled tail undulation phase
+    var speedRatio = Math.abs(f.vx) / Math.max(12, f.cruise);
+    f.swimPhase += dt * (3.6 + speedRatio * 3.8);
   }
-  ctx.stroke();
-  ctx.restore();
 }
 
 function renderAquarium(dt){
   state.t += dt;
   var t = state.t;
 
-  // Ocean gradient
-  var bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#0ea5c6');
-  bg.addColorStop(0.18, '#075985');
-  bg.addColorStop(0.58, '#042f54');
-  bg.addColorStop(1, '#021329');
-  ctx.fillStyle = bg;
+  // 1. Photorealistic Aquarium Backdrop (with graceful underwater gradient fallback while loading)
+  if (AQ_ASSETS.bgReady && AQ_ASSETS.bg) {
+    drawCoverBackdrop(AQ_ASSETS.bg, t);
+  } else {
+    var bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0ea5c6');
+    bg.addColorStop(0.28, '#075985');
+    bg.addColorStop(0.70, '#042f54');
+    bg.addColorStop(1, '#031d36');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // 2. Update all living fish physics
+  updateAquariumFish(dt, t);
+
+  // 3. Back-layer fish (distant)
+  for (var i = 0; i < state.fish.length; i++) {
+    if (state.fish[i].layer === 0) drawRealFish(state.fish[i]);
+  }
+
+  // 4. Subtle underwater atmospheric blue-teal depth veil between distant and mid/front fish
+  var veil = ctx.createLinearGradient(0, 0, 0, H);
+  veil.addColorStop(0, 'rgba(14, 145, 190, 0.08)');
+  veil.addColorStop(0.55, 'rgba(6, 92, 136, 0.11)');
+  veil.addColorStop(1, 'rgba(4, 52, 84, 0.07)');
+  ctx.fillStyle = veil;
   ctx.fillRect(0, 0, W, H);
 
-  // Shimmering water surface wave
-  ctx.save();
-  var surf = ctx.createLinearGradient(0, 0, 0, H * 0.12);
-  surf.addColorStop(0, 'rgba(186,230,253,0.45)');
-  surf.addColorStop(1, 'rgba(186,230,253,0)');
-  ctx.fillStyle = surf;
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  for (var x = 0; x <= W; x += 32) {
-    var wy = 18 + Math.sin(x * 0.012 + t * 1.4) * 7 + Math.cos(x * 0.025 - t * 0.9) * 4;
-    ctx.lineTo(x, wy);
+  // 5. Mid-layer fish
+  for (var j = 0; j < state.fish.length; j++) {
+    if (state.fish[j].layer === 1) drawRealFish(state.fish[j]);
   }
-  ctx.lineTo(W, H * 0.12); ctx.lineTo(0, H * 0.12); ctx.closePath();
-  ctx.fill();
-  ctx.restore();
 
-  // Volumetric sunbeams
+  // 6. Soft animated underwater caustic sunbeams
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (var r = 0; r < state.beams.length; r++) {
     var bm = state.beams[r];
-    var alpha = 0.045 + 0.03 * Math.sin(t * bm.speed + bm.phase);
-    var bx = bm.x + Math.sin(t * 0.2 + bm.phase) * 30;
-    var g = ctx.createLinearGradient(bx, 0, bx + H * bm.angle, H * 0.85);
-    g.addColorStop(0, 'rgba(165,243,252,' + (alpha * 1.8).toFixed(3) + ')');
-    g.addColorStop(0.65, 'rgba(56,189,248,' + alpha.toFixed(3) + ')');
+    var alpha = 0.022 + 0.018 * Math.sin(t * bm.speed + bm.phase);
+    var bx = bm.x + Math.sin(t * 0.22 + bm.phase) * 26;
+    var g = ctx.createLinearGradient(bx, 0, bx + H * bm.angle, H * 0.82);
+    g.addColorStop(0, 'rgba(186,246,255,' + (alpha * 1.9).toFixed(3) + ')');
+    g.addColorStop(0.55, 'rgba(103,220,250,' + alpha.toFixed(3) + ')');
     g.addColorStop(1, 'rgba(56,189,248,0)');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.moveTo(bx - bm.w * 0.4, 0);
-    ctx.lineTo(bx + bm.w * 0.4, 0);
-    ctx.lineTo(bx + H * bm.angle + bm.w * 1.1, H * 0.9);
-    ctx.lineTo(bx + H * bm.angle - bm.w * 0.7, H * 0.9);
+    ctx.moveTo(bx - bm.w * 0.35, 0);
+    ctx.lineTo(bx + bm.w * 0.35, 0);
+    ctx.lineTo(bx + H * bm.angle + bm.w * 1.15, H * 0.86);
+    ctx.lineTo(bx + H * bm.angle - bm.w * 0.75, H * 0.86);
     ctx.closePath();
     ctx.fill();
   }
   ctx.restore();
 
-  // Back kelp
-  for (var k = 0; k < state.kelp.length; k++) if (state.kelp[k].back) drawKelp(state.kelp[k], t);
-
-  // Back fish
-  for (var i = 0; i < state.fish.length; i++) {
-    var f = state.fish[i];
-    f.x += f.vx * dt;
-    f.y = f.baseY + Math.sin(t * f.bobFreq + f.phase) * f.bobAmp;
-    if (f.dir > 0 && f.x > W + 90) { f.x = -90; f.baseY = rand(H * 0.14, H * 0.78); }
-    if (f.dir < 0 && f.x < -90) { f.x = W + 90; f.baseY = rand(H * 0.14, H * 0.78); }
-    if (f.z < 0.75) drawFish(f, t);
+  // 7. Front-layer fish (closest, full crisp photographic clarity)
+  for (var k = 0; k < state.fish.length; k++) {
+    if (state.fish[k].layer === 2) drawRealFish(state.fish[k]);
   }
 
-  // Seabed sand + corals
-  var sand = ctx.createLinearGradient(0, H * 0.84, 0, H);
-  sand.addColorStop(0, '#0c3b52');
-  sand.addColorStop(0.5, '#09283b');
-  sand.addColorStop(1, '#051826');
-  ctx.fillStyle = sand;
-  ctx.beginPath();
-  ctx.moveTo(0, H);
-  for (var sx = 0; sx <= W; sx += 40) {
-    ctx.lineTo(sx, H * 0.91 + Math.sin(sx * 0.006) * 14 + Math.cos(sx * 0.015) * 6);
-  }
-  ctx.lineTo(W, H); ctx.closePath();
-  ctx.fill();
-
-  for (var c = 0; c < state.corals.length; c++) {
-    var cr = state.corals[c];
-    ctx.fillStyle = cr.color;
-    ctx.globalAlpha = 0.62;
+  // 8. Tiny drifting sunlit underwater motes / plankton
+  ctx.save();
+  for (var m = 0; m < state.motes.length; m++) {
+    var mt = state.motes[m];
+    mt.x += (mt.vx + Math.sin(t * 0.4 + mt.phase) * 3) * dt;
+    mt.y += (mt.vy + Math.cos(t * 0.35 + mt.phase) * 2) * dt;
+    if (mt.x < -10) mt.x = W + 10;
+    if (mt.x > W + 10) mt.x = -10;
+    if (mt.y < 0) mt.y = H * 0.9;
+    if (mt.y > H) mt.y = H * 0.08;
+    var ma = mt.alpha * (0.65 + 0.35 * Math.sin(t * 1.4 + mt.phase));
+    ctx.fillStyle = 'rgba(214,248,255,' + ma.toFixed(3) + ')';
     ctx.beginPath();
-    ctx.arc(cr.x, H * 0.93, cr.w * 0.42, Math.PI, 0);
-    ctx.arc(cr.x - cr.w * 0.25, H * 0.94, cr.w * 0.28, Math.PI, 0);
-    ctx.arc(cr.x + cr.w * 0.26, H * 0.94, cr.w * 0.3, Math.PI, 0);
+    ctx.arc(mt.x, mt.y, mt.r, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.globalAlpha = 1;
+  ctx.restore();
 
-  // Front fish
-  for (var j = 0; j < state.fish.length; j++) if (state.fish[j].z >= 0.75) drawFish(state.fish[j], t);
-
-  // Front kelp
-  for (var k2 = 0; k2 < state.kelp.length; k2++) if (!state.kelp[k2].back) drawKelp(state.kelp[k2], t);
-
-  // Rising bubbles
+  // 9. Realistic glass-like translucent rising bubbles with specular highlights
+  ctx.save();
   for (var b = 0; b < state.bubbles.length; b++) {
     var bb = state.bubbles[b];
     bb.y -= bb.vy * dt;
-    if (bb.y < -15) { bb.y = H + rand(5, 40); bb.x = rand(0, W); }
-    var bx2 = bb.x + Math.sin(t * 1.8 + bb.wobble) * bb.wAmp;
-    ctx.strokeStyle = 'rgba(224,242,254,0.48)';
-    ctx.fillStyle = 'rgba(186,230,253,0.14)';
-    ctx.lineWidth = 1.2;
+    if (bb.y < -14) {
+      bb.y = H + rand(6, 36);
+      var sPick = b % 5;
+      bb.x = sPick < 2 ? rand(W * 0.04, W * 0.26) : (sPick < 4 ? rand(W * 0.72, W * 0.96) : rand(W * 0.28, W * 0.70));
+    }
+    var bx2 = bb.x + Math.sin(t * bb.wSpeed + bb.wobble) * bb.wAmp;
+    var br = bb.r;
+    // Soft radial glass body
+    var bgGrad = ctx.createRadialGradient(bx2 - br * 0.3, bb.y - br * 0.3, br * 0.1, bx2, bb.y, br);
+    bgGrad.addColorStop(0, 'rgba(255,255,255,' + (bb.alpha * 0.48).toFixed(3) + ')');
+    bgGrad.addColorStop(0.65, 'rgba(186,236,255,' + (bb.alpha * 0.16).toFixed(3) + ')');
+    bgGrad.addColorStop(1, 'rgba(224,248,255,' + (bb.alpha * 0.52).toFixed(3) + ')');
+    ctx.fillStyle = bgGrad;
     ctx.beginPath();
-    ctx.arc(bx2, bb.y, bb.r, 0, Math.PI * 2);
-    ctx.fill(); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.arc(bx2, bb.y, br, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp rim
+    ctx.strokeStyle = 'rgba(230,248,255,' + (bb.alpha * 0.62).toFixed(3) + ')';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+
+    // Specular catchlight
+    ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.92, bb.alpha + 0.25).toFixed(3) + ')';
     ctx.beginPath();
-    ctx.arc(bx2 - bb.r * 0.32, bb.y - bb.r * 0.32, bb.r * 0.24, 0, Math.PI * 2);
+    ctx.arc(bx2 - br * 0.32, bb.y - br * 0.32, Math.max(0.7, br * 0.23), 0, Math.PI * 2);
     ctx.fill();
   }
+  ctx.restore();
 }
 
 /* ============================================================
