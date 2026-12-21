@@ -849,6 +849,40 @@ class CarJsBridge(private val webView: WebView) {
     }
     @JavascriptInterface fun cancelClip() { MicClip.cancel() }
 
+    // ---- 2.49 «טלפון» speed-dial: one-tap call on the phone display (CALL_PHONE is on demand) ----
+    /** {"call":bool,"perm":"granted"|"denied","asked":bool,"ver":"2.49","sdk":N} */
+    @JavascriptInterface fun callAccess(): String =
+        if (WebSetup.trusted(webView)) PhoneCall.accessJson(ctx) else "{}"
+
+    /** Phone screen + Android's CALL_PHONE dialog (or the app settings after a permanent refusal). Returns the grant state. */
+    @JavascriptInterface fun requestCallAccess(): String {
+        if (!WebSetup.trusted(webView)) return UNTRUSTED
+        val latch = java.util.concurrent.CountDownLatch(1)
+        main.post {
+            if (MediaSupport.isTrusted(webView.url)) PhoneCall.requestAccess(ctx)
+            latch.countDown()
+        }
+        if (!latch.await(3, java.util.concurrent.TimeUnit.SECONDS)) Log.w("CarJsBridge", "requestCallAccess timed out")
+        return if (WebSetup.trusted(webView)) PhoneCall.accessJson(ctx) else UNTRUSTED
+    }
+
+    /**
+     * Sanitize [phone] and place the call. CALL_PHONE granted -> ACTION_CALL on the phone display + «מחייג...».
+     * Otherwise ACTION_DIAL on the phone display and the CALL_PHONE permission flow.
+     * {"ok":true,"how":"call","perm":"granted"} | {"ok":true,"how":"dial","perm":"denied"} | {"ok":false,"error":"bad-number"}.
+     */
+    @JavascriptInterface fun callNumber(phone: String?): String {
+        if (!WebSetup.trusted(webView)) return UNTRUSTED
+        val latch = java.util.concurrent.CountDownLatch(1)
+        var res = """{"ok":false,"error":"fail"}"""
+        main.post {
+            res = if (!MediaSupport.isTrusted(webView.url)) UNTRUSTED else PhoneCall.place(ctx, phone, carNav)
+            latch.countDown()
+        }
+        if (!latch.await(3, java.util.concurrent.TimeUnit.SECONDS)) Log.w("CarJsBridge", "callNumber timed out")
+        return res
+    }
+
     // ---- 2.35 «🌈 ויזואלייזר» tile (/viz/): live audio frames (Visualizer on the output mix, or the microphone) ----
     /** 'media' | 'mic' -> {ok, src} | {ok:false, error:'permission'|'bad-src'}. Frames: window.__aaViz(f, w, rate, src); status: __aaVizSt. */
     @JavascriptInterface fun vizStart(src: String): String = if (WebSetup.trusted(webView)) { Viz.init(ctx); Viz.start(ctx, src) } else UNTRUSTED

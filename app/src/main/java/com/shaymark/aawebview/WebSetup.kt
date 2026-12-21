@@ -48,9 +48,15 @@ object WebSetup {
         webView.isHorizontalScrollBarEnabled = false
         webView.webViewClient = object : WebViewClient() {
             // Keep every http(s) navigation inside this single view.
+            // tel: on a trusted CarHub page places a call (or opens the dialer) instead of being dropped.
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                val scheme = request.url.scheme ?: return true
-                return !(scheme == "http" || scheme == "https")
+                val scheme = request.url.scheme?.lowercase(java.util.Locale.US) ?: return true
+                if (scheme == "http" || scheme == "https") return false
+                if (scheme == "tel" && request.isForMainFrame && trusted(view)) {
+                    val raw = PhoneCall.rawFromTelParts(request.url.schemeSpecificPart, request.url.fragment)
+                    PhoneCall.place(view.context, raw, CarJsBridge.carNav)
+                }
+                return true
             }
             override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
                 urls[view] = url

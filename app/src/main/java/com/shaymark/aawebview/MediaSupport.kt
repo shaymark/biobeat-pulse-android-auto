@@ -48,6 +48,7 @@ object MediaSupport {
         if (Build.VERSION.SDK_INT >= 31) add(Manifest.permission.BLUETOOTH_CONNECT)
         if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
         addAll(Geo.permissions())
+        // Direct calling is on demand (PhoneCall), never here: a missing grant must not block startup.
     }
 
     fun has(ctx: Context, p: String) = ctx.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
