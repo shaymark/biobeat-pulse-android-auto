@@ -20,6 +20,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <!-- 2.31 «טיימר מרחק»: alert vibration at 0 -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- 2.49 «טלפון» speed-dial: one-tap call. Asked on the phone when the tile is used, not at startup. -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
     <!-- «שיקוף מסך» tile: MediaProjection needs a foreground service of type mediaProjection (Android 14+) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <!-- «מהטלפון» tile: music and videos stored on the phone (MediaStore) -->
@@ -36,6 +38,8 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
     <uses-feature android:name="android.hardware.screen.landscape" android:required="false" />
+    <!-- CALL_PHONE must not make telephony required: the same APK still installs on Android TV and Wi-Fi tablets. -->
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <queries>
         <intent>
@@ -70,6 +74,15 @@
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
+        </intent>
+        <!-- 2.49: «טלפון» – dialer / direct-call handlers visible to the app on Android 11+ -->
+        <intent>
+            <action android:name="android.intent.action.CALL" />
+            <data android:scheme="tel" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+            <data android:scheme="tel" />
         </intent>
     </queries>
 
