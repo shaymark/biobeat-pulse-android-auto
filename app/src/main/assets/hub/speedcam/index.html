@@ -1,0 +1,38 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>מצלמות מהירות</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/foodmap/vendor/leaflet.css"><link rel="stylesheet" href="/speedcam/speedcam.css">
+</head><body>
+<div id="map" aria-label="מפת מצלמות מהירות"></div>
+<div class="top fbar">
+  <button class="btn" type="button" id="homeBtn">בית ▶</button>
+  <h1>📷 מצלמות</h1>
+  <div class="sp"></div>
+  <div id="gps" class="chip off">מחפש GPS…</div>
+  <button class="btn" type="button" id="nearBtn">📍 קרובות</button>
+  <button class="btn test" type="button" id="testBtn">בדוק התראה</button>
+</div>
+<div class="filters" id="filters" role="toolbar" aria-label="סינון סוג מצלמה"></div>
+<div class="ctl">
+  <button class="btn cb" id="zin" type="button" aria-label="הגדל">+</button>
+  <button class="btn cb" id="zout" type="button" aria-label="הקטן">−</button>
+  <button class="btn cb" id="rec" type="button" aria-label="חזרה לרכב">◎</button>
+</div>
+<div id="count" class="count"></div>
+<section id="card" class="card hidden" aria-live="polite">
+  <div class="chead"><div id="cDot" class="cic"></div><div class="ctit"><h2 id="cType"></h2></div>
+    <button class="btn x" id="cClose" type="button" aria-label="סגור">✕</button></div>
+  <div id="cDist" class="cdist"></div>
+  <div class="crows" id="cRows"></div>
+</section>
+<section id="list" class="list hidden">
+  <div class="lhead"><h2>מצלמות קרובות</h2><div class="sp"></div><button class="btn x" id="lClose" type="button" aria-label="סגור">✕</button></div>
+  <div id="lBody" class="lbody"></div>
+</section>
+<script src="/common/fullscreen.js"></script><script src="/common/disttimer.js"></script>
+<script src="/foodmap/vendor/leaflet.js"></script>
+<script src="/speedcam/logic.js"></script>
+<script src="/common/speedcam.js"></script>
+<script src="/speedcam/map.js"></script>
+<script src="/common/analytics-config.js"></script><script src="/common/analytics.js"></script>
+</body></html>

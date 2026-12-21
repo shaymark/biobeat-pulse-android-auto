@@ -59,6 +59,26 @@
   setInterval(function () { paint(); if (!moving()) $('slBlk').classList.add('hidden'); }, 1000);
   paint();
 
+  // ---------- התראת מצלמות מהירות (/common/speedcam.js) ----------
+  var SC = window.CarHubSpeedCam;
+  function paintSc() {
+    if (!$('scSw')) return;
+    var on = SC ? SC.enabled() : true;
+    $('scSw').classList.toggle('on', on);
+    $('scSw').setAttribute('aria-checked', on ? 'true' : 'false');
+    $('scCard').classList.toggle('off', !on);
+    $('scState').textContent = on ? 'פעילה' : 'כבויה';
+    $('scState').classList.toggle('off', !on);
+    if ($('scDesc')) $('scDesc').textContent = on
+      ? 'ברירת מחדל: פעילה. בנסיעה, כשמתקרבים למצלמת מהירות, למצלמת אור אדום ומהירות או למצלמת מהירות ממוצעת, מופיעה התראה בראש המסך, נשמעת אזהרה קצרה בעברית וצליל קצר.'
+      : 'ההתראות כבויות: המפה עדיין זמינה, אבל אין באנר, הקראה או צליל בזמן נסיעה.';
+  }
+  if ($('scSw') && SC) {
+    $('scSw').addEventListener('click', function () { SC.set(!SC.enabled()); paintSc(); });
+    SC.onChange(paintSc);
+  }
+  paintSc();
+
   // ---------- אייקונים במסך הראשי ----------
   var HT = window.CarHubHomeTiles;
   function paintTiles() {

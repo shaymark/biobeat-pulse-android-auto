@@ -1,0 +1,42 @@
+<!doctype html><html lang="he" dir="rtl" class="home"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>חיוג מהיר</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/phone/phone.css">
+</head><body class="home">
+<div class="top">
+  <button class="btn" type="button" id="homeBtn">בית ▶</button>
+  <h1>📞 חיוג מהיר</h1>
+  <div class="sp"></div>
+  <button class="btn" type="button" id="editBtn">עריכה</button>
+</div>
+<div id="perm" class="perm hidden">
+  <b>כדי לחייג ישירות מהרכב צריך לאשר את הרשאת החיוג בטלפון.</b>
+  <button class="btn" type="button" id="permBtn">אשר חיוג ישיר</button>
+</div>
+<p class="hint" id="hint"></p>
+<main class="grid" id="grid"></main>
+<div id="sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <form class="sbox" id="form">
+    <h2 id="sheetTitle">איש קשר</h2>
+    <label class="f" for="fName">שם</label>
+    <input id="fName" type="text" maxlength="40" autocomplete="name" required>
+    <label class="f" for="fPhone">טלפון</label>
+    <input id="fPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" required>
+    <label class="f" for="fEmoji">אימוג׳י (לא חובה)</label>
+    <input id="fEmoji" type="text" maxlength="8" autocomplete="off">
+    <label class="f">צבע</label>
+    <div class="colors" id="colors"></div>
+    <div class="sact">
+      <button class="btn save" type="submit" id="saveBtn">שמור</button>
+      <button class="btn del hidden" type="button" id="delBtn">מחק</button>
+      <button class="btn" type="button" id="cancelBtn">ביטול</button>
+    </div>
+  </form>
+</div>
+<div id="toast" class="toast hidden" role="status"></div>
+<script src="/common/fullscreen.js"></script><script src="/common/disttimer.js"></script>
+<script src="/phone/store.js"></script>
+<script src="/phone/phone.js"></script>
+<script src="/common/speedcam.js"></script>
+<script src="/common/analytics-config.js"></script><script src="/common/analytics.js"></script>
+</body></html>
