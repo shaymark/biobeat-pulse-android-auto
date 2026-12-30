@@ -130,7 +130,7 @@
 <p>בהגדרות ← «📊 שליחת נתוני שימוש אנונימיים» ← כיבוי. אפשר גם למחוק את נתוני האפליקציה או להסיר אותה (נוצר אז מזהה חדש). כדי שנמחק את מה שכבר נשלח, או כדי לעיין במידע או לבקש לתקן אותו, כתבו אלינו (למטה) — עדיף לצרף את מזהה ההתקנה, שמופיע בהגדרות.</p>
 
 <h3 id="downloads">ספירת הורדות</h3>
-<p>כשלוחצים על קישור להורדת האפליקציה בדף ההורדה, נשלח ל-Mixpanel אירוע אנונימי אחד («apk_download») עם גרסת האפליקציה, כתובת הדף והדומיין שממנו הגעתם בלבד — בלי עוגיות, בלי מזהה שנשמר ובלי מיקום, כך שאי אפשר לקשר אותו לאדם או להורדות אחרות. הוא נספר בנפרד מהסטטיסטיקות שבאפליקציה ואינו תלוי בהסכמה להן.</p>
+<p>כשלוחצים על קישור להורדת האפליקציה בדף ההורדה, נשלח ל-Mixpanel אירוע אנונימי אחד («apk_download») עם גרסת האפליקציה, כתובת הדף והדומיין שממנו הגעתם בלבד — בלי עוגיות, בלי מזהה שנשמר ובלי מיקום, כך שאי אפשר לקשר אותו לאדם או להורדות אחרות. אירוע זה נשלח רק אם אישרתם שליחת סטטיסטיקות שימוש.</p>
 <p>בנוסף, בדף ההורדה מוצג מונה הורדות קטן שכל המבקרים רואים. המונה נשמר בשירות החינמי <a href="https://abacus.jasoncameron.dev/" rel="noopener" target="_blank">Abacus</a>, שמקבל את כתובת ה-IP של המבקר כמו כל בקשת אינטרנט, ושומר רק מספר כולל אחד — בלי פרטים על מי הוריד.</p>
 
 <h2 id="google">שימוש בנתוני Google / YouTube</h2>
@@ -193,7 +193,7 @@
 <p>Only if you agree (a one-time first-run notice — on the phone, or on the car screen while the car is parked — or Settings → “📊 שליחת נתוני שימוש אנונימיים”), the app and site send usage statistics: a random install ID, which screens were opened (path only, no search terms or query strings), which tiles and buttons were pressed (by a fixed button name, never on-screen text or typed keys), how long the app was used (car / phone sessions, time per screen), app and Android version and screen type. Never sent: names, emails, phone numbers, GPS location, addresses, navigation destinations, searches, song or video titles, or the advertising ID; IP-based geolocation is disabled. Processor: Mixpanel, Inc. only, in a project hosted on its EU servers (<a href="https://mixpanel.com/legal/dpa/" rel="noopener" target="_blank">DPA</a>). Retention: Mixpanel deletes events 2 years after the event date. Turn it off any time in Settings (unsent events are deleted). To access, correct or delete what was sent, contact us with the install ID shown in Settings.</p>
 
 <h3 id="en-downloads">Download count</h3>
-<p>When someone clicks an app-download link on the download page, one anonymous event (“apk_download”) is sent to Mixpanel with only the app version, the page path and the referring domain — no cookies, no stored identifier and no location, so it cannot be linked to a person or to other downloads. It is counted separately from the in-app statistics and does not depend on consent to them.</p>
+<p>When someone clicks an app-download link on the download page, one anonymous event (“apk_download”) is sent to Mixpanel with only the app version, the page path and the referring domain — no cookies, no stored identifier and no location, so it cannot be linked to a person or to other downloads. This event is sent only if you agreed to send usage statistics.</p>
 <p>The download page also shows a small public download counter, kept by the free <a href="https://abacus.jasoncameron.dev/" rel="noopener" target="_blank">Abacus</a> service. Like any web request, Abacus receives the visitor’s IP address; it stores only one total number, with no details about who downloaded.</p>
 
 <h2>Third parties</h2>

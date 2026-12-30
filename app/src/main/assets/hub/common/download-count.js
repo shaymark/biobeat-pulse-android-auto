@@ -1,7 +1,7 @@
 /* Car Hub – anonymous APK download count (download page only).
  * On a click on an APK link, sends ONE Mixpanel event "apk_download" (EU host, ip=0 → no IP geolocation).
  *  - No cookies, no stored id: a fresh random distinct_id per event, no $device_id → events can't be linked to
- *    each other or to a person, and it is independent of the in-app analytics consent.
+ *    each other or to a person, and it is sent only after the user agreed to analytics.
  *  - Coarse properties only: app_version (from the versioned APK file name on the page), page path, referrer domain.
  *  - navigator.sendBeacon (fetch keepalive as fallback); never blocks, delays or cancels the download; errors ignored.
  *  - The Mixpanel part is fully inert while MP_TOKEN (common/analytics-config.js) is empty.
@@ -43,8 +43,16 @@
     var r = refDomain(); if (r && r !== location.hostname) p.referrer_domain = r;
     return "data=" + encodeURIComponent(JSON.stringify([{ event: "apk_download", properties: p }]));
   }
+  function consented() {
+    try {
+      var B = window.AACar, c = "";
+      if (B && typeof B.anConsent === "function") { try { c = String(B.anConsent() || ""); } catch (e) {} }
+      if (!c) c = localStorage.getItem("carhub.analytics") || "";
+      return c === "1";
+    } catch (e) { return false; }
+  }
   function send() {
-    if (!MP) return;   // Mixpanel off until a token is configured
+    if (!MP || !consented()) return;   // Mixpanel only with a token and after consent
     try {
       var url = HOST + "/track?ip=0", body = payload();
       if (navigator.sendBeacon) {

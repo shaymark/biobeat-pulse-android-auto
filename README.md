@@ -167,3 +167,6 @@ New tile `/parking/` and native `Parking` (pure logic in `ParkingCore`, JVM-test
 * Storage: SharedPreferences `parking` + `filesDir/parking/spot.jpg`, on the device only. State is pushed to every WebView as `window.__aaPk(state)`.
 * Limitation: the automatic save needs the app process alive at disconnect (normally true when Car Hub was open on the car screen during the drive); without recent fixes it falls back to the last known location.
 
+
+## 2.50 – optional anonymous usage statistics (Mixpanel)
+Mixpanel project "Car Hub" (EU, `https://api-eu.mixpanel.com`) is configured in `AnalyticsCore` and bundled from the hub's `common/analytics-config.js`. Opt-in only: nothing is sent to Mixpanel before the user agrees; on the car screen the notice appears only while parked. Can be turned off in Settings.

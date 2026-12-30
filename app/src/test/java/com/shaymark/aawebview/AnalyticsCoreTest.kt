@@ -68,4 +68,19 @@ class AnalyticsCoreTest {
     @Test fun jsonEscaping() {
         assertEquals("\"a\\\"b\\\\c\\u000a\"", AnalyticsCore.q("a\"b\\c\n"))
     }
+    @Test fun configuredProjectUsesEuAndAcceptsRealToken() {
+        val token = "8970bec1dbb12c5985080cc664ebc0a4"
+        assertEquals(token, AnalyticsCore.DEFAULT_TOKEN)
+        assertEquals("https://api-eu.mixpanel.com", AnalyticsCore.DEFAULT_HOST)
+        assertTrue(AnalyticsCore.safeToken(token))
+        assertEquals(token, AnalyticsCore.effectiveToken(null))
+        assertEquals(token, AnalyticsCore.effectiveToken(token))
+        assertEquals("", AnalyticsCore.effectiveToken(""))
+        assertEquals("", AnalyticsCore.effectiveToken("not a token"))
+        // User data is still filtered.
+        assertFalse(AnalyticsCore.safeString("0521234567"))
+        val cfg = listOf(java.io.File("src/main/assets/hub/common/analytics-config.js"), java.io.File("app/src/main/assets/hub/common/analytics-config.js")).first { it.exists() }.readText()
+        assertTrue(cfg.contains("MP_TOKEN: \"$token\""))
+        assertTrue(cfg.contains("MP_HOST: \"${AnalyticsCore.DEFAULT_HOST}\""))
+    }
 }

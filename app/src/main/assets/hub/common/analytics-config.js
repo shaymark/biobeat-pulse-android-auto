@@ -3,6 +3,6 @@
  * (no notice, no network).
  */
 window.CARHUB_ANALYTICS_CONFIG = {
-  MP_TOKEN: "",                              // Mixpanel project token
+  MP_TOKEN: "8970bec1dbb12c5985080cc664ebc0a4",   // Mixpanel project "Car Hub" (4095878)
   MP_HOST: "https://api-eu.mixpanel.com"     // EU-residency project
 };

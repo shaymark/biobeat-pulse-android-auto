@@ -13,7 +13,7 @@ import java.util.UUID
 
 /**
  * Anonymous usage analytics (Mixpanel). Off until the user agrees (first-run notice / settings) AND the hub has
- * passed a project token (hub /common/analytics.js → AACar.anConfig). No token → nothing is queued or sent.
+ * a configured project token (built-in AnalyticsCore.DEFAULT_TOKEN; hub /common/analytics.js → AACar.anConfig). No token → nothing is queued or sent.
  *
  * Native events: session_start / session_end {surface: car|phone, duration_s} (+ a heartbeat in prefs so a session
  * cut by a killed process is closed on the next start). Page events (page_view, tile_click, button_click) arrive via
@@ -23,8 +23,8 @@ import java.util.UUID
  */
 object Analytics {
     private const val P = "analytics"
-    private const val MP_EU = "https://api-eu.mixpanel.com"
-    private val MP_HOSTS = setOf(MP_EU, "https://api.mixpanel.com")
+    private const val MP_EU = AnalyticsCore.DEFAULT_HOST
+    private val MP_HOSTS = setOf(MP_EU)   // EU-residency project: never send to the US host
     private val thread by lazy { HandlerThread("analytics").apply { start() } }
     private val bg by lazy { Handler(thread.looper) }
     private lateinit var app: Context
@@ -61,7 +61,7 @@ object Analytics {
     /** Project token from the hub config ("" = analytics off). Public client-side identifier. */
     fun setToken(c: Context, token: String) {
         init(c)
-        val t = if (AnalyticsCore.safeString(token)) token else ""
+        val t = if (AnalyticsCore.safeToken(token)) token else ""
         if (t != prefs().getString("token", "")) prefs().edit().putString("token", t).apply()
     }
 
@@ -72,8 +72,9 @@ object Analytics {
         if (h in MP_HOSTS && h != prefs().getString("host", "")) prefs().edit().putString("host", h).apply()
     }
     private fun mpHost(): String = prefs().getString("host", MP_EU)?.takeIf { it in MP_HOSTS } ?: MP_EU
+    private fun mpToken(): String = AnalyticsCore.effectiveToken(prefs().getString("token", null))
 
-    private fun active(): Boolean = ::app.isInitialized && prefs().getString("consent", "") == "1" && !prefs().getString("token", "").isNullOrEmpty()
+    private fun active(): Boolean = ::app.isInitialized && prefs().getString("consent", "") == "1" && mpToken().isNotEmpty()
 
     fun track(c: Context, event: String, props: Map<String, Any?>) {
         init(c)
@@ -144,7 +145,7 @@ object Analytics {
     private fun enqueue(event: String, props: Map<String, Any>, timeMs: Long) {
         if (!active()) return
         val p = prefs()
-        val token = p.getString("token", "") ?: return
+        val token = AnalyticsCore.effectiveToken(p.getString("token", null))
         val line = AnalyticsCore.mixpanelEvent(token, installId(app), event, props, timeMs, UUID.randomUUID().toString().replace("-", "").take(16))
         val q = loadQueue() + line
         storeQueue(AnalyticsCore.trim(q))

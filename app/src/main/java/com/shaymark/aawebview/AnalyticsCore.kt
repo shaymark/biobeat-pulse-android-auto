@@ -9,6 +9,10 @@ package com.shaymark.aawebview
  *  - one random install UUID is the only identifier; Mixpanel is called with ip=0 (no IP geolocation).
  */
 object AnalyticsCore {
+    /** Public client-side token of the Mixpanel project "Car Hub" (4095878), EU residency. Used only after consent. */
+    const val DEFAULT_TOKEN = "8970bec1dbb12c5985080cc664ebc0a4"
+    const val DEFAULT_HOST = "https://api-eu.mixpanel.com"
+
     val EVENTS = setOf("session_start", "session_end", "page_view", "page_time", "tile_click", "button_click", "consent_on", "app_update")
     val KEYS = setOf("page", "tile", "button", "surface", "duration_s", "app_version", "web_version", "sdk", "recovered", "from")
     const val MAX_QUEUE = 500
@@ -45,6 +49,17 @@ object AnalyticsCore {
 
     fun safeString(s: String): Boolean =
         TOKEN.matches(s) && !EMAIL.containsMatchIn(s) && !DIGITS7.containsMatchIn(s) && !COORD.containsMatchIn(s)
+
+    /** Project tokens are 32-char hex ids and may contain long digit runs; they are not user data. */
+    private val HEX_TOKEN = Regex("^[0-9a-fA-F]{32}$")
+    fun safeToken(s: String): Boolean = HEX_TOKEN.matches(s) || safeString(s)
+
+    /** No stored value → built-in default (consent still required). An explicitly stored empty token keeps analytics off. */
+    fun effectiveToken(stored: String?): String = when {
+        stored == null -> DEFAULT_TOKEN
+        safeToken(stored) -> stored
+        else -> ""
+    }
 
     /** Session length in whole seconds, never negative, capped. */
     fun duration(startMs: Long, endMs: Long): Long {
