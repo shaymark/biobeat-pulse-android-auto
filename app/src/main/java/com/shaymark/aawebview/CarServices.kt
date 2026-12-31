@@ -849,6 +849,15 @@ class CarJsBridge(private val webView: WebView) {
     }
     @JavascriptInterface fun cancelClip() { MicClip.cancel() }
 
+    // ---- 2.51 voice search (YouTube tile + home) ----
+    @JavascriptInterface fun voiceStatus(): String = if (WebSetup.trusted(webView)) VoiceSearch.statusJson(ctx) else "{}"
+    @JavascriptInterface fun voiceStart() {
+        if (!WebSetup.trusted(webView)) return
+        VoiceSearch.start(ctx) { j -> main.post { if (MediaSupport.isTrusted(webView.url)) webView.evaluateJavascript(VoiceSearchCore.js(j), null) } }
+    }
+    @JavascriptInterface fun voiceStop() { VoiceSearch.stop() }
+    @JavascriptInterface fun voiceCancel() { VoiceSearch.cancel() }
+
     // ---- 2.49 «טלפון» speed-dial: one-tap call on the phone display (CALL_PHONE is on demand) ----
     /** {"call":bool,"perm":"granted"|"denied","asked":bool,"ver":"2.49","sdk":N} */
     @JavascriptInterface fun callAccess(): String =
@@ -898,6 +907,8 @@ class CarJsBridge(private val webView: WebView) {
     // ---- «🪞 שיקוף מסך» tile (/mirror/, 2.14): view-only phone screen mirror (MediaProjection -> overlay) ----
     /** {st: idle|asking|starting|live|paused|stopped|denied|error, why, w, h, paused, shown, hidden, inCar, frames, ver, sdk}. Also the page heartbeat. */
     @JavascriptInterface fun smState(): String = if (WebSetup.trusted(webView)) ScreenMirror.stateJson() else "{}"
+    /** 2.51: copyable mirror diagnostics (device, consent step, last error, recent mirror log). */
+    @JavascriptInterface fun smDiag(): String = if (WebSetup.trusted(webView)) ScreenMirror.diagJson(ctx) else "{}"
     /** Opens Android's screen-share consent dialog on the phone (or re-attaches a running mirror to this page). */
     @JavascriptInterface fun smStart() { main.post { if (MediaSupport.isTrusted(webView.url)) ScreenMirror.start(webView) } }
     @JavascriptInterface fun smStop() { main.post { ScreenMirror.stop("page") } }

@@ -45,6 +45,10 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
+        <!-- 2.51 voice search: the speech recognition service must be visible on Android 11+ -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
         <!-- 2.29: Google speech services (preferred Hebrew engine) + its voice-data installer -->
         <package android:name="com.google.android.tts" />
         <intent>

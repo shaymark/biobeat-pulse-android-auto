@@ -167,3 +167,15 @@ html[dir="rtl"] .fs-exit{inset-inline-start:calc(2vw + var(--aa-right, 0px))}
 html[dir="ltr"] .fs-exit{inset-inline-start:calc(2vw + var(--aa-left, 0px))}
 body.fs.fschrome #watch{padding-left:var(--aa-left, 0px);padding-right:var(--aa-right, 0px);padding-bottom:var(--aa-bottom, 0px)}
 body.fs.fschrome .wt{margin-top:var(--aa-top, 0px)}
+
+/* 2.51: חיפוש קולי */
+.btn.mic{font-size:4.2vh;min-width:max(9vh,58px);padding:1.2vh 2.2vh;background:#3a1d22}
+.btn.mic.on{background:#e62117;animation:micpulse 1s ease-in-out infinite}
+@keyframes micpulse{50%{opacity:.55}}
+body.locked .btn.mic{display:none}
+.voicebox{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.66)}
+.vbox{background:#1e1620;color:#fff;min-width:min(70vw,640px);max-width:92vw;padding:3.4vh 4vh;border-radius:3vh;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1.4vh;box-shadow:0 2vh 6vh rgba(0,0,0,.6)}
+.vbox .vic{font-size:10vh;line-height:1}
+.vbox b{font-size:4.6vh;font-weight:900;unicode-bidi:plaintext}
+.vbox span{font-size:3.2vh;opacity:.85;unicode-bidi:plaintext}
+.vbox .btn{margin-top:1vh;font-size:3.4vh;min-height:max(8vh,54px);padding:1.2vh 4vh}

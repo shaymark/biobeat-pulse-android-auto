@@ -294,6 +294,66 @@
     }
   }
 
+
+  // ---------- 2.51: lightweight local playback diagnostics (never sent anywhere) ----------
+  var DG = { frags: [], stalls: [], errors: [], samples: [], started: 0, stallStart: 0, levels: {} };
+  function dgTime() { var d = new Date(); return d.toLocaleTimeString('he-IL', { hour12: false }) + '.' + String(d.getMilliseconds()).padStart(3, '0'); }
+  function dgPush(arr, x, max) { arr.push(x); if (arr.length > (max || 40)) arr.shift(); }
+  function dgBuf() { try { var b = vid.buffered, t = vid.currentTime; for (var i = 0; i < b.length; i++) if (b.start(i) <= t + 0.1 && t <= b.end(i)) return Math.round((b.end(i) - t) * 10) / 10; } catch (e) {} return 0; }
+  function dgNet() {
+    var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (!c) return 'unknown';
+    return [c.type || '', c.effectiveType || '', c.downlink != null ? c.downlink + 'Mbps' : '', c.rtt != null ? 'rtt ' + c.rtt + 'ms' : ''].filter(Boolean).join(' ') || 'unknown';
+  }
+  function dgQuality() { try { var q = vid.getVideoPlaybackQuality && vid.getVideoPlaybackQuality(); if (q) return { dropped: q.droppedVideoFrames, total: q.totalVideoFrames }; } catch (e) {} return null; }
+  function dgAttach(h) {
+    var H = window.Hls;
+    h.on(H.Events.FRAG_LOADED, function (_e, d) {
+      try {
+        var st = d.frag && d.frag.stats, ld = st && (st.loading || st);
+        var bytes = (st && (st.total || st.loaded)) || 0;
+        var ms = ld && ld.end && ld.start ? ld.end - ld.start : 0;
+        var kbps = ms > 0 ? Math.round(bytes * 8 / ms) : 0;
+        var lvl = d.frag && d.frag.level >= 0 ? h.levels && h.levels[d.frag.level] : null;
+        dgPush(DG.frags, { t: dgTime(), sn: d.frag && d.frag.sn, bytes: bytes, ms: Math.round(ms), kbps: kbps, streamKbps: lvl && lvl.bitrate ? Math.round(lvl.bitrate / 1000) : null, res: lvl && lvl.height ? lvl.height + 'p' : '', buf: dgBuf() });
+      } catch (e) {}
+    });
+    h.on(H.Events.ERROR, function (_e, d) { if (d) dgPush(DG.errors, { t: dgTime(), type: d.type, details: d.details, fatal: !!d.fatal, code: d.response && d.response.code }); });
+    h.on(H.Events.LEVEL_SWITCHED, function (_e, d) { dgPush(DG.errors, { t: dgTime(), type: 'level', details: 'level ' + d.level + (h.levels && h.levels[d.level] ? ' ' + Math.round((h.levels[d.level].bitrate || 0) / 1000) + 'kbps' : '') }); });
+  }
+  function dgStallStart() { if (cur && !DG.stallStart && !vid.paused) { DG.stallStart = Date.now(); DG.stallT = dgTime(); } }
+  function dgStallEnd() { if (DG.stallStart) { dgPush(DG.stalls, { t: DG.stallT, ms: Date.now() - DG.stallStart, buf: dgBuf() }); DG.stallStart = 0; } }
+  vid.addEventListener('waiting', dgStallStart);
+  vid.addEventListener('stalled', dgStallStart);
+  vid.addEventListener('playing', dgStallEnd);
+  setInterval(function () {
+    if (!cur || document.hidden) return;
+    var q = dgQuality();
+    dgPush(DG.samples, { t: dgTime(), buf: dgBuf(), paused: vid.paused, rs: vid.readyState, dropped: q && q.dropped, frames: q && q.total, fs: fsOn }, 60);
+  }, 2000);
+  function dgReport() {
+    var q = dgQuality();
+    var lines = [];
+    lines.push('Car Hub IPTV diagnostics  ' + new Date().toString());
+    lines.push('channel: ' + (cur ? cur.name + '  ' + cur.url : '-'));
+    lines.push('network: ' + dgNet() + '  online: ' + navigator.onLine);
+    lines.push('hls.js: ' + (window.Hls ? (window.Hls.version || '?') : 'none') + '  using: ' + (hls ? 'hls.js/MSE' : 'native'));
+    lines.push('video: ' + vid.videoWidth + 'x' + vid.videoHeight + '  fullscreen: ' + fsOn + '  buffer ahead: ' + dgBuf() + 's');
+    if (q) lines.push('frames: total ' + q.total + ', dropped ' + q.dropped + (q.total ? ' (' + Math.round(q.dropped * 1000 / q.total) / 10 + '%)' : ''));
+    if (hls) { try { lines.push('bandwidth estimate: ' + Math.round((hls.bandwidthEstimate || 0) / 1000) + ' kbps  level: ' + hls.currentLevel); } catch (e) {} }
+    lines.push('stalls: ' + DG.stalls.length + (DG.stallStart ? ' (+1 ongoing)' : ''));
+    DG.stalls.forEach(function (x) { lines.push('  ' + x.t + '  ' + x.ms + ' ms  buf ' + x.buf + 's'); });
+    lines.push('segments (last ' + DG.frags.length + '): time  sn  KB  ms  download kbps  stream kbps  res  buf');
+    DG.frags.forEach(function (x) { lines.push('  ' + x.t + '  ' + x.sn + '  ' + Math.round(x.bytes / 1024) + '  ' + x.ms + '  ' + x.kbps + '  ' + x.streamKbps + '  ' + x.res + '  ' + x.buf); });
+    lines.push('errors / level switches: ' + DG.errors.length);
+    DG.errors.forEach(function (x) { lines.push('  ' + x.t + '  ' + x.type + '  ' + x.details + (x.fatal ? '  FATAL' : '') + (x.code ? '  http ' + x.code : '')); });
+    lines.push('samples every 2s: time  buf  paused  readyState  dropped/frames  fs');
+    DG.samples.forEach(function (x) { lines.push('  ' + x.t + '  ' + x.buf + '  ' + x.paused + '  ' + x.rs + '  ' + x.dropped + '/' + x.frames + '  ' + x.fs); });
+    lines.push('ua: ' + navigator.userAgent);
+    return lines.join('\n');
+  }
+  window.__iptvDiag = dgReport;
+
   // ---------- playback ----------
   function destroyHls() {
     if (hls) { try { hls.destroy(); } catch (e) {} hls = null; }
@@ -335,11 +395,18 @@
         lowLatencyMode: false,
         backBufferLength: 30,
         maxBufferLength: 30,
+        // 2.51: live streams – stay ~4 segments behind the live edge (default 3) so short network hiccups don't stall,
+        // and don't chase the edge by speeding playback up (which looks like stutter).
+        liveSyncDurationCount: 4,
+        maxLiveSyncPlaybackRate: 1,
+        // Don't re-pick a higher rendition just because the <video> got bigger when entering full screen.
+        capLevelToPlayerSize: false,
         manifestLoadingTimeOut: 12000,
         levelLoadingTimeOut: 12000,
         fragLoadingTimeOut: 15000
       });
       hls.loadSource(url);
+      dgAttach(hls);
       hls.attachMedia(vid);
       hls.on(window.Hls.Events.MANIFEST_PARSED, function () {
         var p = vid.play();
@@ -372,6 +439,27 @@
     }
   }
 
+  // 2.51: recover from a stall in place instead of reloading the channel. Live: jump back near the live sync point
+  // if playback fell far behind; otherwise nudge currentTime by 0.1 s to kick the decoder.
+  var stallTimer = null, lastStallFix = 0;
+  function clearStall() { clearTimeout(stallTimer); stallTimer = null; }
+  function fixStall() {
+    stallTimer = null;
+    if (!cur || vid.paused || vid.readyState >= 3) return;
+    var now = Date.now(); if (now - lastStallFix < 4000) return;
+    lastStallFix = now;
+    try {
+      var live = hls && isFinite(hls.liveSyncPosition) && hls.liveSyncPosition > 0;
+      if (live && hls.liveSyncPosition - vid.currentTime > 12) vid.currentTime = hls.liveSyncPosition;
+      else if (vid.buffered.length && vid.buffered.end(vid.buffered.length - 1) - vid.currentTime > 0.5) vid.currentTime = vid.currentTime + 0.1;
+      else if (hls) hls.startLoad();
+      vid.play().catch(function () {});
+    } catch (e) {}
+  }
+  vid.addEventListener('waiting', function () { if (cur && !stallTimer) stallTimer = setTimeout(fixStall, 6000); });
+  vid.addEventListener('stalled', function () { if (cur && !stallTimer) stallTimer = setTimeout(fixStall, 6000); });
+  vid.addEventListener('playing', clearStall);
+  vid.addEventListener('timeupdate', clearStall);
   vid.addEventListener('playing', function () { showState('playing'); syncPlayBtn(); });
   vid.addEventListener('waiting', function () { if (cur) showState('loading', 'טוען…'); });
   vid.addEventListener('pause', syncPlayBtn);
@@ -607,6 +695,9 @@
   $('plTextImport').addEventListener('click', importText);
   $('oneAdd').addEventListener('click', addOne);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && addOpen) closeAdd(); });
+
+  $('diagBtn').addEventListener('click', function () { $('iptvDiagText').textContent = dgReport(); $('iptvDiag').classList.remove('hidden'); });
+  $('iptvDiagClose').addEventListener('click', function () { $('iptvDiag').classList.add('hidden'); });
 
   // ---------- init ----------
   if (!CATS.some(function (c) { return c.id === S.cat; })) S.cat = 'israel';

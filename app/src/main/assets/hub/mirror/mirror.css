@@ -80,3 +80,10 @@ body.fs.truefs .avp.fab-show.fade{opacity:0;pointer-events:none}
 .fill-fab{inset-inline-end:calc(2.4vw + var(--aa-left, 0px))}
 html[dir="ltr"] .fill-fab{inset-inline-end:calc(2.4vw + var(--aa-right, 0px))}
 body.fs.truefs .avp.fab-show{bottom:calc(2.2vh + var(--aa-bottom, 0px))}
+
+/* 2.51: פרטי תקלה */
+.diag{margin:1.2vh auto 0;text-align:center;max-width:min(96vw,1400px)}
+.diag .btn{font-size:2.8vh;min-height:max(7vh,44px)}
+.diagpanel{margin-top:1vh;background:#10141d;border:.3vh solid #2c3446;border-radius:2vh;padding:1.4vh}
+.diagpanel pre{white-space:pre-wrap;word-break:break-word;text-align:left;font-size:2.2vh;color:#d7deea;margin:0 0 1vh;max-height:40vh;overflow:auto;user-select:text;-webkit-user-select:text}
+body.fs .diag{display:none!important}

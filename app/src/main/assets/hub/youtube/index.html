@@ -7,6 +7,7 @@
 <div class="top">
   <button class="btn" type="button" id="homeBtn">בית ▶</button>
   <button class="sbox" type="button" id="sBox" aria-label="חיפוש"><span class="si">🔍</span><span id="sTxt" class="ph">חיפוש ביוטיוב</span><span class="caret" id="caret"></span></button>
+  <button class="btn mic" type="button" id="micBtn" aria-label="חיפוש קולי">🎤</button>
   <button class="btn go hidden" type="button" id="goBtn">חפש</button>
   <div class="chip" id="spd">מהירות לא ידועה</div>
 </div>
@@ -51,6 +52,15 @@
   <div class="keys" id="keys"></div>
 </section>
 
+<div id="voiceBox" class="voicebox hidden" role="dialog" aria-live="polite" dir="rtl">
+  <div class="vbox">
+    <div class="vic" id="voiceIc">🎤</div>
+    <b id="voiceTitle">מקשיב…</b>
+    <span id="voiceSub">אמרו מה לחפש ביוטיוב</span>
+    <button class="btn" type="button" id="voiceCancel">ביטול</button>
+  </div>
+</div>
+
 <div id="mini" class="mini hidden" dir="ltr">
   <button class="btn kb" type="button" id="miniPlay" aria-label="נגן / השהה">⏯</button>
   <b id="miniT"></b>
@@ -59,6 +69,7 @@
 
 <script src="/common/fullscreen.js"></script><script src="/common/disttimer.js"></script>
 <script src="/common/speedlock.js"></script>
+<script src="/common/voice.js"></script>
 <script src="/youtube/youtube.js"></script>
 <script src="/common/speedcam.js"></script><script src="/common/analytics-config.js"></script><script src="/common/analytics.js"></script>
 </body></html>

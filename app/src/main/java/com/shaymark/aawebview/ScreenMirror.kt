@@ -68,6 +68,12 @@ object ScreenMirror {
     @Volatile private var snap = """{"st":"idle"}"""
     @Volatile private var lastPing = 0L
     private var askedAt = 0L
+    // 2.51 diagnostics
+    @Volatile private var consentShown = false
+    @Volatile private var consentResult = ""
+    @Volatile private var lastError = ""
+    @Volatile private var captureMode = ""
+    @Volatile private var lowRes = false
 
     private var app: Context? = null
     private var projection: MediaProjection? = null
@@ -124,11 +130,13 @@ object ScreenMirror {
         if (host !== web) { detachView(); host = web }
         if (projection != null) { attachView(); applySurface(); set(if (paused) "paused" else "live"); return }
         askedAt = SystemClock.elapsedRealtime()
+        consentShown = false; consentResult = ""; lastError = ""
+        Diag.log(TAG, "start requested: " + deviceSummary(ctx))
         set("asking")
         runCatching {
             ctx.startActivity(Intent(ctx, ProjectionActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))
-        }.onFailure { Diag.log(TAG, "consent activity start failed: ${it.message}") }
+        }.onFailure { Diag.log(TAG, "consent activity start failed: ${it.message}"); lastError = "activity: ${it.javaClass.simpleName}" }
         notifyAsk(ctx)
         main.removeCallbacks(watch); main.postDelayed(watch, 2000)
     }
@@ -138,13 +146,24 @@ object ScreenMirror {
         val ctx = act.applicationContext
         app = ctx
         cancelAsk(ctx)
+        consentResult = if (resultCode == Activity.RESULT_OK && data != null) "ok" else "denied($resultCode)"
+        Diag.log(TAG, "consent result: $consentResult")
         if (resultCode != Activity.RESULT_OK || data == null) { set("denied", "user"); return }
         if (st != "asking" && st != "denied" && st != "stopped" && st != "error" && st != "idle") return
         set("starting")
         val i = Intent(ctx, MirrorService::class.java).putExtra("code", resultCode).putExtra("data", data)
-        runCatching {
-            if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
-        }.onFailure { Diag.log(TAG, "service start failed: ${it.message}"); set("error", "service") }
+        // 2.51: start from the consent Activity while it is still in the foreground. Android 12+ can refuse a
+        // foreground-service start from the background (ForegroundServiceStartNotAllowedException).
+        val starter: Context = act
+        val first = runCatching {
+            if (Build.VERSION.SDK_INT >= 26) starter.startForegroundService(i) else starter.startService(i)
+        }
+        if (first.isFailure) {
+            Diag.log(TAG, "service start from activity failed: ${first.exceptionOrNull()?.javaClass?.simpleName}: ${first.exceptionOrNull()?.message}")
+            runCatching {
+                if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i) else ctx.startService(i)
+            }.onFailure { Diag.log(TAG, "service start failed: ${it.message}"); lastError = "service: ${it.javaClass.simpleName}"; set("error", "service") }
+        }
     }
 
     /** MirrorService is foreground now; create the projection + virtual display. */
@@ -158,8 +177,18 @@ object ScreenMirror {
             projection = p
             contentW = 0; contentH = 0; contentHidden = false; frames = 0
             computeSize()
-            vd = p.createVirtualDisplay("BioBeatMirror", capW, capH, capDpi,
-                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, null, null, main)
+            vd = try {
+                p.createVirtualDisplay("BioBeatMirror", capW, capH, capDpi,
+                    DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, null, null, main)
+            } catch (e: Throwable) {
+                // 2.51: some devices refuse the capture size/format. Retry once at half resolution before giving up.
+                Diag.log(TAG, "createVirtualDisplay ${capW}x$capH failed: ${e.javaClass.simpleName}: ${e.message}; retrying smaller")
+                lastError = "display: ${e.javaClass.simpleName}"
+                lowRes = true
+                capW = (capW / 2).coerceAtLeast(2) / 2 * 2; capH = (capH / 2).coerceAtLeast(2) / 2 * 2
+                p.createVirtualDisplay("BioBeatMirror", capW, capH, capDpi,
+                    DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, null, null, main)
+            }
             ctx.getSystemService(DisplayManager::class.java)?.registerDisplayListener(displayListener, main)
             Diag.log(TAG, "projection up ${capW}x$capH dpi=$capDpi")
             attachView(); applySurface()
@@ -168,7 +197,8 @@ object ScreenMirror {
             main.removeCallbacks(watch); main.postDelayed(watch, 2000)
         } catch (e: Throwable) {
             Diag.log(TAG, "projection failed: ${e.javaClass.simpleName}: ${e.message}")
-            releaseCapture(); stopService(); set("error", e.javaClass.simpleName)
+            lastError = "${e.javaClass.simpleName}: ${e.message ?: ""}".take(160)
+            releaseCapture(); stopService(); set("error", if (e is SecurityException) "security" else e.javaClass.simpleName)
         }
     }
 
@@ -480,10 +510,63 @@ object ScreenMirror {
     private val watch = object : Runnable {
         override fun run() {
             val now = SystemClock.elapsedRealtime()
+            if (st == "asking" && !consentShown && now - askedAt > 12_000) {
+                val c = app
+                val notifOff = c != null && Build.VERSION.SDK_INT >= 33 && !MediaSupport.has(c, Manifest.permission.POST_NOTIFICATIONS)
+                Diag.log(TAG, "consent screen did not open within 12 s (notifOff=$notifOff)")
+                set("error", if (notifOff) "noconfirm_notif" else "noconfirm")
+            }
             if (st == "asking" && now - askedAt > 90_000) { set("denied", "timeout"); app?.let { cancelAsk(it) } }
             if ((projection != null || st == "asking") && MirrorMath.stale(now, lastPing)) { Diag.log(TAG, "no page heartbeat"); stop("nopage"); return }
             if (projection != null || st == "asking" || st == "starting") main.postDelayed(this, 2000)
         }
+    }
+
+    // ---------------- 2.51 diagnostics ----------------
+
+    private fun deviceSummary(ctx: Context): String =
+        "sdk=${Build.VERSION.SDK_INT} ${Build.MANUFACTURER} ${Build.MODEL} notif=${notifOk(ctx)} batteryOptOff=${batteryUnrestricted(ctx)} bgRestricted=${bgRestricted(ctx)}"
+
+    private fun notifOk(ctx: Context): Boolean =
+        Build.VERSION.SDK_INT < 33 || MediaSupport.has(ctx, Manifest.permission.POST_NOTIFICATIONS)
+
+    private fun batteryUnrestricted(ctx: Context): Boolean = runCatching {
+        ctx.getSystemService(android.os.PowerManager::class.java)?.isIgnoringBatteryOptimizations(ctx.packageName) ?: true
+    }.getOrDefault(true)
+
+    private fun bgRestricted(ctx: Context): Boolean = runCatching {
+        Build.VERSION.SDK_INT >= 28 && (ctx.getSystemService(android.app.ActivityManager::class.java)?.isBackgroundRestricted ?: false)
+    }.getOrDefault(false)
+
+    /** Copyable report for a failing device: device facts + mirror state + recent mirror log lines. */
+    fun diagJson(ctx: Context): String {
+        Diag.init(ctx)
+        val lines = runCatching { org.json.JSONArray(Diag.last(200)) }.getOrDefault(org.json.JSONArray())
+        val keep = org.json.JSONArray()
+        for (i in 0 until lines.length()) { val l = lines.optString(i); if (l.contains(" mirror ") || l.contains("voice")) keep.put(l) }
+        return JSONObject()
+            .put("app", BuildConfig.VERSION_NAME).put("sdk", Build.VERSION.SDK_INT).put("release", Build.VERSION.RELEASE)
+            .put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
+            .put("st", st).put("why", why)
+            .put("consentShown", consentShown).put("consentResult", consentResult)
+            .put("lastError", lastError).put("lowRes", lowRes).put("capture", "${capW}x$capH")
+            .put("frames", frames)
+            .put("notifications", notifOk(ctx))
+            .put("batteryUnrestricted", batteryUnrestricted(ctx))
+            .put("backgroundRestricted", bgRestricted(ctx))
+            .put("log", keep)
+            .toString()
+    }
+
+    /** Whole-screen consent on Android 14+ (no "one app" choice, which shows black when that app is left). */
+    private fun consentIntent(mpm: MediaProjectionManager): Intent {
+        if (Build.VERSION.SDK_INT >= 34) {
+            val i = runCatching { mpm.createScreenCaptureIntent(android.media.projection.MediaProjectionConfig.createConfigForDefaultDisplay()) }.getOrNull()
+            if (i != null) { captureMode = "whole-screen"; return i }
+        }
+        captureMode = "default"
+        @Suppress("DEPRECATION")
+        return mpm.createScreenCaptureIntent()
     }
 
     // ---------------- notifications ----------------
@@ -525,14 +608,17 @@ object ScreenMirror {
 
     /** Invisible phone screen that only shows Android's screen-share consent dialog. */
     class ProjectionActivity : Activity() {
+        override fun onResume() { super.onResume(); consentShown = true }
         override fun onCreate(savedInstanceState: Bundle?) {
             super.onCreate(savedInstanceState)
-            if (savedInstanceState != null) return
+            // 2.51: after a recreation (rotation / theme change) the consent dialog is still on top and its result
+            // still arrives in onActivityResult; just don't launch a second dialog.
+            if (savedInstanceState != null) { Diag.log(TAG, "consent activity recreated"); return }
             if (projection != null) { finish(); return }
             runCatching {
                 val mpm = getSystemService(MediaProjectionManager::class.java)
                 @Suppress("DEPRECATION")
-                startActivityForResult(mpm.createScreenCaptureIntent(), 77)
+                startActivityForResult(consentIntent(mpm), 77)
             }.onFailure { Log.w(TAG, "consent intent failed", it); onConsent(this, RESULT_CANCELED, null); finish() }
         }
         @Deprecated("Deprecated in Java")
@@ -560,9 +646,10 @@ object ScreenMirror {
                 if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
                 else startForeground(NOTIF_ID, n)
             } catch (e: Throwable) {
-                Diag.log(TAG, "startForeground failed: ${e.message}"); set("error", "fgs"); stopSelf(); return START_NOT_STICKY
+                Diag.log(TAG, "startForeground failed: ${e.javaClass.simpleName}: ${e.message}"); lastError = "fgs: ${e.javaClass.simpleName}"; set("error", "fgs"); stopSelf(); return START_NOT_STICKY
             }
-            if (data == null) { set("error", "nodata"); stopSelf(); return START_NOT_STICKY }
+            // 2.51: the system re-created the service without the consent data (process restart). Nothing to resume.
+            if (data == null) { Diag.log(TAG, "service started without consent data"); if (projection == null && st == "starting") set("error", "nodata"); stopSelf(); return START_NOT_STICKY }
             onServiceReady(this, code, data)
             return START_NOT_STICKY
         }

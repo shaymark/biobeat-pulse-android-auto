@@ -112,6 +112,7 @@
   function applyLock() {
     document.body.classList.toggle('locked', locked);
     if (locked && view === 'kbd') { view = query ? 'results' : 'home'; typed = ''; setTyping(false); }
+    if (locked && voiceOn) voiceCancel();   // 2.51: נסיעה עוצרת חיפוש קולי
     if (locked) { try { window.scrollTo(0, 0); } catch (e) {} if (login.st === 'code' || login.st === 'starting') { stopLogin(); login.st = 'err'; login.msg = 'ההתחברות הופסקה בנסיעה'; } }
     $('cover').classList.toggle('hidden', !(locked && cur));
     $('lockMsg').classList.toggle('hidden', !(locked && !cur));
@@ -638,11 +639,48 @@
     }
   });
 
+  // ---------- 2.51: חיפוש קולי ----------
+  var voiceOn = false;
+  function voiceShow(title, sub, listening) {
+    $('voiceTitle').textContent = title; $('voiceSub').textContent = sub || '';
+    $('voiceIc').textContent = listening ? '🎤' : '⚠️';
+    $('micBtn').classList.toggle('on', !!listening);
+    $('voiceBox').classList.remove('hidden');
+  }
+  function voiceHide() { voiceOn = false; $('micBtn').classList.remove('on'); $('voiceBox').classList.add('hidden'); }
+  function voiceStart() {
+    if (locked) return;
+    var V = window.CarHubVoice;
+    if (!V) return;
+    if (view === 'kbd') closeKbd();
+    voiceOn = true;
+    voiceShow('מקשיב…', 'אמרו מה לחפש ביוטיוב', true);
+    V.start({
+      onState: function (st, text) { if (!voiceOn) return; if (st === 'partial' && text) voiceShow('«' + text + '»', 'מקשיב…', true); },
+      onResult: function (text) {
+        if (!voiceOn) return;
+        voiceHide();
+        if (locked) return;
+        doSearch(text);
+      },
+      onError: function (code, msg) {
+        if (!voiceOn) return;
+        if (code === 'cancelled') { voiceHide(); return; }
+        voiceShow(msg || 'החיפוש הקולי נכשל', 'אפשר לנסות שוב או לחפש עם המקלדת', false);
+        setTimeout(function () { if (!voiceOn) return; voiceHide(); }, 4500);
+        voiceOn = true;
+      }
+    });
+  }
+  function voiceCancel() { var V = window.CarHubVoice; voiceHide(); if (V) V.cancel(); }
+
   // ---------- events ----------
   function init() {
     $('homeBtn').addEventListener('click', function () { location.href = '/'; });
     $('sBox').addEventListener('click', function () { if (view === 'kbd') return; openKbd(); });
     $('goBtn').addEventListener('click', submitTyped);
+    $('micBtn').addEventListener('click', function () { if (voiceOn) { voiceCancel(); return; } voiceStart(); });
+    $('voiceCancel').addEventListener('click', voiceCancel);
     $('keys').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.k != null) { typeKey(b.dataset.k); return; }
@@ -725,6 +763,6 @@
     if (perrNet && cur && !$('perr').classList.contains('hidden')) { perrNet = false; hideErr(); playItem(cur, queue, qi); }
     if (view === 'acct' && A.status === 'err' && A.err === 'net') openSection(A.sec, { pid: A.pid, title: A.ptitle, fresh: true });
   });
-  window.__yt = { state: function () { return { locked: locked, kmh: kmh, view: view, cur: cur && cur.id, pstate: pstate, status: status, n: items.length, err: lastErr, acct: { enabled: acc.enabled, signedIn: acc.signedIn, name: acc.name, sec: A.sec, n: A.items.length, login: login.st, code: login.code }, fs: fs, fsChrome: fsChrome, wantPlay: wantPlay, cc: cc }; }, feed: function (v) { feed(v, 'test'); }, lock: function () { return locked; } };
+  window.__yt = { voice: function () { return voiceOn; }, state: function () { return { locked: locked, kmh: kmh, view: view, cur: cur && cur.id, pstate: pstate, status: status, n: items.length, err: lastErr, acct: { enabled: acc.enabled, signedIn: acc.signedIn, name: acc.name, sec: A.sec, n: A.items.length, login: login.st, code: login.code }, fs: fs, fsChrome: fsChrome, wantPlay: wantPlay, cc: cc }; }, feed: function (v) { feed(v, 'test'); }, lock: function () { return locked; } };
   init();
 })();

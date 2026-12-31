@@ -60,3 +60,14 @@ html.home{scrollbar-width:none}html.home::-webkit-scrollbar{display:none}
 .t28{background:linear-gradient(135deg,#ef4444 0%,#b45309 52%,#7f1d1d 100%)}
 .t29{background:linear-gradient(135deg,#22c55e 0%,#0f766e 100%)}
 .tile .ic svg{width:1em;height:1em;display:block}
+
+/* 2.51: חיפוש קולי ממסך הבית */
+.hv{font-size:4.4vh;line-height:1;background:#2a303d;color:#fff;border:0;border-radius:50%;width:max(9vh,54px);height:max(9vh,54px);margin-inline-end:2vh;cursor:pointer}
+.hv.on{background:#e62117}
+.hv.hidden,.hvbox.hidden{display:none!important}
+.hvbox{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.66)}
+.hvcard{background:#1e2330;color:#fff;min-width:min(70vw,620px);max-width:92vw;padding:3.4vh 4vh;border-radius:3vh;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1.4vh}
+.hvcard .hvic{font-size:10vh;line-height:1}
+.hvcard b{font-size:4.6vh;unicode-bidi:plaintext}
+.hvcard span{font-size:3.2vh;opacity:.85;unicode-bidi:plaintext}
+.hvcard button{margin-top:1vh;font:inherit;font-size:3.4vh;min-height:max(8vh,54px);padding:1.2vh 4vh;border:0;border-radius:2vh;background:#3a4152;color:#fff}

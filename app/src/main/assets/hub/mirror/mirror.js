@@ -99,6 +99,16 @@
     user: ['✋', 'לא אושר שיתוף מסך בטלפון', 'כדי לשקף צריך לאשר את החלון שנפתח בטלפון'],
     timeout: ['⌛', 'לא התקבל אישור בטלפון', 'נסו שוב, ואשרו את החלון בטלפון']
   };
+  // 2.51: which step failed, and what to do
+  var ERR = {
+    noconfirm: ['📲', 'חלון אישור שיתוף המסך לא נפתח בטלפון', 'פתחו את נעילת הטלפון ופתחו את Car Hub בטלפון, או לחצו על ההתראה «שיקוף מסך לרכב». אם זה חוזר: הגדרות הטלפון ← אפליקציות ← Car Hub ← סוללה ← «ללא הגבלה», ובטלו «השהיית אפליקציות».'],
+    noconfirm_notif: ['🔔', 'חלון האישור לא נפתח, וההתראות של Car Hub כבויות', 'בטלפון: הגדרות ← אפליקציות ← Car Hub ← התראות ← הפעלה. אחר כך נסו שוב.'],
+    fgs: ['⚠️', 'אנדרואיד לא אפשר להפעיל את שירות השיקוף', 'בדקו שההתראות של Car Hub מופעלות, ושבסוללה של Car Hub מוגדר «ללא הגבלה». אחר כך נסו שוב.'],
+    service: ['⚠️', 'לא הצלחנו להפעיל את שירות השיקוף', 'נסו שוב. אם זה חוזר, פתחו «פרטי תקלה» ושלחו את הפרטים.'],
+    security: ['⚠️', 'אנדרואיד דחה את אישור שיתוף המסך', 'האישור תקף פעם אחת בלבד. לחצו «התחל שיקוף» ואשרו שוב בטלפון.'],
+    projection: ['⚠️', 'לא התקבל אישור שיתוף מסך מהמערכת', 'לחצו «התחל שיקוף» ואשרו שוב בטלפון.'],
+    nodata: ['⚠️', 'השיקוף נקטע לפני שהתחיל', 'לחצו «התחל שיקוף» ואשרו שוב בטלפון.']
+  };
   function btn(id, cls, t) { return '<button class="btn ' + cls + '" type="button" id="' + id + '">' + t + '</button>'; }
   function setMsg(ic, t, sub, btns, wait) {
     $('mIc').textContent = ic; $('mTitle').textContent = t; $('mSub').textContent = sub; $('mBtns').innerHTML = btns || '';
@@ -121,7 +131,9 @@
     } else if (st === 'stopped' || st === 'denied') {
       var m = MSG[w] || MSG.system; setMsg(m[0], m[1], m[2], btn('startBtn', 'big', '▶ התחל שיקוף'));
     } else if (st === 'error') {
-      setMsg('⚠️', 'לא הצלחנו להתחיל שיקוף', 'נסו שוב. אם זה חוזר – סגרו ופתחו את האפליקציה (' + w + ')', btn('startBtn', 'big', '▶ התחל שיקוף'));
+      var em = ERR[w];
+      if (em) setMsg(em[0], em[1], em[2], btn('startBtn', 'big', '▶ התחל שיקוף'));
+      else setMsg('⚠️', 'לא הצלחנו להתחיל שיקוף', 'נסו שוב. אם זה חוזר – פתחו «פרטי תקלה» ושלחו את הפרטים (' + w + ')', btn('startBtn', 'big', '▶ התחל שיקוף'));
     } else {
       setMsg('🪞', 'מסך הטלפון על מסך הרכב', (hasCtl() ? 'אפשר גם לשלוט בטלפון מהרכב (לחיצות, גלילה, חזרה ובית). ' : 'צפייה בלבד – לשליטה מהרכב צריך את Car Hub 2.19. ') + 'בכל פעם צריך לאשר בטלפון את שיתוף המסך', btn('startBtn', 'big', '▶ התחל שיקוף'));
     }
@@ -377,4 +389,17 @@
   if (hasBridge()) { poll(); setInterval(poll, 400); }
   setInterval(syncRect, 250);
   window.__mr = { state: function () { return { st: S.st, why: S.why, locked: locked, fs: fs, prefFs: prefFs, truefs: truefs, fill: fill, live: isLive(), status: $('status').textContent, ctl: !!S.ctl, longNext: longNext, rc: !$('rc').classList.contains('hidden'), help: helpOpen }; }, setState: function (j) { S = j; render(); paintStatus(); }, feed: function (v) { lastNative = Date.now(); feed(v); }, box: function () { var r = $('fbox').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }, frac: function (cx, cy) { var r = $('fbox').getBoundingClientRect(); return { x: (cx - r.left) / r.width, y: (cy - r.top) / r.height }; } };
+})();
+
+/* 2.51 diagnostics */
+(function () {
+  var b = document.getElementById('diagBtn'), panel = document.getElementById('diagPanel');
+  if (!b) return;
+  b.addEventListener('click', function () {
+    var txt = '';
+    try { if (window.AACar && typeof AACar.smDiag === 'function') { var j = JSON.parse(AACar.smDiag() || '{}'); var log = (j.log || []).join('\n'); delete j.log; txt = JSON.stringify(j, null, 1) + '\n' + log; } } catch (e) { txt = ''; }
+    document.getElementById('diagText').textContent = txt || 'פרטי התקלה זמינים רק בתוך אפליקציית Car Hub';
+    panel.classList.remove('hidden');
+  });
+  document.getElementById('diagClose').addEventListener('click', function () { panel.classList.add('hidden'); });
 })();

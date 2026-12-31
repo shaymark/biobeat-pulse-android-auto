@@ -170,3 +170,6 @@ New tile `/parking/` and native `Parking` (pure logic in `ParkingCore`, JVM-test
 
 ## 2.50 – optional anonymous usage statistics (Mixpanel)
 Mixpanel project "Car Hub" (EU, `https://api-eu.mixpanel.com`) is configured in `AnalyticsCore` and bundled from the hub's `common/analytics-config.js`. Opt-in only: nothing is sent to Mixpanel before the user agrees; on the car screen the notice appears only while parked. Can be turned off in Settings.
+
+## 2.51 – voice search + screen-mirror diagnostics
+Voice search (Android SpeechRecognizer, he-IL then en-US) via AACar.voiceStatus/voiceStart/voiceStop/voiceCancel; events through window.__aaVoice / 'aavoice'. Mirror: consent/service hardening, whole-screen consent on Android 14+, half-resolution retry, step-specific errors, AACar.smDiag().

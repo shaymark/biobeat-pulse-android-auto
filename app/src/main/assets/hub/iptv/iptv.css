@@ -157,3 +157,12 @@ body.fs .pbox{border-radius:0;border:0;height:100vh}
 
 /* 2.40: Android Auto visibleArea safe-area insets – only the fullscreen HUD moves; the video stays edge-to-edge */
 .fs-hud{padding-top:calc(14px + var(--aa-top, 0px));padding-left:calc(18px + var(--aa-left, 0px));padding-right:calc(18px + var(--aa-right, 0px))}
+
+/* 2.51: פרטי ניגון */
+.idiag{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.7)}
+.idiag.hidden{display:none!important}
+.idiag-card{background:#10141d;color:#e5eaf3;width:min(94vw,1100px);max-height:92vh;border-radius:2vh;padding:2vh 2.4vh;display:flex;flex-direction:column;gap:1vh}
+.idiag-card b{font-size:3.4vh}
+.idiag-hint{font-size:2.4vh;opacity:.8}
+.idiag-card pre{margin:0;white-space:pre-wrap;word-break:break-word;text-align:left;font-size:2vh;overflow:auto;flex:1;user-select:text;-webkit-user-select:text}
+.idiag-card .btn{align-self:center;font-size:3vh;min-height:max(7vh,46px)}
