@@ -973,6 +973,11 @@ class CarJsBridge(private val webView: WebView) {
     @JavascriptInterface fun orefState(): String = if (WebSetup.trusted(webView)) OrefAlerts.stateJson() else "{}"
     @JavascriptInterface fun orefSetEnabled(on: Boolean) { if (WebSetup.trusted(webView)) { OrefAlerts.init(webView.context); OrefAlerts.setEnabled(on) } }
 
+    private fun callerCar(): androidx.car.app.CarContext? {
+        val r = CarWebRenderer.current
+        return if (r != null && r.owns(webView)) r.navigationContext else null
+    }
+
     @JavascriptInterface fun navigate(lat: Double, lon: Double, name: String) {
         main.post {
             if (!MediaSupport.isTrusted(webView.url)) return@post
@@ -980,7 +985,13 @@ class CarJsBridge(private val webView: WebView) {
             // 2.43: always an explicit target (Waze, Google Maps, any other nav app) – never CarHub itself.
             val car = carNav
             runCatching {
-                if (car != null && !PhoneActivity.visible) NavTarget.startOnCar(car, lat, lon, name.take(80))
+                val shelterCar = if (CarNavigation.isShelterPage(webView.url)) callerCar() else null
+                if (shelterCar != null) CarNavigation.start(shelterCar, lat, lon, NavTarget.WAZE)
+                else if (CarNavigation.isShelterPage(webView.url)) {
+                    // Phone: explicit-package intents, Waze first.
+                    NavTarget.startOnPhone(webView.context, lat, lon, name.take(80))
+                }
+                else if (car != null && !PhoneActivity.visible) NavTarget.startOnCar(car, lat, lon, name.take(80))
                 else NavTarget.startOnPhone(webView.context, lat, lon, name.take(80))
             }.onFailure { Log.w("CarJsBridge", "navigate failed", it) }
         }
@@ -992,10 +1003,13 @@ class CarJsBridge(private val webView: WebView) {
             if (!MediaSupport.isTrusted(webView.url)) return@post
             if (lat !in -90.0..90.0 || lon !in -180.0..180.0) return@post
             runCatching {
-                val car = carNav
-                val c: android.content.Context = if (car != null && !PhoneActivity.visible) car else webView.context
-                val r = NavTarget.startGoogleMaps(c, lat, lon) { webView.loadUrl(it) }
-                Diag.log("Nav", "navigateGoogleMaps -> " + r.status + " " + (r.pkg ?: ""))
+                val car = callerCar()
+                if (car != null) {
+                    CarNavigation.start(car, lat, lon, NavTarget.MAPS)
+                } else {
+                    val r = NavTarget.startGoogleMaps(webView.context, lat, lon) { webView.loadUrl(it) }
+                    Diag.log("Nav", "navigateGoogleMaps -> " + r.status + " " + (r.pkg ?: ""))
+                }
             }.onFailure { Log.w("CarJsBridge", "navigateGoogleMaps failed", it) }
         }
     }

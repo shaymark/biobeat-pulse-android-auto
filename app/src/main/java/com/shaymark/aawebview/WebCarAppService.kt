@@ -14,6 +14,15 @@ class WebCarAppService : CarAppService() {
     override fun createHostValidator(): HostValidator = HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
 
     override fun onCreateSession(): Session = object : Session() {
-        override fun onCreateScreen(intent: Intent): Screen = WebScreen(carContext)
+        override fun onCreateScreen(intent: Intent): Screen {
+            val screen = WebScreen(carContext)
+            CarNavigation.onIncoming(carContext, intent)
+            return screen
+        }
+
+        override fun onNewIntent(intent: Intent) {
+            super.onNewIntent(intent)
+            CarNavigation.onIncoming(carContext, intent)
+        }
     }
 }

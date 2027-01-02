@@ -473,6 +473,7 @@ class CarWebRenderer(
     fun safeInsetsJson(): String = safeInsets().json(fullscreen)
     /** True when [web] is this car WebView. */
     fun owns(web: WebView) = presentation?.webView === web
+    val navigationContext: CarContext get() = carContext
     private var lastInsetsJs: String? = null
     /** Set --aa-* on the hub page (trusted CarHub pages only; external sites are never touched). */
     fun pushSafeInsets(force: Boolean = false) = runOnMain {
