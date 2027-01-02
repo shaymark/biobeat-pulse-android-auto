@@ -124,4 +124,14 @@ class NavTargetTest {
         for (p in listOf("com.waze", "com.google.android.apps.maps")) assertTrue(p, m.contains("<package android:name=\"$p\" />"))
         for (s in listOf("geo", "waze", "google.navigation", "https")) assertTrue(s, m.contains("android:scheme=\"$s\""))
     }
+    @Test fun explicitGoogleMapsUsesDrivingDirections() {
+        assertEquals("https://www.google.com/maps/dir/?api=1&destination=31.6688,34.5743&travelmode=driving",
+            NavTarget.googleMapsWebUri(31.6688, 34.5743))
+        val uris = NavTarget.googleMapsUris(31.6688, 34.5743)
+        assertEquals("google.navigation:q=31.6688,34.5743&mode=d", uris[0])
+        assertEquals(NavTarget.googleMapsWebUri(31.6688, 34.5743), uris[1])
+        for (u in uris) {
+            assertFalse(u, u.contains("waze") || u.startsWith("geo:"))
+        }
+    }
 }

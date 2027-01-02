@@ -111,7 +111,7 @@
   function sub(p) { return [p.kind, p.addr && p.addr !== p.name ? p.addr : '', p.city].filter(Boolean).join(' · '); }
 
   function wazeUrl(p) { return 'https://waze.com/ul?ll=' + p.lat + ',' + p.lon + '&navigate=yes'; }
-  function gmapsUrl(p) { return 'https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lon + '&travelmode=walking'; }
+  function gmapsUrl(p) { return 'https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lon + '&travelmode=driving'; }
   function navInApp(p) {
     if (window.AACar && typeof window.AACar.navigate === 'function') { try { window.AACar.navigate(p.lat, p.lon, title(p)); return true; } catch (e) {} }
     return false;
@@ -170,11 +170,31 @@
   function navClick(kind) {
     return function (e) {
       if (!sel) return;
+      var a = window.AACar;
+      if (kind === 'gmaps') {
+        // Never use the generic AACar.navigate here: it prefers Waze.
+        if (a && typeof a.navigateGoogleMaps === 'function') {
+          try { a.navigateGoogleMaps(sel.lat, sel.lon); e.preventDefault(); return; } catch (err) { e.preventDefault(); location.href = gmapsUrl(sel); return; }
+        }
+        if (a && typeof a.navigate === 'function') {
+          // Older app versions: open the Google Maps web directions, not the default navigation app.
+          e.preventDefault();
+          location.href = gmapsUrl(sel);
+          return;
+        }
+        if (!a && /Android/i.test(navigator.userAgent || '')) {
+          e.preventDefault();
+          var web = gmapsUrl(sel);
+          location.href = 'intent://' + web.slice('https://'.length) + '#Intent;scheme=https;package=com.google.android.apps.maps;S.browser_fallback_url=' + encodeURIComponent(web) + ';end';
+        }
+        return;
+      }
       if (navInApp(sel)) { e.preventDefault(); return; }
       // browser / no bridge: let the link open Waze or Google Maps
     };
   }
-  $('cWaze').addEventListener('click', navClick('waze'));
+
+    $('cWaze').addEventListener('click', navClick('waze'));
   $('cGmaps').addEventListener('click', navClick('gmaps'));
   $('cClose').onclick = function () { sel = null; $('card').classList.add('hidden'); };
   $('listBtn').onclick = function () { $('list').classList.toggle('hidden'); if (!$('list').classList.contains('hidden')) renderList(nearest(15)); };

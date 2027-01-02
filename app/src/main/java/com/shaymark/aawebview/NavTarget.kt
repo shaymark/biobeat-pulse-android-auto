@@ -178,6 +178,53 @@ object NavTarget {
         return Result(Status.LAUNCH_FAILED, list.first(), lastErr)
     }
 
+    /** 2.52: public Google Maps driving directions, used when the Google Maps app can't be opened. */
+    fun googleMapsWebUri(lat: Double, lon: Double): String =
+        "https://www.google.com/maps/dir/?api=1&destination=$lat,$lon&travelmode=driving"
+
+    fun googleMapsUris(lat: Double, lon: Double): List<String> =
+        listOf("google.navigation:q=$lat,$lon&mode=d", googleMapsWebUri(lat, lon))
+
+    /** Explicit Google Maps only – never Waze or another geo: handler. */
+    fun startGoogleMaps(ctx: Context, lat: Double, lon: Double, loadInWebView: (String) -> Unit): Result {
+        var lastErr: String? = null
+        val enabled = runCatching { ctx.packageManager.getApplicationInfo(MAPS, 0).enabled }.getOrDefault(false)
+        if (enabled) {
+            for (u in googleMapsUris(lat, lon)) {
+                val i = Intent(Intent.ACTION_VIEW, Uri.parse(u)).setPackage(MAPS)
+                val e = runCatching { startOnPhoneDisplay(ctx, i) }.exceptionOrNull()
+                if (e == null) {
+                    Diag.log("Nav", "google maps -> $MAPS ($u)")
+                    return Result(Status.STARTED, MAPS)
+                }
+                lastErr = errText(e)
+                Diag.log("Nav", "google maps failed ($u): $lastErr")
+            }
+        }
+        val web = googleMapsWebUri(lat, lon)
+        // Prefer a real browser, so the fallback can't be picked up by another navigation app.
+        val browsers = runCatching {
+            val probe = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_BROWSER)
+            val pm = ctx.packageManager
+            val found = pm.queryIntentActivities(probe, 0).mapNotNull { it.activityInfo?.packageName }
+            val https = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")).addCategory(Intent.CATEGORY_BROWSABLE)
+            val def = pm.resolveActivity(https, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+            (listOfNotNull(def) + found).distinct().filter { it in found && it != WAZE && it != ctx.packageName && it != MAPS }
+        }.getOrDefault(emptyList())
+        for (b in browsers) {
+            val i = Intent(Intent.ACTION_VIEW, Uri.parse(web)).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(b)
+            val e = runCatching { startOnPhoneDisplay(ctx, i) }.exceptionOrNull()
+            if (e == null) {
+                Diag.log("Nav", "google maps fallback -> browser $b")
+                return Result(Status.STARTED, b)
+            }
+            lastErr = errText(e)
+        }
+        val e = runCatching { loadInWebView(web) }.exceptionOrNull()
+        if (e == null) return Result(Status.STARTED, "webview")
+        return Result(Status.LAUNCH_FAILED, MAPS, lastErr ?: errText(e))
+    }
+
     /** Car screen: launch on the phone display (Waze / Maps show the route on Android Auto) and toast the real outcome. */
     fun startOnCar(car: androidx.car.app.CarContext, lat: Double, lon: Double, label: String): String? {
         val r = launch(car, lat, lon, label)

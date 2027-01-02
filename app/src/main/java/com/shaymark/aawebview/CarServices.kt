@@ -986,6 +986,20 @@ class CarJsBridge(private val webView: WebView) {
         }
     }
 
+    /** 2.52: «Google Maps» on the shelter screen – always Google Maps, never the default (Waze). */
+    @JavascriptInterface fun navigateGoogleMaps(lat: Double, lon: Double) {
+        main.post {
+            if (!MediaSupport.isTrusted(webView.url)) return@post
+            if (lat !in -90.0..90.0 || lon !in -180.0..180.0) return@post
+            runCatching {
+                val car = carNav
+                val c: android.content.Context = if (car != null && !PhoneActivity.visible) car else webView.context
+                val r = NavTarget.startGoogleMaps(c, lat, lon) { webView.loadUrl(it) }
+                Diag.log("Nav", "navigateGoogleMaps -> " + r.status + " " + (r.pkg ?: ""))
+            }.onFailure { Log.w("CarJsBridge", "navigateGoogleMaps failed", it) }
+        }
+    }
+
     // ---- 2.47: Virtual Window screensaver (DreamService) preferences ----
     @JavascriptInterface fun setDreamPrefs(scene: String, showClock: Boolean, autoCycle: Boolean) {
         if (!WebSetup.trusted(webView)) return

@@ -79,6 +79,11 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
         </intent>
+        <!-- 2.52: web browser for the Google Maps web fallback when Google Maps isn't installed -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_BROWSER" />
+        </intent>
         <!-- 2.49: «טלפון» – dialer / direct-call handlers visible to the app on Android 11+ -->
         <intent>
             <action android:name="android.intent.action.CALL" />
