@@ -19,6 +19,7 @@
     { id: 'poi', ic: '🧭', name: 'נקודות עניין' },
     { id: 'weather', ic: '🌤️', name: 'מזג אוויר' },
     { id: 'food', ic: '🍽️', name: 'אוכל בדרך' },
+    { id: 'shelter', ic: '🛡️', name: 'המקלט הקרוב' },
     { id: 'speedcam', ic: '📷', name: 'מצלמות מהירות' },
     { id: 'money', ic: '💰', name: 'כמה חסכת' },
     { id: 'recognize', ic: '📻', name: 'מה מתנגן?' },

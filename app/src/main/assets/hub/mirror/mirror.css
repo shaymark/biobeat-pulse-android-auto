@@ -81,9 +81,14 @@ body.fs.truefs .avp.fab-show.fade{opacity:0;pointer-events:none}
 html[dir="ltr"] .fill-fab{inset-inline-end:calc(2.4vw + var(--aa-right, 0px))}
 body.fs.truefs .avp.fab-show{bottom:calc(2.2vh + var(--aa-bottom, 0px))}
 
-/* 2.51: פרטי תקלה */
+/* 2.51: פרטי תקלה. 2.52: חלון צף מעל הדף (הדף עצמו overflow:hidden), עם גלילה בתוך הטקסט */
 .diag{margin:1.2vh auto 0;text-align:center;max-width:min(96vw,1400px)}
 .diag .btn{font-size:2.8vh;min-height:max(7vh,44px)}
-.diagpanel{margin-top:1vh;background:#10141d;border:.3vh solid #2c3446;border-radius:2vh;padding:1.4vh}
-.diagpanel pre{white-space:pre-wrap;word-break:break-word;text-align:left;font-size:2.2vh;color:#d7deea;margin:0 0 1vh;max-height:40vh;overflow:auto;user-select:text;-webkit-user-select:text}
+.diagback{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:stretch;justify-content:center;padding:2vh 2vw;padding:2dvh 2vw;background:rgba(0,0,0,.72);overflow:hidden;touch-action:none;overscroll-behavior:contain}
+.diagback.hidden{display:none!important}
+.diagpanel{position:relative;flex:1 1 auto;min-height:0;max-width:1400px;max-height:100%;display:flex;flex-direction:column;background:#10141d;border:.3vh solid #2c3446;border-radius:2vh;padding:1.4vh;overflow:hidden;touch-action:pan-y;overscroll-behavior:contain}
+.diagpanel pre{flex:1 1 auto;min-height:0;white-space:pre-wrap;word-break:break-word;text-align:left;font-size:2.2vh;color:#d7deea;margin:0 0 1vh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;user-select:text;-webkit-user-select:text}
+.diagpanel .eb{flex:0 0 auto;margin-top:.4vh}
 body.fs .diag{display:none!important}
+body.fs .diagback{display:none!important}
+html.diaglock,body.diaglock{overflow:hidden!important;overscroll-behavior:none}

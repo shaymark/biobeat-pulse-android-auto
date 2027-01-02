@@ -1,0 +1,40 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>המקלט הקרוב</title><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/foodmap/vendor/leaflet.css"><link rel="stylesheet" href="/shelter/shelter.css">
+</head><body class="shelter">
+<div id="alertBanner" class="alert hidden" role="alert"><b id="alertTitle">🚨 התרעת פיקוד העורף</b><span id="alertText"></span></div>
+<div class="top fbar">
+  <button class="btn" type="button" id="homeBtn">בית ▶</button>
+  <h1>🛡️ המקלט הקרוב</h1>
+  <div class="sp"></div>
+  <div id="gps" class="chip off">מחפש GPS…</div>
+  <button class="btn" type="button" id="listBtn">📋 רשימה</button>
+</div>
+<div id="map" aria-label="מפת מקלטים"></div>
+<div class="ctl">
+  <button class="btn cb" id="zin" type="button" aria-label="הגדל">+</button>
+  <button class="btn cb" id="zout" type="button" aria-label="הקטן">−</button>
+  <button class="btn cb" id="rec" type="button" aria-label="חזרה למיקום שלי">◎</button>
+</div>
+<div id="status" class="status">טוען את רשימת המקלטים…</div>
+<section id="card" class="card hidden" aria-live="polite">
+  <div class="chead"><h2 id="cName"></h2><button class="btn x" id="cClose" type="button" aria-label="סגור">✕</button></div>
+  <div id="cDist" class="cdist"></div>
+  <div id="cInfo" class="cinfo"></div>
+  <div class="nav">
+    <a class="btn navb waze" id="cWaze" href="#" target="_blank" rel="noopener">נווט עם Waze</a>
+    <a class="btn navb gmaps" id="cGmaps" href="#" target="_blank" rel="noopener">Google Maps</a>
+  </div>
+</section>
+<section id="list" class="list hidden" aria-label="המקלטים הקרובים">
+  <div class="lhead"><h2>המקלטים הקרובים</h2><div class="sp"></div><button class="btn x" id="lClose" type="button" aria-label="סגור">✕</button></div>
+  <div id="lBody" class="lbody"></div>
+</section>
+<div class="disc" id="disclaimer">יש לפעול לפי הנחיות פיקוד העורף. המידע על המקלטים נאסף ממקורות פתוחים, עשוי להיות חלקי או לא מעודכן, והאפליקציה אינה אחראית לנכונותו.</div>
+<div id="alertTools" class="atools hidden"><label><input type="checkbox" id="alertOpt"> בדיקת התרעות פיקוד העורף (רשות)</label><span id="alertState"></span></div>
+<script src="/common/fullscreen.js"></script>
+<script src="/foodmap/vendor/leaflet.js"></script>
+<script src="/shelter/shelter.js"></script>
+<script src="/common/analytics-config.js"></script><script src="/common/analytics.js"></script>
+</body></html>

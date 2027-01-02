@@ -261,6 +261,9 @@
   window.AAInput = {
     steer: function (dx, dy) {
       dy = +dy || 0;
+      // 2.52: while «פרטי ניגון» is open, a car drag scrolls that text, not the channel list behind it.
+      var dg = $('iptvDiag');
+      if (dg && !dg.classList.contains('hidden')) { $('iptvDiagText').scrollTop -= dy; return; }
       var m = $('addModal');
       if (m && !m.classList.contains('hidden')) { $('mBody').scrollTop -= dy; return; }
       if (locked) return;
@@ -698,6 +701,9 @@
 
   $('diagBtn').addEventListener('click', function () { $('iptvDiagText').textContent = dgReport(); $('iptvDiag').classList.remove('hidden'); });
   $('iptvDiagClose').addEventListener('click', function () { $('iptvDiag').classList.add('hidden'); });
+  // 2.52: ▲ / ▼ scroll the diagnostics text (tap-only input on the car screen)
+  (function () { var pre = $('iptvDiagText'); function by(d) { pre.scrollTop += d * Math.max(80, pre.clientHeight * 0.8); }
+    $('iptvDiagUp').addEventListener('click', function () { by(-1); }); $('iptvDiagDown').addEventListener('click', function () { by(1); }); })();
 
   // ---------- init ----------
   if (!CATS.some(function (c) { return c.id === S.cat; })) S.cat = 'israel';
@@ -715,4 +721,17 @@
       playChannel(target);
     }
   }
+})();
+
+/* 2.52: diagnostics overlay directly under <body>; lock the page behind it while open; swallow gestures on the backdrop. */
+(function () {
+  var back = document.getElementById('iptvDiag'), pre = document.getElementById('iptvDiagText');
+  if (!back) return;
+  document.body.appendChild(back);
+  function sync() { var open = !back.classList.contains('hidden'); document.documentElement.classList.toggle('diaglock', open); document.body.classList.toggle('diaglock', open); }
+  new MutationObserver(sync).observe(back, { attributes: true, attributeFilter: ['class'] });
+  ['touchmove', 'wheel'].forEach(function (t) {
+    back.addEventListener(t, function (e) { if (!pre || !(e.target === pre || pre.contains(e.target))) { if (e.cancelable) e.preventDefault(); } e.stopPropagation(); }, { passive: false });
+  });
+  sync();
 })();

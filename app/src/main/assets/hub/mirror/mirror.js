@@ -195,6 +195,9 @@
   }
   window.AAInput = {
     steer: function (dx, dy) {
+      // 2.52: while «פרטי תקלה» is open, a car drag scrolls that text instead of being sent to the mirrored phone.
+      var db = document.getElementById('diagBack');
+      if (db && !db.classList.contains('hidden')) { var dt = document.getElementById('diagText'); if (dt) dt.scrollTop -= (+dy || 0); return; }
       if (!ctlReady()) return;
       drag.x += +dx || 0; drag.y += +dy || 0;
       clearTimeout(drag.to); drag.to = setTimeout(sendDrag, 260);
@@ -393,7 +396,7 @@
 
 /* 2.51 diagnostics */
 (function () {
-  var b = document.getElementById('diagBtn'), panel = document.getElementById('diagPanel');
+  var b = document.getElementById('diagBtn'), panel = document.getElementById('diagBack') || document.getElementById('diagPanel');
   if (!b) return;
   b.addEventListener('click', function () {
     var txt = '';
@@ -402,4 +405,26 @@
     panel.classList.remove('hidden');
   });
   document.getElementById('diagClose').addEventListener('click', function () { panel.classList.add('hidden'); });
+})();
+/* 2.52: the diagnostics overlay lives directly under <body> so no ancestor can clip it or become its containing block,
+   and the page behind it is locked while it is open. Touches on the backdrop (outside the text) are swallowed. */
+(function () {
+  var back = document.getElementById('diagBack'), panel = document.getElementById('diagPanel'), pre = document.getElementById('diagText');
+  if (!back || !panel) return;
+  document.body.appendChild(back);
+  function sync() { var open = !back.classList.contains('hidden'); document.documentElement.classList.toggle('diaglock', open); document.body.classList.toggle('diaglock', open); }
+  new MutationObserver(sync).observe(back, { attributes: true, attributeFilter: ['class'] });
+  ['touchmove', 'wheel'].forEach(function (t) {
+    back.addEventListener(t, function (e) { if (!pre || !(e.target === pre || pre.contains(e.target))) { if (e.cancelable) e.preventDefault(); } e.stopPropagation(); }, { passive: false });
+  });
+  sync();
+})();
+
+/* 2.52: ▲ / ▼ scroll the diagnostics text (works with taps only, e.g. on the car screen) */
+(function () {
+  var pre = document.getElementById('diagText');
+  function by(d) { if (pre) pre.scrollTop += d * Math.max(80, pre.clientHeight * 0.8); }
+  var u = document.getElementById('diagUp'), dn = document.getElementById('diagDown');
+  if (u) u.addEventListener('click', function () { by(-1); });
+  if (dn) dn.addEventListener('click', function () { by(1); });
 })();

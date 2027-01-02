@@ -969,6 +969,10 @@ class CarJsBridge(private val webView: WebView) {
     }
 
     /** Hand a destination to the navigation app (Waze / Google Maps). Car: CarContext.startCarApp; phone: geo: intent. */
+    // ---- 2.52: optional Home Front Command alert check (opt-in) for «המקלט הקרוב» ----
+    @JavascriptInterface fun orefState(): String = if (WebSetup.trusted(webView)) OrefAlerts.stateJson() else "{}"
+    @JavascriptInterface fun orefSetEnabled(on: Boolean) { if (WebSetup.trusted(webView)) { OrefAlerts.init(webView.context); OrefAlerts.setEnabled(on) } }
+
     @JavascriptInterface fun navigate(lat: Double, lon: Double, name: String) {
         main.post {
             if (!MediaSupport.isTrusted(webView.url)) return@post
@@ -1037,7 +1041,9 @@ class CarJsBridge(private val webView: WebView) {
             }
             Viz.addSink(vz)
             Diag.init(ctx)
+            OrefAlerts.attach(webView)
             return {
+                OrefAlerts.detach(webView)
                 main.post { NativeVideo.release(webView); ScreenMirror.release(webView) }
                 Geo.removeSink(sink); NowPlaying.removeSink(np); PhoneMedia.removeSink(mf); Viz.removeSink(vz)
                 DistanceTimer.removeListener(dtl)

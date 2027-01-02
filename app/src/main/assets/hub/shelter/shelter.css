@@ -1,0 +1,41 @@
+html,body.shelter{height:100%;margin:0;overflow:hidden;background:#0b0f17;color:#e8ecf3}
+#map{position:absolute;inset:0;z-index:1;background:#dde3ea}
+.top.fbar{position:absolute;top:0;left:0;right:0;z-index:500;display:flex;align-items:center;gap:1.2vw;padding:1vh 1.5vw;background:rgba(11,15,23,.86)}
+.top.fbar h1{font-size:3.4vh;margin:0;white-space:nowrap}
+.top.fbar .sp,.lhead .sp{flex:1}
+.top .btn,.card .btn,.list .btn{font-size:2.6vh;min-height:max(6.5vh,42px)}
+.chip{font-size:2.2vh;padding:.6vh 1.4vw;border-radius:2vh;background:#1f2937}
+.chip.off{background:#4b1d1d}.chip.ok{background:#14432a}
+.alert{position:absolute;top:8.5vh;left:1.5vw;right:1.5vw;z-index:650;background:#b3121b;color:#fff;border:.4vh solid #ffd166;border-radius:1.6vh;padding:1.2vh 2vw;font-size:2.8vh;display:flex;flex-direction:column;gap:.4vh;box-shadow:0 1vh 3vh rgba(0,0,0,.5)}
+.alert.hidden,.hidden{display:none!important}
+.ctl{position:absolute;inset-inline-end:1.5vw;top:22vh;z-index:500;display:flex;flex-direction:column;gap:1vh}
+.ctl .cb{width:max(7vh,46px);height:max(7vh,46px);font-size:3.6vh;padding:0}
+.status{position:absolute;bottom:7.5vh;inset-inline-start:1.5vw;z-index:500;background:rgba(11,15,23,.82);padding:.6vh 1.4vw;border-radius:1.4vh;font-size:2.1vh;max-width:70vw}
+.card{position:absolute;bottom:7.5vh;left:50%;transform:translateX(-50%);z-index:600;width:min(94vw,760px);background:#10141d;border:.3vh solid #2c3446;border-radius:2vh;padding:1.4vh 2vw;box-shadow:0 1vh 4vh rgba(0,0,0,.6)}
+.chead{display:flex;align-items:center;gap:1vw}.chead h2{margin:0;font-size:3.2vh;flex:1}
+.cdist{font-size:2.8vh;color:#ffd166;margin-top:.4vh}
+.cinfo{font-size:2.2vh;opacity:.85;margin-top:.3vh}
+.nav{display:flex;gap:1.5vw;margin-top:1.2vh}
+.navb{flex:1;text-align:center;text-decoration:none;font-size:3vh;font-weight:800;padding:1.4vh 1vw;border-radius:1.6vh;color:#fff;min-height:max(7vh,48px);display:flex;align-items:center;justify-content:center}
+.navb.waze{background:#1a9bd7}.navb.gmaps{background:#2e7d32}
+.list{position:absolute;top:8.5vh;bottom:7vh;inset-inline-start:1.5vw;z-index:620;width:min(92vw,620px);background:#10141d;border:.3vh solid #2c3446;border-radius:2vh;display:flex;flex-direction:column;overflow:hidden}
+.lhead{display:flex;align-items:center;padding:1vh 1.5vw;gap:1vw}.lhead h2{margin:0;font-size:3vh}
+.lbody{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;padding:0 1.5vw 1vh}
+.lrow{display:flex;align-items:center;gap:1.2vw;padding:1.1vh 0;border-bottom:1px solid #243044}
+.lrow .lt{flex:1;min-width:0}.lrow .lt b{display:block;font-size:2.6vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .lt span{font-size:2vh;opacity:.75}
+.lrow .ld{font-size:2.5vh;color:#ffd166;white-space:nowrap}
+.lrow .btn{font-size:2.3vh}
+.disc{position:absolute;bottom:0;left:0;right:0;z-index:700;background:#1b1f2a;color:#f3f4f6;font-size:1.9vh;line-height:1.25;padding:.6vh 1.5vw;text-align:center;border-top:1px solid #374151}
+.atools{position:absolute;bottom:4.6vh;inset-inline-end:1.5vw;z-index:500;background:rgba(11,15,23,.82);padding:.4vh 1.2vw;border-radius:1.2vh;font-size:1.9vh}
+.sdot{background:#f97316;border:2px solid #fff;border-radius:50%}
+.leaflet-control-attribution{font-size:10px}
+
+/* alert banner sits in normal flow above the map so it never covers the list, card or controls */
+body.shelter{display:flex;flex-direction:column}
+body.shelter #map{position:relative;inset:auto;flex:1 1 auto;min-height:0}
+body.shelter .alert{position:relative;top:auto;left:auto;right:auto;flex:0 0 auto;margin:0;border-radius:0}
+body.shelter .disc{position:relative;flex:0 0 auto}
+body.shelter .top.fbar{top:0}
+body.shelter .top.fbar{position:relative;flex:0 0 auto}
+body.shelter .list{top:auto}

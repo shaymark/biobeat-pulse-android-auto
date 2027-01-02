@@ -105,7 +105,7 @@ class PhoneActivity : Activity() {
         }
     }
 
-    override fun onResume() { super.onResume(); visible = true; webView.onResume(); armCarChat(); DistanceTimer.kick(this); Analytics.sessionStart(this, "phone") }
+    override fun onResume() { super.onResume(); visible = true; OrefAlerts.kick(); webView.onResume(); armCarChat(); DistanceTimer.kick(this); Analytics.sessionStart(this, "phone") }
     override fun onPause() {
         Analytics.sessionEnd(this, "phone")
         visible = false
