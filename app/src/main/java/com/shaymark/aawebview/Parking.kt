@@ -330,25 +330,13 @@ object Parking {
         notifyState(); return stateJson()
     }
 
-    /** «נווט»: walking directions to the car. Phone: Google Maps walking (or any geo: app); car screen: the navigation app. */
-    fun walk(ctx: Context, car: androidx.car.app.CarContext?) {
-        val s = spot ?: return
-        if (!s.has("lat")) return
-        val lat = s.getDouble("lat"); val lon = s.getDouble("lon")
-        main.post {
-            runCatching {
-                if (car != null && !PhoneActivity.visible) {
-                    NavTarget.startOnCar(car, lat, lon, "הרכב שלי")
-                } else {
-                    val maps = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$lat,$lon&travelmode=walking"))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).setPackage("com.google.android.apps.maps")
-                    // 2.43: explicit Google Maps walking directions, else another geo: app – never CarHub itself.
-                    val ok = runCatching { ctx.packageManager.getApplicationInfo("com.google.android.apps.maps", 0).enabled }.getOrDefault(false) &&
-                        runCatching { ctx.startActivity(maps) }.isSuccess
-                    if (!ok) NavTarget.startOnPhone(ctx, lat, lon, "הרכב שלי")
-                }
-            }.onFailure { Log.w(TAG, "walk navigation failed", it) }
-        }
+    /** 2.54: saved parking coordinates for the shared Waze / Google Maps launcher. */
+    fun navigationDestination(): Pair<Double, Double>? {
+        val s = spot ?: return null
+        if (!s.has("lat") || !s.has("lon")) return null
+        val lat = s.optDouble("lat", Double.NaN)
+        val lon = s.optDouble("lon", Double.NaN)
+        return if (NavTarget.validDestination(lat, lon)) lat to lon else null
     }
 
     fun notifOk(ctx: Context) = Build.VERSION.SDK_INT < 33 || MediaSupport.has(ctx, Manifest.permission.POST_NOTIFICATIONS)

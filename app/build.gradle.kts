@@ -12,10 +12,13 @@ android {
         applicationId = "com.shaymark.aawebview"
         minSdk = 26
         targetSdk = 35
-        versionCode = 64
-        versionName = "2.53"
+        versionCode = 65
+        versionName = "2.54"
         // The single website this app shows. Change here and rebuild.
         buildConfigField("String", "START_URL", "\"https://car-hub-il.vercel.app\"")
+        // 2.54 test builds: -PbundledHub serves the hub pages bundled in the APK even when online, so undeployed
+        // web changes can be tested. Off by default: release builds load the production site as before.
+        buildConfigField("boolean", "BUNDLED_HUB", (project.findProperty("bundledHub") != null).toString())
     }
 
     buildFeatures { buildConfig = true }

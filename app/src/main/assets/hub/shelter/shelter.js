@@ -47,7 +47,7 @@
   function lsPut(t) { try { if (t.length < 4000000) localStorage.setItem(LS_KEY, t); } catch (e) {} }
 
   function layout() {
-    var top = document.querySelector('.top.fbar'), ban = $('alertBanner'), list = $('list');
+    var top = $('alertTools').classList.contains('hidden') ? document.querySelector('.top.fbar') : $('alertTools'), ban = $('alertBanner'), list = $('list');
     var y = top.getBoundingClientRect().bottom + 6;
     if (!ban.classList.contains('hidden')) y = Math.max(y, ban.getBoundingClientRect().bottom + 6);
     list.style.top = y + 'px';
@@ -111,12 +111,6 @@
   function sub(p) { return [p.kind, p.addr && p.addr !== p.name ? p.addr : '', p.city].filter(Boolean).join(' · '); }
 
   function wazeUrl(p) { return 'https://waze.com/ul?ll=' + p.lat + ',' + p.lon + '&navigate=yes'; }
-  function gmapsUrl(p) { return 'https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lon + '&travelmode=driving'; }
-  function navInApp(p) {
-    if (window.AACar && typeof window.AACar.navigate === 'function') { try { window.AACar.navigate(p.lat, p.lon, title(p)); return true; } catch (e) {} }
-    return false;
-  }
-
   function drawMap(near) {
     layer.clearLayers(); markers = [];
     var show = near.length ? near : [];
@@ -148,7 +142,6 @@
     $('cName').textContent = title(p);
     $('cDist').textContent = fix ? fmtDist(p.d) + ' בקו אווירי · כ-' + walkMin(p.d) + ' דק׳ הליכה' : 'מרחק יוצג כשיתקבל מיקום';
     $('cInfo').textContent = sub(p) + (p.src && p.src.length ? ' · מקור: ' + p.src.join(', ') : '');
-    $('cWaze').href = wazeUrl(p); $('cGmaps').href = gmapsUrl(p);
     $('card').classList.remove('hidden');
     if (!keep) { follow = false; map.panTo([p.lat, p.lon]); }
   }
@@ -157,45 +150,17 @@
     if (!fix) { body.innerHTML = '<div class="lrow">ממתינים למיקום…</div>'; return; }
     body.innerHTML = near.map(function (p, k) {
       return '<div class="lrow" data-k="' + k + '"><div class="lt"><b>' + esc(title(p)) + '</b><span>' + esc(sub(p)) + '</span></div><div class="ld">' + fmtDist(p.d) + '</div>' +
-        '<button class="btn" type="button" data-nav="' + k + '">נווט</button></div>';
+        '<div class="ch-navpair"><button class="btn ch-navbtn" type="button" aria-haspopup="dialog" data-nav="' + k + '">🧭 נווט</button></div></div>'
     }).join('') || '<div class="lrow">לא נמצאו מקלטים</div>';
     body.__near = near;
   }
   $('lBody').addEventListener('click', function (e) {
     var near = $('lBody').__near || [];
     var nb = e.target.closest('[data-nav]'), row = e.target.closest('.lrow[data-k]');
-    if (nb) { var p = near[+nb.getAttribute('data-nav')]; if (p && !navInApp(p)) window.open(wazeUrl(p), '_blank'); return; }
+    if (nb) { var p = near[+nb.getAttribute('data-nav')]; if (p) window.CarNav.ask({ lat: p.lat, lon: p.lon, name: title(p) }, nb); return; }
     if (row) { var q = near[+row.getAttribute('data-k')]; if (q) { openCard(q); $('list').classList.add('hidden'); } }
   });
-  function navClick(kind) {
-    return function (e) {
-      if (!sel) return;
-      var a = window.AACar;
-      if (kind === 'gmaps') {
-        // Never use the generic AACar.navigate here: it prefers Waze.
-        if (a && typeof a.navigateGoogleMaps === 'function') {
-          try { a.navigateGoogleMaps(sel.lat, sel.lon); e.preventDefault(); return; } catch (err) { e.preventDefault(); location.href = gmapsUrl(sel); return; }
-        }
-        if (a && typeof a.navigate === 'function') {
-          // Older app versions: open the Google Maps web directions, not the default navigation app.
-          e.preventDefault();
-          location.href = gmapsUrl(sel);
-          return;
-        }
-        if (!a && /Android/i.test(navigator.userAgent || '')) {
-          e.preventDefault();
-          var web = gmapsUrl(sel);
-          location.href = 'intent://' + web.slice('https://'.length) + '#Intent;scheme=https;package=com.google.android.apps.maps;S.browser_fallback_url=' + encodeURIComponent(web) + ';end';
-        }
-        return;
-      }
-      if (navInApp(sel)) { e.preventDefault(); return; }
-      // browser / no bridge: let the link open Waze or Google Maps
-    };
-  }
-
-    $('cWaze').addEventListener('click', navClick('waze'));
-  $('cGmaps').addEventListener('click', navClick('gmaps'));
+  window.CarNav.bind($('cNav'), function () { return sel ? { lat: sel.lat, lon: sel.lon, name: title(sel) } : null; });
   $('cClose').onclick = function () { sel = null; $('card').classList.add('hidden'); };
   $('listBtn').onclick = function () { $('list').classList.toggle('hidden'); if (!$('list').classList.contains('hidden')) renderList(nearest(15)); };
   $('lClose').onclick = function () { $('list').classList.add('hidden'); };

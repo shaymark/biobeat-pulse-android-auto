@@ -122,7 +122,20 @@
 
   $('parkBtn').onclick = function () { act(function () { return B.pkPark(parkFloor, $('parkNote').value || ''); }); parkFloor = ''; $('parkNote').value = ''; };
   $('foundBtn').onclick = function () { showAsk = false; photoKey = 'x'; act(function () { return B.pkClear(); }); };
-  $('navBtn').onclick = function () { if (hasB()) B.pkWalk(); };
+  function parkNav(app) {
+    if (!hasB()) return;
+    if (typeof B.pkNavigate === 'function') { B.pkNavigate(app); return; }
+    var s = st.spot;
+    if (!s) return;
+    if (!window.CarNav.go(app, { lat: s.lat, lon: s.lon, name: 'הרכב שלי' })) {
+      if (app === 'waze' && typeof B.pkWalk === 'function') B.pkWalk();
+      else window.CarNav.unavailable();
+    }
+  }
+  $('navBtn').onclick = function () {
+    if (!hasB() || $('navBtn').disabled) return;
+    window.CarNav.choose($('navBtn'), 'הרכב שלי', parkNav);
+  };
   $('floorBtn').onclick = function () { showAsk = !showAsk; paint(); };
   $('noteSave').onclick = function () { var v = $('spotNote').value || ''; $('spotNote').blur(); act(function () { return B.pkSetNote(v); }); };
   $('saveLotBtn').onclick = function () { act(function () { return B.pkSaveLot(''); }); };

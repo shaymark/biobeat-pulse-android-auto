@@ -72,7 +72,7 @@ object HubCache {
         app = ctx.applicationContext
         Diag.init(app)
         dir = File(app.filesDir, "hubcache")
-        val ver = BuildConfig.VERSION_CODE.toString()
+        val ver = BuildConfig.VERSION_CODE.toString() + (if (BuildConfig.BUNDLED_HUB) "-bundled" else "-release")
         val verFile = File(dir, "appver")
         if (!verFile.isFile || runCatching { verFile.readText() }.getOrNull() != ver) {   // new APK: its bundled copy is the baseline
             dir.deleteRecursively(); dir.mkdirs(); verFile.writeText(ver)
@@ -84,7 +84,8 @@ object HubCache {
         }
         val bundled = runCatching { app.assets.open("hub/${HubRules.MANIFEST}").use { HubRules.parseManifest(it.readBytes().toString(Charsets.UTF_8)) } }.getOrNull()
         val cachedMan = runCatching { HubRules.parseManifest(File(dir, "manifest.json").readText()) }.getOrNull()
-        core = HubCore(backend, bundled, cachedMan)
+        core = HubCore(backend, bundled, if (BuildConfig.BUNDLED_HUB) null else cachedMan, BuildConfig.BUNDLED_HUB)
+        if (BuildConfig.BUNDLED_HUB) Diag.log(TAG, "test build: hub pages are served from the copy bundled in the APK")
         inited = true
         Diag.log(TAG, "init manifest=${core.manifest?.version} cached=${idx.size} bundled=${bundled?.files?.size ?: 0} online=${isOnline()}")
         runCatching {
@@ -109,7 +110,7 @@ object HubCache {
 
     /** Background: re-check the manifest and download whatever is missing/outdated (throttled to every 20 s). */
     fun updateAsync(why: String) {
-        if (!inited) return
+        if (!inited || BuildConfig.BUNDLED_HUB) return
         val now = System.currentTimeMillis()
         if (now - lastUpdateAt < 20_000 && why != "version") return
         if (!updating.compareAndSet(false, true)) return

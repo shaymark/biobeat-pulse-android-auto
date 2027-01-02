@@ -11,6 +11,7 @@
   <div id="gps" class="chip off">מחפש GPS…</div>
   <button class="btn" type="button" id="listBtn">📋 רשימה</button>
 </div>
+<div id="alertTools" class="atools hidden"><label><input type="checkbox" id="alertOpt"> בדיקת התרעות פיקוד העורף (רשות)</label><span id="alertState"></span></div>
 <div id="map" aria-label="מפת מקלטים"></div>
 <div class="ctl">
   <button class="btn cb" id="zin" type="button" aria-label="הגדל">+</button>
@@ -22,9 +23,8 @@
   <div class="chead"><h2 id="cName"></h2><button class="btn x" id="cClose" type="button" aria-label="סגור">✕</button></div>
   <div id="cDist" class="cdist"></div>
   <div id="cInfo" class="cinfo"></div>
-  <div class="nav">
-    <a class="btn navb waze" id="cWaze" href="#" target="_blank" rel="noopener">נווט עם Waze</a>
-    <a class="btn navb gmaps" id="cGmaps" href="#" target="_blank" rel="noopener">Google Maps</a>
+  <div class="nav ch-navpair">
+    <button class="btn ch-navbtn" type="button" id="cNav" aria-haspopup="dialog">🧭 נווט</button>
   </div>
 </section>
 <section id="list" class="list hidden" aria-label="המקלטים הקרובים">
@@ -32,9 +32,9 @@
   <div id="lBody" class="lbody"></div>
 </section>
 <div class="disc" id="disclaimer">יש לפעול לפי הנחיות פיקוד העורף. המידע על המקלטים נאסף ממקורות פתוחים, עשוי להיות חלקי או לא מעודכן, והאפליקציה אינה אחראית לנכונותו.</div>
-<div id="alertTools" class="atools hidden"><label><input type="checkbox" id="alertOpt"> בדיקת התרעות פיקוד העורף (רשות)</label><span id="alertState"></span></div>
 <script src="/common/fullscreen.js"></script>
 <script src="/foodmap/vendor/leaflet.js"></script>
+<script src="/common/navchoice.js"></script>
 <script src="/shelter/shelter.js"></script>
 <script src="/common/analytics-config.js"></script><script src="/common/analytics.js"></script>
 </body></html>

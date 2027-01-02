@@ -201,4 +201,48 @@ class HubCoreTest {
         f.online = false; f.cache["x/index.html"] = HubBackend.Cached(b("x"), HubRules.sha1(b("x")))
         assertEquals("x", String(c.handle("/x/", "$H/x/", null, true)!!.bytes))
     }
+
+    @Test fun bundledOnlyServesBundleEvenWhenOnlineAndProductionDiffers() {
+        val f = Fake()
+        val bundled = man("local", "index.html" to "<new home>", "shelter/shelter.js" to "new shelter")
+        f.bundle["index.html"] = b("<new home>"); f.bundle["shelter/shelter.js"] = b("new shelter")
+        // An older production copy is already cached, and production still serves the old UI.
+        f.cache["index.html"] = HubBackend.Cached(b("<old home>"), HubRules.sha1(b("<old home>")))
+        f.net["$H/index.html"] = HubBackend.Fetched(200, b("<old home>"))
+        val c = HubCore(f, bundled, man("prod", "index.html" to "<old home>"), bundledOnly = true)
+        val r = c.handle("/", "$H/", null, true)!!
+        assertEquals("bundle", r.source); assertEquals("<new home>", String(r.bytes))
+        val js = c.handle("/shelter/shelter.js", "$H/shelter/shelter.js", null, false)!!
+        assertEquals("bundle", js.source); assertEquals("new shelter", String(js.bytes))
+        assertTrue(f.fetched.isEmpty())
+        assertFalse(c.refreshManifest(true))
+        assertEquals("local", c.manifest!!.version)
+        assertNull(f.savedManifest)
+    }
+
+    @Test fun bundledOnlyLoadsUnbundledShelterDataFromNetworkWithoutCaching() {
+        val f = Fake()
+        val bundled = man("local", "index.html" to "<new home>")
+        f.bundle["index.html"] = b("<new home>")
+        f.net["$H/shelter/data/shelters.json"] = HubBackend.Fetched(200, b("{\"points\":[]}"))
+        val c = HubCore(f, bundled, null, bundledOnly = true)
+        val r = c.handle("/shelter/data/shelters.json", "$H/shelter/data/shelters.json", null, false)!!
+        assertEquals(200, r.status); assertEquals("net", r.source)
+        assertTrue(f.cache.isEmpty())
+        f.online = false
+        assertNull(c.handle("/shelter/data/shelters.json", "$H/shelter/data/shelters.json", null, false))
+        assertNull(c.handle("/api/app-version", "$H/api/app-version", null, false))
+    }
+
+    @Test fun defaultBuildStillLoadsProductionSite() {
+        val (f, c, m) = setup()
+        f.net["$H/${HubRules.MANIFEST}"] = HubBackend.Fetched(200, b(json(man("v2", "index.html" to "<home2>"))))
+        f.net["$H/"] = HubBackend.Fetched(200, b("<home2>"))
+        val r = c.handle("/", "$H/", null, true)!!
+        assertEquals("net", r.source); assertEquals("<home2>", String(r.bytes))
+        assertEquals("v2", c.manifest!!.version)
+        val gradle = listOf("build.gradle.kts", "app/build.gradle.kts").map { java.io.File(it) }.first { it.isFile }.readText()
+        assertTrue(gradle.contains("(project.findProperty(\"bundledHub\") != null).toString()"))
+        assertTrue(gradle.contains("buildConfigField(\"String\", \"START_URL\", \"\\\"https://car-hub-il.vercel.app\\\"\")"))
+    }
 }

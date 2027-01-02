@@ -105,7 +105,13 @@ interface HubBackend {
  * stale cache -> bundled copy in the APK. A network failure opens a 15 s circuit breaker so a dead connection does
  * not stall every request. Never touches /api/ (all).
  */
-class HubCore(private val b: HubBackend, private val bundled: HubRules.Manifest?, initial: HubRules.Manifest?) {
+class HubCore(
+    private val b: HubBackend,
+    private val bundled: HubRules.Manifest?,
+    initial: HubRules.Manifest?,
+    /** 2.54 test builds only: serve bundled hub files even when online and never adopt the server manifest. */
+    private val bundledOnly: Boolean = false,
+) {
     companion object {
         const val BAD_MS = 15_000L
         const val CHECK_MS = 60_000L
@@ -113,7 +119,7 @@ class HubCore(private val b: HubBackend, private val bundled: HubRules.Manifest?
 
     class Reply(val status: Int, val reason: String, val mime: String, val bytes: ByteArray, val source: String, val contentRange: String?, val total: Int)
 
-    @Volatile var manifest: HubRules.Manifest? = initial ?: bundled
+    @Volatile var manifest: HubRules.Manifest? = if (bundledOnly) bundled else (initial ?: bundled)
         private set
     @Volatile private var badUntil = 0L
     @Volatile private var lastCheck = 0L
@@ -127,6 +133,7 @@ class HubCore(private val b: HubBackend, private val bundled: HubRules.Manifest?
 
     /** Fetch /offline-manifest.json and adopt it. Returns true when the version changed. */
     fun refreshManifest(force: Boolean): Boolean = synchronized(lock) {
+        if (bundledOnly) return false
         val now = b.now()
         if (!force && now - lastCheck < CHECK_MS) return false
         if (!netUsable()) return false
@@ -167,6 +174,17 @@ class HubCore(private val b: HubBackend, private val bundled: HubRules.Manifest?
         if (mainFrame) refreshManifest(false)
         val man = manifest
         val cands = HubRules.candidates(path)
+        if (bundledOnly) {
+            val brel = cands.firstOrNull { bundled?.files?.containsKey(it) == true }
+            val bb = brel?.let { b.bundleGet(it) }
+            if (brel != null && bb != null) { bundleCount++; return reply(200, HubRules.mime(brel), bb, "bundle", rangeHeader) }
+            // Not bundled (e.g. shelter data): straight from the production site, never stored.
+            if (!netUsable()) return null
+            val f = b.fetch(url, false) ?: run { fail(); return null }
+            netCount++
+            return if (f.status == 200) reply(200, HubRules.mime(cands.first()), f.bytes, "net", rangeHeader)
+            else Reply(f.status, "Error", HubRules.mime(cands.first()), f.bytes, "net", null, f.bytes.size)
+        }
         val rel = cands.firstOrNull { man?.files?.containsKey(it) == true }
             ?: cands.firstOrNull { bundled?.files?.containsKey(it) == true }
             ?: cands.firstOrNull { b.cacheGet(it) != null }

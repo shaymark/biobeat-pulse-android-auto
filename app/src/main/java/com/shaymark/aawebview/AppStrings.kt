@@ -9,4 +9,6 @@ object AppStrings {
     const val OREF_NOT_A_REPLACEMENT_EN =
         "Optional alert check. It is not a replacement for the official Home Front Command alerts or the Home Front Command app, and it only runs while Car Hub is open on the phone or the car screen."
     const val OREF_OPT_IN_EN = "Check Home Front Command alerts (optional)"
+    const val LOCKED_NAV_HE = "כדי שהניווט ייפתח, הטלפון צריך להיות פתוח (לא נעול)"
+    const val LOCKED_NAV_EN = "To open navigation, the phone needs to be unlocked."
 }

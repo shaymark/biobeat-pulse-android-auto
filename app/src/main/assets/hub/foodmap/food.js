@@ -242,15 +242,8 @@
   }
   function closeCard() { sel = null; $('card').classList.add('hidden'); if (selPin) { map.removeLayer(selPin); selPin = null; } }
   $('cClose').onclick = closeCard;
-  $('cNav').onclick = function () {
-    if (!sel) return;
-    if (window.AACar && typeof window.AACar.navigate === 'function') { window.AACar.navigate(sel.la, sel.lo, sel.n); return; }
-    if (window.AACar) { $('cNote').textContent = 'לניווט ישיר מהרכב צריך את גרסה 2.5 של האפליקציה.'; return; }
-    var android = /Android/i.test(navigator.userAgent);
-    var url = android ? 'geo:' + sel.la + ',' + sel.lo + '?q=' + sel.la + ',' + sel.lo + '(' + encodeURIComponent(sel.n) + ')'
-      : 'https://www.google.com/maps/dir/?api=1&destination=' + sel.la + ',' + sel.lo;
-    window.location.href = url;
-  };
+  function foodDest() { return sel ? { lat: sel.la, lon: sel.lo, name: sel.n } : null; }
+  window.CarNav.bind($('cNav'), foodDest);
   $('cNext').onclick = function () {
     if (!sel) return;
     var r = ref(), cur = sel, dcur = hav(r.lat, r.lon, cur.la, cur.lo);

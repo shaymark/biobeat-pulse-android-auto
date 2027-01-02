@@ -27,7 +27,13 @@ html,body.shelter{height:100%;margin:0;overflow:hidden;background:#0b0f17;color:
 .lrow .ld{font-size:2.5vh;color:#ffd166;white-space:nowrap}
 .lrow .btn{font-size:2.3vh}
 .disc{position:absolute;bottom:0;left:0;right:0;z-index:700;background:#1b1f2a;color:#f3f4f6;font-size:1.9vh;line-height:1.25;padding:.6vh 1.5vw;text-align:center;border-top:1px solid #374151}
-.atools{position:absolute;bottom:4.6vh;inset-inline-end:1.5vw;z-index:500;background:rgba(11,15,23,.82);padding:.4vh 1.2vw;border-radius:1.2vh;font-size:1.9vh}
+/* 2.54: the alert opt-in is its own row in normal flow, directly under the top bar.
+   Nothing here is absolutely positioned, so a disclaimer that wraps to 2-3 lines can never cover it. */
+.atools{position:static;flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:.4vh 1.2vw;box-sizing:border-box;
+  width:100%;padding:.5vh 1.5vw;background:#161d2b;border-bottom:1px solid #2c3446;font-size:max(1.9vh,13px);line-height:1.3}
+.atools label{display:flex;align-items:center;gap:.8vw;min-height:max(5vh,36px);cursor:pointer}
+.atools input{width:max(3vh,22px);height:max(3vh,22px);margin:0;flex:0 0 auto}
+body.shelter .disc{height:auto;max-height:none;overflow:visible}
 .sdot{background:#f97316;border:2px solid #fff;border-radius:50%}
 .leaflet-control-attribution{font-size:10px}
 
@@ -39,3 +45,6 @@ body.shelter .disc{position:relative;flex:0 0 auto}
 body.shelter .top.fbar{top:0}
 body.shelter .top.fbar{position:relative;flex:0 0 auto}
 body.shelter .list{top:auto}
+
+.lrow{flex-wrap:wrap}
+.lrow .ch-navpair{margin:6px 0 0}

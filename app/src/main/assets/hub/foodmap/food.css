@@ -66,3 +66,5 @@ body.night #map{background:#1b2330}
 }
 body.night .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6)}
 #zin,#zout{font-size:8vh;font-weight:800}
+
+.card .ch-navpair{flex:0 0 auto;margin:0;grid-template-columns:minmax(0,1fr)}

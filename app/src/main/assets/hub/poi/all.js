@@ -122,14 +122,17 @@
     $('dStory').textContent = p.s && p.s !== p.t ? p.s : p.t;
     var img = $('dImg'); img.style.display = ''; img.onerror = function () { img.style.display = 'none'; }; img.src = p.img;
     meta(p); map(p); updatePlay();
-    var nav = $('dNav');
-    if (inCar) nav.classList.add('hidden');   // the car app keeps every link inside this screen
-    else { nav.classList.remove('hidden'); nav.href = 'https://waze.com/ul?ll=' + p.lat + ',' + p.lon + '&navigate=yes'; }
+    var dest = { lat: p.lat, lon: p.lon, name: p.n };
+    var available = window.CarNav.valid(dest) && (!inCar ||
+      (window.AACar && (typeof window.AACar.navigateWith === 'function' || typeof window.AACar.navigate === 'function')));
+    $('dNavPair').classList.toggle('hidden', !available);
     if (p.u) { $('dSrc').textContent = 'ויקיפדיה'; }
     if (push) history.pushState({ id: p.id }, '', '#p=' + p.id);
     window.scrollTo(0, 0);
     nearShown[p.id] = 1; hideNear();
   }
+  function navDest() { var p = BY[st.cur]; return p ? { lat: p.lat, lon: p.lon, name: p.n } : null; }
+  window.CarNav.bind($('dNav'), navDest);
   function closeDetail(fromPop) {
     if (!st.cur) { if (!fromPop) location.href = '/poi/'; return; }
     st.cur = null;
